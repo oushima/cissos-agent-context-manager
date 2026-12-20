@@ -697,6 +697,162 @@ textarea:focus:not([readonly]) {
   background: transparent;
 }
 
+/* Dedicated A4 document side drawer (exact concentric left edge on desktop, top edge on mobile) */
+.a4-drawer-panel {
+  --sheet-pad: 16px;
+  --sheet-r: calc(var(--h-control) / 2 + var(--sheet-pad) + 1px);
+  --r-inner: calc(var(--h-control) / 2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--sheet-r) var(--sheet-r) 0 0;
+}
+
+@media (min-width: 768px) {
+  .a4-drawer-panel {
+    border-bottom: 1px solid var(--border-strong);
+    border-right: 0;
+    border-radius: var(--sheet-r) 0 0 var(--sheet-r);
+  }
+}
+
+/* Authentic A4 paper sheet (210:297 ratio feel) inside the side drawer */
+.a4-desk {
+  background: var(--bg-subtle);
+}
+
+.a4-paper {
+  width: 100%;
+  max-width: 794px;
+  min-height: 760px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-theme="dark"] .a4-paper {
+  background: #161619;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .a4-paper {
+    background: #161619;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.a4-prose {
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.68;
+  color: var(--text-primary);
+  word-wrap: break-word;
+}
+.a4-prose > :first-child {
+  margin-top: 0;
+}
+.a4-prose > :last-child {
+  margin-bottom: 0;
+}
+.a4-prose h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.a4-prose h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  margin: 28px 0 10px;
+}
+.a4-prose h3 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.35;
+  margin: 22px 0 8px;
+}
+.a4-prose p {
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+.a4-prose ul,
+.a4-prose ol {
+  margin: 12px 0;
+  padding-left: 24px;
+  color: var(--text-secondary);
+}
+.a4-prose li {
+  margin: 5px 0;
+}
+.a4-prose blockquote {
+  margin: 16px 0;
+  padding: 10px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-card-tint);
+  border-radius: 0 10px 10px 0;
+  color: var(--text-secondary);
+}
+.a4-prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+.a4-prose code {
+  font-family: var(--mono);
+  font-size: 13px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.5px 6px;
+}
+.a4-prose pre {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 16px 0;
+}
+.a4-prose pre code {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.a4-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.a4-prose th,
+.a4-prose td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+}
+.a4-prose th {
+  background: var(--bg-card-tint);
+  font-weight: 600;
+}
+.a4-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* Mobile-only native floating bottom tab bar */
 .mobile-tab-bar {
   background: var(--bg-header);
