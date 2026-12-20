@@ -133,7 +133,7 @@
       <div class="space-y-1.5">
         {#each files as f (f)}
           <button
-            class="w-full h-10 text-left px-3.5 rounded-full text-[12px] mono truncate border cursor-pointer transition-colors {activePath === f
+            class="w-full h-10 text-left px-3.5 rounded-full text-[13px] mono truncate border cursor-pointer transition-colors {activePath === f
               ? 'bg-[var(--ht-cyan-soft)] border-[var(--ht-cyan)] text-[var(--ok)] font-semibold'
               : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}"
             onclick={() => openFile(f)}
@@ -180,7 +180,7 @@
           Markdown Source (LF)
         </div>
         <textarea
-          class="flex-1 w-full p-4 mono text-[16px] md:text-[13px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[340px] md:min-h-[380px]"
+          class="flex-1 w-full p-4 mono text-[16px] md:text-[14px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[340px] md:min-h-[380px]"
           value={content}
           oninput={handleInput}
           placeholder="Write agent-agnostic markdown rules"

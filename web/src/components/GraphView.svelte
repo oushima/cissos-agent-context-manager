@@ -96,8 +96,8 @@
 <section class="surface p-5 space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h2 class="text-[16px] font-bold tracking-tight m-0">Shared Relationship Graph</h2>
-      <p class="text-[13px] text-[var(--text-secondary)] m-0 mt-0.5">
+      <h2 class="text-[17px] font-bold tracking-tight m-0">Shared Relationship Graph</h2>
+      <p class="text-[14px] text-[var(--text-secondary)] m-0 mt-0.5">
         Tap any node to isolate shared rules and skills linking across agents.
       </p>
     </div>

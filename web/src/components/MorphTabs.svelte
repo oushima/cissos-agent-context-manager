@@ -87,7 +87,7 @@
       <span>{opt.label}</span>
       {#if opt.count !== undefined}
         <span
-          class="text-[11px] mono opacity-75"
+          class="text-[12px] mono opacity-75"
         >{opt.count}</span>
       {/if}
     </button>

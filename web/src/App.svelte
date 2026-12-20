@@ -4,6 +4,7 @@
   import HalftoneCanvas from './components/HalftoneCanvas.svelte';
   import MorphTabs from './components/MorphTabs.svelte';
   import MobileTabBar from './components/MobileTabBar.svelte';
+  import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
   import EditorView from './components/EditorView.svelte';
@@ -54,8 +55,6 @@
   let prefsReady = $state(false);
   let updateReady = $state(false);
 
-  // Halftone print background animation state
-  let printPaused = $state(false);
   let viewContainer = $state<HTMLElement | null>(null);
   let resetDialogEl = $state<HTMLElement | null>(null);
 
@@ -102,18 +101,6 @@
     theme = next;
     document.documentElement.dataset.theme = next;
     syncThemeColorMeta(next);
-  }
-
-  function cycleTheme() {
-    const order: ThemeMode[] = ['auto', 'dark', 'light'];
-    const next = order[(order.indexOf(theme) + 1) % order.length];
-    applyTheme(next);
-  }
-
-  function themeLabel(mode: ThemeMode): string {
-    if (mode === 'auto') return 'Auto';
-    if (mode === 'dark') return 'Dark';
-    return 'Light';
   }
 
   async function switchView(nextId: string) {
@@ -237,7 +224,7 @@
     style="top: env(safe-area-inset-top, 0px);"
     aria-hidden="true"
   >
-    <HalftoneCanvas background={true} paused={printPaused} heightClass="w-full h-full" />
+    <HalftoneCanvas background={true} heightClass="w-full h-full" />
   </div>
 
   <header class="cissos-header">
@@ -245,7 +232,7 @@
       class="cissos-header-inner max-w-[1440px] mx-auto w-full"
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
     >
-      <div class="flex items-center gap-2 min-w-0">
+      <div class="flex items-center gap-3 min-w-0 shrink">
         <!-- Cissos sculpted ivy app icon -->
         <img
           src="/cissos-icon-192.png"
@@ -254,49 +241,32 @@
           width="32"
           height="32"
         />
-        <span class="font-bold text-[16px] tracking-tight whitespace-nowrap">Cissos</span>
-        <span class="hidden sm:inline-flex stamp">{activeProfile}</span>
+        <span class="font-display font-bold text-[18px] md:text-[19px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+        <span class="hidden lg:inline-flex stamp shrink-0">{activeProfile}</span>
         {#if syncStatus}
-          <span class="hidden md:inline-flex pill {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}">
+          <span class="hidden lg:inline-flex pill shrink-0 {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}">
             <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
             {syncStatus.label}
           </span>
         {/if}
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
         <button
-          class="hidden sm:inline-flex btn btn-sm md:!h-9 md:!px-4"
-          onclick={() => (printPaused = !printPaused)}
-          aria-label={printPaused ? 'Resume background ivy print' : 'Pause background ivy print'}
-        >
-          <span
-            class="swatch-dot !w-2 !h-2"
-            style="background: {printPaused ? 'var(--ht-pink)' : 'var(--ht-cyan)'};"
-          ></span>
-          <span>{printPaused ? 'Paused' : 'Ivy Print'}</span>
-        </button>
-        <button
-          class="btn btn-sm !min-w-0 !px-3 md:!h-9 md:!px-4"
+          type="button"
+          class="btn !h-9 !min-w-0 !px-3 sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4"
           disabled={refreshing}
           onclick={() => void refreshProject(selectedProject)}
           aria-label="Refresh context"
         >
-          <svg class="w-4 h-4 md:hidden {refreshing ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="w-4 h-4 shrink-0 {refreshing ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <path d="M21 3v6h-6" />
           </svg>
-          <span class="hidden md:inline">{refreshing ? 'Syncing' : 'Refresh'}</span>
+          <span class="hidden sm:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
         </button>
-        <button
-          class="btn btn-sm !min-w-0 !px-3 md:!h-9 md:!px-4"
-          onclick={cycleTheme}
-          aria-label="Switch color theme"
-        >
-          <span class="swatch-dot !w-2 !h-2" style="background: {theme === 'dark' ? 'var(--ht-cyan)' : theme === 'light' ? 'var(--ht-pink)' : 'var(--ht-cobalt)'};"></span>
-          <span class="hidden sm:inline">Theme: {themeLabel(theme)}</span>
-          <span class="sm:hidden">{themeLabel(theme)}</span>
-        </button>
+
+        <ThemeMenu value={theme} onchange={applyTheme} />
       </div>
     </div>
   </header>
@@ -312,11 +282,11 @@
       </div>
     {/if}
 
-    <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
-    <div class="md:hidden surface px-4 py-3 flex items-center justify-between gap-2">
+  <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
+    <div class="md:hidden surface px-4 py-3.5 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
-        <div class="text-[13px] font-semibold mono truncate mt-0.5">
+        <div class="text-[14px] font-semibold mono truncate mt-0.5">
           {summary.entries} entries · {formatTokens(summary.tokens)}
         </div>
       </div>
@@ -342,7 +312,7 @@
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 text-[12px] mono text-[var(--text-secondary)]">
+        <div class="flex flex-wrap items-center gap-2.5 text-[13px] mono text-[var(--text-secondary)]">
           <span>{summary.entries} entries</span>
           <span>·</span>
           <span>{formatBytes(summary.bytes)}</span>

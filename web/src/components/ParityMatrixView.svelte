@@ -155,7 +155,7 @@
 <div class="space-y-5">
   <div class="surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="text-[16px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
+      <h2 class="text-[17px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
       <span class="pill pill-neutral mono">{rows.length} rows</span>
       {#if check}
         <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
@@ -195,14 +195,14 @@
             {@const entry = row.byAgent[a.id]}
             <div class="surface-soft p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-[12px] font-semibold truncate">{a.label}</div>
+                <div class="text-[13px] font-semibold truncate">{a.label}</div>
                 {#if entry}
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span class="pill !h-5 !px-2 !text-[10px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                    <span class="text-[11px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                    <span class="pill !h-6 !px-2.5 !text-[11px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
+                    <span class="text-[12px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                   </div>
                 {:else}
-                  <div class="text-[12px] text-[var(--text-muted)] mt-0.5">Not loaded</div>
+                  <div class="text-[13px] text-[var(--text-muted)] mt-0.5">Not loaded</div>
                 {/if}
               </div>
               {#if entry}
@@ -226,7 +226,7 @@
 
   <!-- Desktop-only wide parity matrix table -->
   <div class="hidden md:block surface overflow-x-auto">
-    <table class="w-full border-collapse text-[13px] min-w-[720px]">
+    <table class="w-full border-collapse text-[14px] min-w-[720px]">
       <thead>
         <tr class="border-b border-[var(--border)] bg-[var(--bg-card-tint)] text-left">
           <th class="px-5 py-3.5 print-label">Entry</th>

@@ -113,13 +113,13 @@
                 class="w-3.5 h-3.5 rounded-full shrink-0"
                 style="background: {agentColor(a.agent)}"
               ></span>
-              <h2 class="text-[15px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
+              <h2 class="text-[16px] md:text-[17px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral mono">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-[12px] text-[var(--text-secondary)] mono">
+            <div class="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)] mono">
               <span>{formatBytes(a.total_bytes)} loaded</span>
               <span>·</span>
               <span>{formatTokens(a.total_est_tokens)}</span>
@@ -169,16 +169,16 @@
                         class="swatch-dot !w-2 !h-2 shrink-0"
                         style="background: {entry.load_mode === 'always_on' ? 'var(--ht-cyan)' : entry.load_mode === 'truncated' ? 'var(--ht-pink)' : 'var(--border-strong)'};"
                       ></span>
-                      <span class="font-semibold mono text-[13px] truncate">{fileName(entry.path)}</span>
+                      <span class="font-semibold mono text-[14px] truncate">{fileName(entry.path)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="pill !h-5 !px-2 !text-[10px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
-                      <span class="pill !h-5 !px-2 !text-[10px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
+                      <span class="pill !h-6 !px-2.5 !text-[11px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
+                      <span class="pill !h-6 !px-2.5 !text-[11px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
                     </div>
                   </div>
                   <div class="text-right shrink-0">
-                    <div class="mono text-[12px] font-semibold" style="color: var(--ht-cyan);">{formatTokens(entry.est_tokens)}</div>
-                    <div class="mono text-[11px] text-[var(--text-muted)]">{formatBytes(entry.loaded_bytes)}</div>
+                    <div class="mono text-[13px] font-semibold" style="color: var(--ht-cyan);">{formatTokens(entry.est_tokens)}</div>
+                    <div class="mono text-[12px] text-[var(--text-muted)]">{formatBytes(entry.loaded_bytes)}</div>
                   </div>
                 </button>
               {/each}
