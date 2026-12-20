@@ -225,14 +225,15 @@
   <header class="cissos-header">
     <div class="cissos-header-inner max-w-[1440px] mx-auto w-full">
       <div class="flex items-center gap-2.5 min-w-0">
-        <!-- Sculpted circular Halftone brand mark -->
+        <!-- Minimalist ivy leaf (κισσός = cissos) emblem in halftone print colors -->
         <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="15" fill="var(--ht-cobalt)" />
-          <circle cx="12" cy="12" r="3.4" fill="var(--ht-pink)" />
-          <circle cx="20" cy="12" r="2.6" fill="var(--ht-cyan)" />
-          <circle cx="12" cy="20" r="2.4" fill="#EEF6FF" />
-          <circle cx="20" cy="20" r="3.8" fill="var(--ht-cyan)" />
-          <circle cx="16" cy="16" r="1.6" fill="#FFFFFF" />
+          <path
+            d="M16 6.5 L18.4 12.2 L24.5 11.4 L20.8 16.5 L22.2 21.8 L16.8 19.6 L16 25.5 L15.2 19.6 L9.8 21.8 L11.2 16.5 L7.5 11.4 L13.6 12.2 Z"
+            fill="var(--ht-cyan)"
+          />
+          <circle cx="16" cy="15.2" r="2.1" fill="#FFFFFF" />
+          <circle cx="21.2" cy="9.8" r="1.8" fill="var(--ht-pink)" />
         </svg>
         <span class="font-bold text-[16px] tracking-tight whitespace-nowrap">Cissos</span>
         <span class="hidden sm:inline-flex stamp">{activeProfile}</span>
