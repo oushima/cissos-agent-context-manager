@@ -158,8 +158,8 @@
               {/if}
             </span>
             <div class="min-w-0">
-              <div class="text-[14px] font-semibold leading-tight text-[var(--text-primary)]">{item.label}</div>
-              <div class="text-[12px] text-[var(--text-muted)] leading-tight mt-0.5">{item.desc}</div>
+              <div class="text-[15px] font-semibold leading-tight text-[var(--text-primary)]">{item.label}</div>
+              <div class="text-[13px] text-[var(--text-muted)] leading-tight mt-0.5">{item.desc}</div>
             </div>
           </div>
           {#if active}

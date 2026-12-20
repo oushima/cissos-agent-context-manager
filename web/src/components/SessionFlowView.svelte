@@ -1,6 +1,7 @@
 <script lang="ts">
   import { animate } from 'motion';
   import { tick } from 'svelte';
+  import ActionSheet from './ActionSheet.svelte';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
 
@@ -14,7 +15,6 @@
   let { report, agentFilter, search, onInspectEntry }: Props = $props();
   let selectedKey = $state<string | null>(null);
   let drawerContentEl = $state<HTMLElement | null>(null);
-  let sheetEl = $state<HTMLElement | null>(null);
   let sheetOpen = $state(false);
 
   const visibleAgents = $derived.by(() => {
@@ -52,21 +52,21 @@
         );
       });
       const shown = entries.slice(0, 12);
-      const midY = (shown.length * 52 + 28) / 2;
+      const midY = (shown.length * 58 + 32) / 2;
       const tokensLabel = formatTokens(agent.total_est_tokens);
       const nameW = measureTextWidth(
         agent.display_name,
-        '700 13px "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, sans-serif',
-        7.6
+        '700 14.5px "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, sans-serif',
+        8.4
       );
       const subW = measureTextWidth(
         tokensLabel,
-        '400 11px "Geist Mono Variable", "Geist Mono", ui-monospace, monospace',
-        6.5
+        '400 12.5px "Geist Mono Variable", "Geist Mono", ui-monospace, monospace',
+        7.3
       );
-      // Concentric capsule sizing: height=60, r=30, dot centered at x+30 (dot r=7),
-      // 11px gap to text at x+48, mirrored ~28px right clearance — zero empty trailing void.
-      const agentW = Math.max(136, Math.min(248, Math.ceil(48 + Math.max(nameW, subW) + 28)));
+      // Concentric capsule sizing: height=64, r=32, dot centered at x+32 (dot r=7),
+      // 11px gap to text at x+50, mirrored ~30px right clearance — zero empty trailing void.
+      const agentW = Math.max(148, Math.min(254, Math.ceil(50 + Math.max(nameW, subW) + 30)));
       const agentX = 796 - agentW;
       return { agent, entries, shown, midY, agentW, agentX, tokensLabel };
     });
@@ -109,13 +109,7 @@
     if (openSheet) sheetOpen = true;
     onInspectEntry?.(entry, agent);
     await tick();
-    if (openSheet && sheetEl && !prefersReducedMotion()) {
-      animate(
-        sheetEl,
-        { transform: ['translateY(100%)', 'translateY(0%)'] },
-        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
-      );
-    } else if (drawerContentEl && !prefersReducedMotion()) {
+    if (!openSheet && drawerContentEl && !prefersReducedMotion()) {
       animate(
         drawerContentEl,
         { opacity: [0.4, 1], transform: ['translateY(8px) scale(0.98)', 'translateY(0px) scale(1)'] },
@@ -149,7 +143,7 @@
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)] num">
+            <div class="flex flex-wrap items-center gap-3 text-[14px] text-[var(--text-secondary)] num">
               <span>{formatBytes(a.total_bytes)} loaded</span>
               <span>·</span>
               <span>{formatTokens(a.total_est_tokens)}</span>
@@ -199,7 +193,7 @@
                         class="swatch-dot !w-2 !h-2 shrink-0"
                         style="background: {entry.load_mode === 'always_on' ? 'var(--ht-cyan)' : entry.load_mode === 'truncated' ? 'var(--ht-pink)' : 'var(--border-strong)'};"
                       ></span>
-                      <span class="font-semibold mono text-[14px] truncate">{fileName(entry.path)}</span>
+                      <span class="font-semibold mono text-[15px] truncate">{entry.skill?.name ?? fileName(entry.path)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="pill !px-2.5 !text-[12px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
@@ -219,7 +213,7 @@
               <!-- Rounded capsule vector pipeline with concentric geometry (R_inner = R_outer - pad) -->
               <svg
                 class="block w-full min-w-[720px]"
-                viewBox="0 0 808 {Math.max(100, lane.shown.length * 52 + 28)}"
+                viewBox="0 0 808 {Math.max(112, lane.shown.length * 58 + 32)}"
                 role="img"
                 aria-label="{a.display_name} context loading pipeline"
               >
@@ -237,7 +231,7 @@
                   x="0"
                   y="0"
                   width="808"
-                  height={Math.max(100, lane.shown.length * 52 + 28)}
+                  height={Math.max(112, lane.shown.length * 58 + 32)}
                   rx="16"
                   fill="url(#ht-dots-{a.agent})"
                 />
@@ -245,34 +239,34 @@
                 <!-- Target agent pill capsule: dynamic symmetric fit, dot centered concentrically at (x + r, midY) -->
                 <rect
                   x={lane.agentX}
-                  y={lane.midY - 30}
+                  y={lane.midY - 32}
                   width={lane.agentW}
-                  height="60"
-                  rx="30"
+                  height="64"
+                  rx="32"
                   fill="var(--bg-surface)"
                   stroke={agentColor(a.agent)}
                   stroke-width="2"
                 />
-                <circle cx={lane.agentX + 30} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
+                <circle cx={lane.agentX + 32} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
                 <text
-                  x={lane.agentX + 48}
-                  y={lane.midY - 3}
+                  x={lane.agentX + 50}
+                  y={lane.midY - 4}
                   fill="var(--text-primary)"
-                  font-size="13"
+                  font-size="14.5"
                   font-weight="700"
                   font-family="var(--font-display)"
                 >{a.display_name}</text>
                 <text
-                  x={lane.agentX + 48}
-                  y={lane.midY + 15}
+                  x={lane.agentX + 50}
+                  y={lane.midY + 16}
                   fill="var(--text-muted)"
-                  font-size="11"
+                  font-size="12.5"
                   font-family="var(--mono)"
                 >{lane.tokensLabel}</text>
 
                 {#each lane.shown as entry, i (`${a.agent}:${entry.path}`)}
-                  {@const y = 14 + i * 52}
-                  {@const cy = y + 21}
+                  {@const y = 16 + i * 58}
+                  {@const cy = y + 24}
                   {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                   {@const muted = entry.load_mode === 'shadowed' || entry.load_mode === 'demoted_to_pointer'}
                   {@const strokeCol = isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
@@ -281,22 +275,22 @@
                   <!-- Scope pill -->
                   <rect
                     x="12"
-                    y={y + 7}
+                    y={y + 8}
                     width="102"
-                    height="28"
-                    rx="14"
+                    height="32"
+                    rx="16"
                     fill="var(--bg-surface)"
                     stroke="var(--border-strong)"
                     stroke-width="1"
                   />
                   <text
                     x="63"
-                    y={y + 25}
+                    y={y + 28.5}
                     text-anchor="middle"
                     fill="var(--text-secondary)"
-                    font-size="10.5"
+                    font-size="12"
                     font-weight="600"
-                    font-family="var(--mono)"
+                    font-family="var(--sans)"
                   >{entry.scope}</text>
 
                   <!-- Connector: Scope -> Entry -->
@@ -319,7 +313,7 @@
                     style="transition: stroke 180ms ease, stroke-width 180ms ease;"
                   />
 
-                  <!-- Entry pill capsule: left dot centered at (148 + 21, cy), right label mirrored at (522 - 21) -->
+                  <!-- Entry pill capsule: left dot centered at (148 + 24, cy), right label mirrored at (522 - 24) -->
                   <g
                     class="cursor-pointer"
                     role="button"
@@ -336,42 +330,42 @@
                       x="148"
                       y={y}
                       width="374"
-                      height="42"
-                      rx="21"
+                      height="48"
+                      rx="24"
                       fill={isSelected ? 'var(--ht-pink-soft)' : 'var(--bg-surface)'}
                       stroke={isSelected ? 'var(--ht-pink)' : 'var(--border-strong)'}
                       stroke-width={isSelected ? '1.8' : '1.1'}
                       style="transition: fill 160ms ease, stroke 160ms ease;"
                     />
                     <circle
-                      cx="169"
+                      cx="172"
                       cy={cy}
-                      r="5"
+                      r="5.5"
                       fill={isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
                     />
                     <text
-                      x="184"
-                      y={y + 18}
+                      x="188"
+                      y={y + 20}
                       fill="var(--text-primary)"
-                      font-size="12.5"
+                      font-size="13.5"
                       font-weight="650"
                       font-family="var(--mono)"
-                    >{truncateLabel(fileName(entry.path), 30)}</text>
+                    >{truncateLabel(entry.skill?.name ?? fileName(entry.path), 25)}</text>
                     <text
-                      x="184"
-                      y={y + 33}
+                      x="188"
+                      y={y + 37}
                       fill="var(--text-muted)"
-                      font-size="10.5"
-                      font-family="var(--mono)"
+                      font-size="11.5"
+                      font-family="var(--sans)"
                     >{truncateLabel(`${entry.load_mode} · ${entry.sync_state} · ${formatBytes(entry.loaded_bytes)}`, 36)}</text>
                     <text
-                      x="501"
-                      y={y + 25}
+                      x="498"
+                      y={y + 28.5}
                       text-anchor="end"
                       fill="var(--text-secondary)"
-                      font-size="11"
+                      font-size="12.5"
                       font-weight="600"
-                      font-family="var(--mono)"
+                      font-family="var(--sans)"
                     >{formatTokens(entry.est_tokens)}</text>
                   </g>
                 {/each}
@@ -476,65 +470,49 @@
     </aside>
   </div>
 
-  <!-- Mobile-only slide-up bottom sheet inspector -->
-  {#if sheetOpen && selected}
-    <div
-      class="lg:hidden bottom-sheet-backdrop"
-      role="dialog"
-      aria-modal="true"
-      onclick={(ev) => {
-        if (ev.target === ev.currentTarget) sheetOpen = false;
-      }}
-      onkeydown={(ev) => {
-        if (ev.key === 'Escape') sheetOpen = false;
-      }}
-      tabindex="-1"
-    >
-      <div bind:this={sheetEl} class="bottom-sheet space-y-4">
-        <div class="sheet-handle" aria-hidden="true"></div>
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <div class="print-label">{selected.agent.display_name} · {selected.entry.scope}</div>
-            <div class="text-[17px] font-bold mono break-all mt-1">{fileName(selected.entry.path)}</div>
-            <div class="text-[12px] text-[var(--text-muted)] mono break-all">{shortPath(selected.entry.path)}</div>
-          </div>
-          <button class="btn btn-sm shrink-0" onclick={() => (sheetOpen = false)}>Done</button>
-        </div>
+  <!-- Mobile-only slide-up bottom sheet inspector with motion enter & exit -->
+  <ActionSheet
+    open={sheetOpen && Boolean(selected)}
+    title={selected ? fileName(selected.entry.path) : ''}
+    subtitle={selected ? `${selected.agent.display_name} · ${selected.entry.scope}` : ''}
+    onClose={() => (sheetOpen = false)}
+  >
+    {#if selected}
+      <div class="text-[13px] text-[var(--text-muted)] mono break-all">{shortPath(selected.entry.path)}</div>
 
-        <div class="flex flex-wrap gap-1.5">
-          <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
-          <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
-          <span class="pill pill-neutral">{selected.entry.origin}</span>
-        </div>
-
-        <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">
-          <div>
-            <div class="print-label">Disk</div>
-            <div class="mono font-semibold mt-1">{formatBytes(selected.entry.bytes)}</div>
-          </div>
-          <div>
-            <div class="print-label">Loaded</div>
-            <div class="mono font-semibold mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
-          </div>
-          <div>
-            <div class="print-label">Tokens</div>
-            <div class="mono font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
-          </div>
-        </div>
-
-        <div>
-          <div class="print-label mb-1">Reason</div>
-          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">{selected.entry.reason}</p>
-        </div>
-
-        {#if selected.entry.globs && selected.entry.globs.length > 0}
-          <div class="flex flex-wrap gap-1.5">
-            {#each selected.entry.globs as g}
-              <span class="pill pill-neutral mono">{g}</span>
-            {/each}
-          </div>
-        {/if}
+      <div class="flex flex-wrap gap-1.5">
+        <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
+        <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
+        <span class="pill pill-neutral">{selected.entry.origin}</span>
       </div>
-    </div>
-  {/if}
+
+      <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">
+        <div>
+          <div class="print-label">Disk</div>
+          <div class="num font-semibold mt-1">{formatBytes(selected.entry.bytes)}</div>
+        </div>
+        <div>
+          <div class="print-label">Loaded</div>
+          <div class="num font-semibold mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
+        </div>
+        <div>
+          <div class="print-label">Tokens</div>
+          <div class="num font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="print-label mb-1">Reason</div>
+        <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">{selected.entry.reason}</p>
+      </div>
+
+      {#if selected.entry.globs && selected.entry.globs.length > 0}
+        <div class="flex flex-wrap gap-1.5">
+          {#each selected.entry.globs as g}
+            <span class="pill pill-neutral mono">{g}</span>
+          {/each}
+        </div>
+      {/if}
+    {/if}
+  </ActionSheet>
 {/if}

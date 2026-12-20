@@ -173,9 +173,9 @@
     </div>
 
     {#if files.length === 0}
-      <div class="surface-soft p-4 text-[14px] text-[var(--text-secondary)] leading-relaxed space-y-3">
+      <div class="surface-soft p-4 text-[15px] text-[var(--text-secondary)] leading-relaxed space-y-3">
         <p class="m-0">No files in your central store yet. Import your existing rules from Claude, Codex, and Antigravity or create a new rule.</p>
-        <button type="button" class="btn btn-sm w-full" disabled={adopting} onclick={() => void previewAdopt()}>
+        <button type="button" class="btn w-full" disabled={adopting} onclick={() => void previewAdopt()}>
           {adopting ? 'Scanning' : 'Adopt Existing Rules'}
         </button>
       </div>
@@ -183,7 +183,7 @@
       <div class="space-y-1.5">
         {#each files as f (f)}
           <button
-            class="w-full h-10 text-left px-3.5 rounded-full text-[13px] mono truncate border cursor-pointer transition-colors {activePath === f
+            class="w-full h-11 text-left px-4 rounded-full text-[14px] mono truncate border cursor-pointer transition-colors {activePath === f
               ? 'bg-[var(--ht-cyan-soft)] border-[var(--ht-cyan)] text-[var(--ok)] font-semibold'
               : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}"
             onclick={() => openFile(f)}

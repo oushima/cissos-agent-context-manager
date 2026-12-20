@@ -134,7 +134,7 @@
 <div class="relative shrink-0" bind:this={rootEl}>
   <button
     type="button"
-    class="btn !h-[var(--h-pill)] !min-w-0 !px-3 gap-1.5 text-[13px] font-medium"
+    class="btn !h-9 !min-w-0 !px-3.5 md:!h-[var(--h-control)] md:!px-4 gap-2"
     aria-haspopup="menu"
     aria-expanded={open || mobileSheetOpen}
     aria-label="Rule profile"
@@ -176,8 +176,8 @@
           onclick={() => pick(prof)}
         >
           <div class="min-w-0 flex-1">
-            <div class="text-[14px] font-semibold text-[var(--text-primary)] truncate">{formatLabel(prof)}</div>
-            <div class="text-[12px] text-[var(--text-muted)] truncate">
+            <div class="text-[15px] font-semibold text-[var(--text-primary)] truncate">{formatLabel(prof)}</div>
+            <div class="text-[13px] text-[var(--text-muted)] truncate">
               {prof === 'personal' ? 'Default ruleset profile' : 'Custom ruleset profile'}
             </div>
           </div>

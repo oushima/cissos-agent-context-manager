@@ -24,15 +24,16 @@ Zero green is used anywhere: pure neutral black/charcoal and pure white/mist car
 - **UI, Controls, Numbers (`tabular-nums` via `.num`):** `Instrument Sans Variable`
 - **File Names, Paths & Code (`.mono`, optically matched via `font-size-adjust: 0.52`):** `Geist Mono Variable`
 
-Strict 16px-base UI scale (Apple HIG / Material 3 aligned, `12px` floor):
+Strict 16px-base UI scale (Apple HIG / Material 3 / WCAG 2.2 aligned, `13px` readable floor):
 
 | Token | Size | Usage |
 | --- | --- | --- |
 | `--text-brand` | `22px` | App brand (`Cissos`) |
 | `--text-title` | `20px` | Section `h2` & modal `h3` headings |
 | `--text-body` | `16px` | Body copy, paragraphs, empty states, inspector hints (`1.5` line-height) |
-| `--text-ui` | `14px` | Buttons, tabs, table rows, inputs, compact labels (weight `500–600`) |
-| `--text-caption` | `12px` | Uppercase table headers, stamps, captions (strict minimum floor) |
+| `--text-ui` | `15px` | Primary buttons, tabs, inputs, row titles (weight `500–600`) |
+| `--text-meta` | `14px` | Table stats, compact buttons (`36px` / `40px` touch), sublabels |
+| `--text-caption` | `13px` | Uppercase table headers, stamps, static status badges (`30px` / `32px` touch) |
 
 ## Concentric Curves Rule (Mandatory)
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { animate } from 'motion';
   import { flip } from 'svelte/animate';
+  import ActionSheet from './ActionSheet.svelte';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
   import {
     fileName,
@@ -10,7 +10,6 @@
     postApply,
     postPlan,
     postPull,
-    prefersReducedMotion,
   } from '../lib/api';
 
   interface Props {
@@ -25,8 +24,6 @@
   let { report, check, agentFilter, activeProfile, search, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
-  let diffEl = $state<HTMLElement | null>(null);
-  let planEl = $state<HTMLElement | null>(null);
   let busy = $state(false);
   let toast = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -68,26 +65,6 @@
           .map((a) => ({ id: a.agent, label: a.display_name }))
       : []
   );
-
-  $effect(() => {
-    if (diffModal && diffEl && !prefersReducedMotion()) {
-      animate(
-        diffEl,
-        { opacity: [0, 1], transform: ['scale(0.95) translateY(8px)', 'scale(1) translateY(0px)'] },
-        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
-      );
-    }
-  });
-
-  $effect(() => {
-    if (planModal && planEl && !prefersReducedMotion()) {
-      animate(
-        planEl,
-        { opacity: [0, 1], transform: ['scale(0.95) translateY(8px)', 'scale(1) translateY(0px)'] },
-        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
-      );
-    }
-  });
 
   async function openDiff(entry: ContextEntry) {
     busy = true;
@@ -243,22 +220,22 @@
             animate:flip={{ duration: 220 }}
             class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-card-tint)] transition-colors"
           >
-            <td class="px-5 py-3.5 align-middle">
-              <div class="font-semibold mono text-[14px]">{row.name}</div>
-              <div class="text-[13px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
+            <td class="px-5 py-4 align-middle">
+              <div class="font-semibold mono text-[15px]">{row.name}</div>
+              <div class="text-[14px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
             </td>
-            <td class="px-4 py-3.5 align-middle">
+            <td class="px-4 py-4 align-middle">
               <span class="pill pill-neutral">{row.scope}</span>
             </td>
             {#each agentIds as a (a.id)}
               {@const entry = row.byAgent[a.id]}
-              <td class="px-4 py-3.5 align-middle">
+              <td class="px-4 py-4 align-middle">
                 {#if entry}
-                  <div class="space-y-2">
+                  <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="pill {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                      <span class="text-[13px] num text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
-                      <span class="text-[13px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                      <span class="text-[14px] num text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
+                      <span class="text-[14px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                       <button class="btn btn-sm" disabled={busy} onclick={() => openDiff(entry)}>
@@ -306,60 +283,51 @@
   {/if}
 </div>
 
-{#if diffModal}
-  <div class="modal-backdrop" role="dialog" aria-modal="true">
-    <div bind:this={diffEl} class="surface w-full max-w-[min(42rem,calc(100vw-24px))] max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
-        <div class="mono text-[13px] font-semibold truncate">{diffModal.target}</div>
-        <button class="btn btn-sm" onclick={() => (diffModal = null)}>Close</button>
-      </div>
-      <div class="p-5 overflow-auto">
-        {#if diffModal.has_diff && diffModal.unified}
-          <pre class="mono text-[12px] m-0 p-4 surface-soft overflow-x-auto">{diffModal.unified}</pre>
-        {:else}
-          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
-            No difference against the central store (this target is either in sync or unmanaged).
-          </p>
-        {/if}
-      </div>
-    </div>
-  </div>
-{/if}
+<ActionSheet
+  open={Boolean(diffModal)}
+  title="Target Diff"
+  subtitle={diffModal?.target ?? ''}
+  maxWidthClass="md:max-w-[42rem]"
+  onClose={() => (diffModal = null)}
+>
+  {#if diffModal?.has_diff && diffModal.unified}
+    <pre class="mono text-[13px] m-0 p-4 surface-soft overflow-x-auto">{diffModal.unified}</pre>
+  {:else}
+    <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
+      No difference against the central store (this target is either in sync or unmanaged).
+    </p>
+  {/if}
+</ActionSheet>
 
-{#if planModal}
-  <div class="modal-backdrop" role="dialog" aria-modal="true">
-    <div bind:this={planEl} class="surface w-full max-w-[min(42rem,calc(100vw-24px))] max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <h3 class="text-[16px] font-bold m-0">Render Plan</h3>
-          <span class="stamp">{planModal.profile}</span>
+<ActionSheet
+  open={Boolean(planModal)}
+  title="Render Plan"
+  subtitle={planModal ? `Profile: ${planModal.profile}` : ''}
+  maxWidthClass="md:max-w-[42rem]"
+  onClose={() => (planModal = null)}
+>
+  {#if !planModal || planModal.items.length === 0}
+    <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">No central rules or skills configured yet.</p>
+  {:else}
+    <div class="space-y-2.5">
+      {#each planModal.items as item}
+        <div class="p-3.5 surface-soft space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2 text-[13px]">
+            <span class="pill {item.action === 'blocked' ? 'pill-err' : item.action === 'unchanged' ? 'pill-neutral' : 'pill-ok'}">{item.action}</span>
+            <span class="pill pill-neutral">{item.agent}</span>
+            <span class="mono truncate">{item.target}</span>
+          </div>
+          <div class="text-[14px] text-[var(--text-secondary)] leading-relaxed">{item.reason}</div>
         </div>
-        <button class="btn btn-sm" onclick={() => (planModal = null)}>Close</button>
-      </div>
-      <div class="p-5 overflow-auto space-y-2.5">
-        {#if planModal.items.length === 0}
-          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">No central rules or skills configured yet.</p>
-        {:else}
-          {#each planModal.items as item}
-            <div class="p-3.5 surface-soft space-y-1.5">
-              <div class="flex flex-wrap items-center gap-2 text-[12px]">
-                <span class="pill {item.action === 'blocked' ? 'pill-err' : item.action === 'unchanged' ? 'pill-neutral' : 'pill-ok'}">{item.action}</span>
-                <span class="pill pill-neutral mono">{item.agent}</span>
-                <span class="mono truncate">{item.target}</span>
-              </div>
-              <div class="text-[14px] text-[var(--text-secondary)] leading-relaxed">{item.reason}</div>
-            </div>
-          {/each}
-        {/if}
-      </div>
-      <div class="px-5 py-4 border-t border-[var(--border)] flex items-center justify-end gap-2">
-        <button class="btn" onclick={() => (planModal = null)}>Cancel</button>
-        {#if planModal.has_blocked}
-          <button class="btn btn-pink" disabled={busy} onclick={() => runApply(true)}>Force Apply</button>
-        {:else}
-          <button class="btn btn-primary" disabled={busy || planModal.change_count === 0} onclick={() => runApply(false)}>Apply Now</button>
-        {/if}
-      </div>
+      {/each}
     </div>
-  </div>
-{/if}
+  {/if}
+  {#snippet footer()}
+    <button type="button" class="btn" onclick={() => (planModal = null)}>Cancel</button>
+    {#if planModal?.has_blocked}
+      <button type="button" class="btn btn-pink" disabled={busy} onclick={() => runApply(true)}>Force Apply</button>
+    {:else}
+      <button type="button" class="btn btn-primary" disabled={busy || !planModal || planModal.change_count === 0} onclick={() => runApply(false)}>Apply Now</button>
+    {/if}
+  {/snippet}
+</ActionSheet>

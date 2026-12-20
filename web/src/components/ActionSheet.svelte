@@ -23,18 +23,68 @@
     footer,
   }: Props = $props();
 
+  let rendered = $state(false);
+  let closing = false;
+  let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
 
-  $effect(() => {
-    if (open && panelEl && !prefersReducedMotion()) {
-      const mobile = window.innerWidth < 768;
+  async function runEnter() {
+    closing = false;
+    rendered = true;
+    await tick();
+    if (prefersReducedMotion()) return;
+    const mobile = window.innerWidth < 768;
+    if (backdropEl) {
+      animate(backdropEl, { opacity: [0, 1] }, { duration: 0.18, ease: 'easeOut' });
+    }
+    if (panelEl) {
       animate(
         panelEl,
         mobile
-          ? { opacity: [0.6, 1], transform: ['translateY(100%)', 'translateY(0%)'] }
+          ? { opacity: [0.65, 1], transform: ['translateY(100%)', 'translateY(0%)'] }
           : { opacity: [0, 1], transform: ['scale(0.95) translateY(10px)', 'scale(1) translateY(0px)'] },
         { type: 'spring', stiffness: 400, damping: 40, mass: 1 }
       );
+    }
+  }
+
+  async function runExit() {
+    if (!rendered || closing) return;
+    if (prefersReducedMotion() || (!panelEl && !backdropEl)) {
+      rendered = false;
+      return;
+    }
+    closing = true;
+    const mobile = window.innerWidth < 768;
+    const jobs: Promise<unknown>[] = [];
+    if (backdropEl) {
+      jobs.push(
+        animate(backdropEl, { opacity: [1, 0] }, { duration: 0.16, ease: 'easeOut' }).finished.catch(() => {})
+      );
+    }
+    if (panelEl) {
+      jobs.push(
+        animate(
+          panelEl,
+          mobile
+            ? { opacity: [1, 0.5], transform: ['translateY(0%)', 'translateY(100%)'] }
+            : { opacity: [1, 0], transform: ['scale(1) translateY(0px)', 'scale(0.95) translateY(8px)'] },
+          { type: 'spring', visualDuration: 0.18, bounce: 0 }
+        ).finished.catch(() => {})
+      );
+    }
+    await Promise.all(jobs);
+    if (closing) {
+      rendered = false;
+      closing = false;
+    }
+  }
+
+  $effect(() => {
+    if (open) {
+      void runEnter();
+    } else if (rendered) {
+      void runExit();
     }
   });
 
@@ -45,17 +95,12 @@
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
-
-  $effect(() => {
-    if (open) {
-      void tick();
-    }
-  });
 </script>
 
-{#if open}
-  <!-- Mobile: native slide-up bottom sheet; Tablet & Desktop: centered rounded modal -->
+{#if rendered}
+  <!-- Mobile: native slide-up bottom sheet; Tablet & Desktop: centered rounded modal with motion enter & exit -->
   <div
+    bind:this={backdropEl}
     class="fixed inset-0 z-60 flex items-end md:items-center justify-center md:p-4"
     style="background: rgba(10, 10, 11, 0.54); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"
     role="dialog"

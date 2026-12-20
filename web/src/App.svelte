@@ -6,6 +6,7 @@
   import MobileTabBar from './components/MobileTabBar.svelte';
   import SelectMenu from './components/SelectMenu.svelte';
   import ProfileMenu from './components/ProfileMenu.svelte';
+  import ActionSheet from './components/ActionSheet.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
@@ -64,7 +65,6 @@
   let liveConnected = $state(false);
 
   let viewContainer = $state<HTMLElement | null>(null);
-  let resetDialogEl = $state<HTMLElement | null>(null);
 
   const viewOptions = [
     { id: 'flow', label: 'Session Flow' },
@@ -144,16 +144,6 @@
     void activeProfile;
     void search;
     persistPrefs();
-  });
-
-  $effect(() => {
-    if (confirmReset && resetDialogEl && !prefersReducedMotion()) {
-      animate(
-        resetDialogEl,
-        { opacity: [0, 1], transform: ['scale(0.94) translateY(8px)', 'scale(1) translateY(0px)'] },
-        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
-      );
-    }
   });
 
   $effect(() => {
@@ -277,11 +267,14 @@
         {#if syncStatus}
           <button
             type="button"
-            class="hidden lg:inline-flex pill shrink-0 cursor-pointer transition-colors hover:border-[var(--accent)] {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}"
+            class="hidden lg:inline-flex btn !min-w-0 !px-4 shrink-0 text-[14px] font-medium"
             title="Manage Git sync and backups"
             onclick={() => (syncSheetOpen = true)}
           >
-            <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
+            <span
+              class="swatch-dot !w-2 !h-2"
+              style="background: {syncStatus.label === 'synced' ? 'var(--ok)' : syncStatus.label === 'conflict' ? 'var(--err)' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'var(--text-muted)' : 'var(--warn)'};"
+            ></span>
             {syncDisplayLabel(syncStatus.label)}
           </button>
         {/if}
@@ -340,7 +333,7 @@
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 text-[13px] num text-[var(--text-secondary)]">
+        <div class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
           <span>{summary.entries} entries</span>
           <span>·</span>
           <span>{formatBytes(summary.bytes)}</span>
@@ -452,20 +445,18 @@
   onChange={(next) => (syncStatus = next)}
 />
 
-{#if confirmReset}
-  <div class="modal-backdrop" role="dialog" aria-modal="true">
-    <div bind:this={resetDialogEl} class="surface w-full max-w-[min(24rem,calc(100vw-24px))] p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="stamp">Confirm</span>
-      </div>
-      <h3 class="text-[20px] font-bold tracking-tight m-0">Reset filters?</h3>
-      <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
-        This clears your search query and switches the agent filter back to All.
-      </p>
-      <div class="flex items-center justify-end gap-2 pt-1">
-        <button class="btn" onclick={() => (confirmReset = false)}>Cancel</button>
-        <button class="btn btn-pink" onclick={resetFilters}>Reset Filters</button>
-      </div>
-    </div>
-  </div>
-{/if}
+<ActionSheet
+  open={confirmReset}
+  title="Reset filters?"
+  subtitle="This clears your search query and switches the agent filter back to All."
+  maxWidthClass="md:max-w-[24rem]"
+  onClose={() => (confirmReset = false)}
+>
+  <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
+    Your saved project, profile, and theme settings will stay untouched.
+  </p>
+  {#snippet footer()}
+    <button type="button" class="btn" onclick={() => (confirmReset = false)}>Cancel</button>
+    <button type="button" class="btn btn-pink" onclick={resetFilters}>Reset Filters</button>
+  {/snippet}
+</ActionSheet>
