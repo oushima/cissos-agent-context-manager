@@ -24,6 +24,21 @@
       : report.agents.filter((a) => a.agent === agentFilter);
   });
 
+  const measureCanvas =
+    typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d') : null;
+
+  function measureTextWidth(text: string, font: string, fallbackCharWidth: number): number {
+    if (measureCanvas) {
+      measureCanvas.font = font;
+      return measureCanvas.measureText(text).width;
+    }
+    return text.length * fallbackCharWidth;
+  }
+
+  function truncateLabel(text: string, maxChars: number): string {
+    return text.length > maxChars ? `${text.slice(0, maxChars - 1)}…` : text;
+  }
+
   const lanes = $derived.by(() => {
     const q = search.trim().toLowerCase();
     return visibleAgents.map((agent) => {
@@ -38,7 +53,22 @@
       });
       const shown = entries.slice(0, 12);
       const midY = (shown.length * 52 + 28) / 2;
-      return { agent, entries, shown, midY };
+      const tokensLabel = formatTokens(agent.total_est_tokens);
+      const nameW = measureTextWidth(
+        agent.display_name,
+        '700 13px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, sans-serif',
+        7.8
+      );
+      const subW = measureTextWidth(
+        tokensLabel,
+        '400 11px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
+        6.7
+      );
+      // Concentric capsule sizing: height=60, r=30, dot centered at x+30 (dot r=7),
+      // 11px gap to text at x+48, mirrored ~28px right clearance — zero empty trailing void.
+      const agentW = Math.max(136, Math.min(248, Math.ceil(48 + Math.max(nameW, subW) + 28)));
+      const agentX = 796 - agentW;
+      return { agent, entries, shown, midY, agentW, agentX, tokensLabel };
     });
   });
 
@@ -212,20 +242,20 @@
                   fill="url(#ht-dots-{a.agent})"
                 />
 
-                <!-- Target agent pill capsule: dot centered concentrically at (x + r, midY) with generous right clearance -->
+                <!-- Target agent pill capsule: dynamic symmetric fit, dot centered concentrically at (x + r, midY) -->
                 <rect
-                  x="588"
+                  x={lane.agentX}
                   y={lane.midY - 30}
-                  width="208"
+                  width={lane.agentW}
                   height="60"
                   rx="30"
                   fill="var(--bg-surface)"
                   stroke={agentColor(a.agent)}
                   stroke-width="2"
                 />
-                <circle cx="618" cy={lane.midY} r="7" fill={agentColor(a.agent)} />
+                <circle cx={lane.agentX + 30} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
                 <text
-                  x="636"
+                  x={lane.agentX + 48}
                   y={lane.midY - 3}
                   fill="var(--text-primary)"
                   font-size="13"
@@ -233,12 +263,12 @@
                   font-family="var(--font-display)"
                 >{a.display_name}</text>
                 <text
-                  x="636"
+                  x={lane.agentX + 48}
                   y={lane.midY + 15}
                   fill="var(--text-muted)"
                   font-size="11"
                   font-family="var(--mono)"
-                >{formatTokens(a.total_est_tokens)}</text>
+                >{lane.tokensLabel}</text>
 
                 {#each lane.shown as entry, i (`${a.agent}:${entry.path}`)}
                   {@const y = 14 + i * 52}
@@ -246,6 +276,7 @@
                   {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                   {@const muted = entry.load_mode === 'shadowed' || entry.load_mode === 'demoted_to_pointer'}
                   {@const strokeCol = isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
+                  {@const midConnX = 522 + (lane.agentX - 522) * 0.5}
 
                   <!-- Scope pill -->
                   <rect
@@ -279,7 +310,7 @@
 
                   <!-- Connector: Entry -> Agent -->
                   <path
-                    d="M 522 {cy} C 556 {cy}, 556 {lane.midY}, 588 {lane.midY}"
+                    d="M 522 {cy} C {midConnX} {cy}, {midConnX} {lane.midY}, {lane.agentX} {lane.midY}"
                     stroke={strokeCol}
                     stroke-width={isSelected ? '2.5' : '1.5'}
                     stroke-dasharray={muted ? '4 4' : undefined}
@@ -288,7 +319,7 @@
                     style="transition: stroke 180ms ease, stroke-width 180ms ease;"
                   />
 
-                  <!-- Entry pill capsule: dot centered concentrically at (x + 21, cy) -->
+                  <!-- Entry pill capsule: left dot centered at (148 + 21, cy), right label mirrored at (522 - 21) -->
                   <g
                     class="cursor-pointer"
                     role="button"
@@ -325,16 +356,16 @@
                       font-size="12.5"
                       font-weight="650"
                       font-family="var(--mono)"
-                    >{fileName(entry.path)}</text>
+                    >{truncateLabel(fileName(entry.path), 30)}</text>
                     <text
                       x="184"
                       y={y + 33}
                       fill="var(--text-muted)"
                       font-size="10.5"
                       font-family="var(--mono)"
-                    >{entry.load_mode} · {entry.sync_state} · {formatBytes(entry.loaded_bytes)}</text>
+                    >{truncateLabel(`${entry.load_mode} · ${entry.sync_state} · ${formatBytes(entry.loaded_bytes)}`, 36)}</text>
                     <text
-                      x="498"
+                      x="501"
                       y={y + 25}
                       text-anchor="end"
                       fill="var(--text-secondary)"

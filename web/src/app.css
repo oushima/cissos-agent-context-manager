@@ -1,44 +1,45 @@
 @import "tailwindcss";
 
 :root {
-  /* Light theme: crisp off-white canvas + Cissos botanical ivy (κισσός) palette */
-  --bg-canvas: #f8f9fb;
+  /* Light theme: pure crisp white & neutral tints + Dionysian Kissos (κισσός) accents */
+  --bg-canvas: #fafafb;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f2;
-  --bg-header: rgba(248, 249, 251, 0.92);
-  --bg-card-tint: #f4f7f5;
-  --border: #dfe5e1;
-  --border-strong: #c6d0c9;
-  --text-primary: #111814;
-  --text-secondary: #3f4f45;
-  --text-muted: #64756a;
+  --bg-subtle: #f1f1f4;
+  --bg-header: rgba(250, 250, 251, 0.92);
+  --bg-card-tint: #f6f6f8;
+  --border: #e4e4e8;
+  --border-strong: #cfcfd6;
+  --text-primary: #0e0e10;
+  --text-secondary: #47474f;
+  --text-muted: #6e6e78;
 
-  /* Cissos botanical ivy tokens */
+  /* Dionysian Kissos accents (zero green): Ivy Berry Plum, Wine Claret, Aegean Slate */
   --ht-white: #ffffff;
-  --ht-mist: #eaf4ee;
-  --ht-pink: #c2415c;
-  --ht-pink-soft: #faeef1;
-  --ht-cyan: #2e7d55;
-  --ht-cyan-soft: #eaf4ee;
-  --ht-cobalt: #1e4d36;
-  --ht-cobalt-soft: #e6efe9;
+  --ht-mist: #f2eff8;
+  --ht-pink: #a4284b;
+  --ht-pink-soft: #f9edf1;
+  --ht-cyan: #5b3e96;
+  --ht-cyan-soft: #f1edf9;
+  --ht-cobalt: #3c2666;
+  --ht-cobalt-soft: #edf1f6;
 
   /* Semantic accents */
-  --accent: #2e7d55;
-  --accent-strong: #1e4d36;
-  --accent-soft: #eaf4ee;
+  --accent: #5b3e96;
+  --accent-strong: #3c2666;
+  --accent-soft: #f1edf9;
   --accent-text: #ffffff;
-  --ok: #256c48;
-  --ok-soft: #eaf4ee;
-  --warn: #a16207;
-  --warn-soft: #fcf4e3;
-  --err: #b3324e;
-  --err-soft: #faeef1;
+  --ok: #5b3e96;
+  --ok-soft: #f1edf9;
+  --warn: #9e6b24;
+  --warn-soft: #faf3e8;
+  --err: #a4284b;
+  --err-soft: #f9edf1;
+  --err-text: #ffffff;
 
-  /* Agent palette: Ivy Berry, Ivy Leaf, Climbed Slate Stone */
-  --claude: #c2415c;
-  --codex: #2e7d55;
-  --antigravity: #3b6e8c;
+  /* Agent palette: Dionysian Wine, Ivy Berry Plum, Aegean Slate */
+  --claude: #a4284b;
+  --codex: #5b3e96;
+  --antigravity: #3a5878;
 
   --font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -69,70 +70,72 @@
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] {
-    /* Pure neutral obsidian canvas — zero green, blue, or brown wash */
-    --bg-canvas: #0d0e11;
-    --bg-surface: #141517;
-    --bg-subtle: #1a1b1e;
-    --bg-header: rgba(13, 14, 17, 0.92);
-    --bg-card-tint: #17181b;
-    --border: #26272b;
-    --border-strong: #35373d;
-    --text-primary: #f2f2f4;
-    --text-secondary: #a7a8ad;
-    --text-muted: #7b7d85;
+    /* Pure neutral black & tints of black — zero color cast */
+    --bg-canvas: #0a0a0b;
+    --bg-surface: #131315;
+    --bg-subtle: #1c1c20;
+    --bg-header: rgba(10, 10, 11, 0.92);
+    --bg-card-tint: #17171a;
+    --border: #26262b;
+    --border-strong: #36363d;
+    --text-primary: #f5f5f7;
+    --text-secondary: #a6a6ae;
+    --text-muted: #7a7a83;
 
-    --ht-pink-soft: #29191d;
-    --ht-cyan-soft: #17241d;
-    --ht-cobalt-soft: #1c221f;
+    --ht-pink-soft: #28151c;
+    --ht-cyan-soft: #1f192b;
+    --ht-cobalt-soft: #181e26;
 
-    --accent: #4ba87a;
-    --accent-strong: #6cc598;
-    --accent-soft: #17241d;
-    --accent-text: #0b110d;
-    --ok: #5bb98a;
-    --ok-soft: #17241d;
-    --warn: #e2b44f;
-    --warn-soft: #252014;
-    --err: #e56b85;
-    --err-soft: #29191d;
+    --accent: #9a7fe0;
+    --accent-strong: #b8a3f0;
+    --accent-soft: #1f192b;
+    --accent-text: #0c0a12;
+    --ok: #b098ec;
+    --ok-soft: #1f192b;
+    --warn: #dfb160;
+    --warn-soft: #241e13;
+    --err: #e06082;
+    --err-soft: #28151c;
+    --err-text: #12060a;
 
-    --claude: #e56b85;
-    --codex: #4ba87a;
-    --antigravity: #6ba3c4;
+    --claude: #e06082;
+    --codex: #9a7fe0;
+    --antigravity: #7ba0c7;
   }
 }
 
 :root[data-theme="dark"] {
-  /* Pure neutral obsidian canvas — zero green, blue, or brown wash */
-  --bg-canvas: #0d0e11;
-  --bg-surface: #141517;
-  --bg-subtle: #1a1b1e;
-  --bg-header: rgba(13, 14, 17, 0.92);
-  --bg-card-tint: #17181b;
-  --border: #26272b;
-  --border-strong: #35373d;
-  --text-primary: #f2f2f4;
-  --text-secondary: #a7a8ad;
-  --text-muted: #7b7d85;
+  /* Pure neutral black & tints of black — zero color cast */
+  --bg-canvas: #0a0a0b;
+  --bg-surface: #131315;
+  --bg-subtle: #1c1c20;
+  --bg-header: rgba(10, 10, 11, 0.92);
+  --bg-card-tint: #17171a;
+  --border: #26262b;
+  --border-strong: #36363d;
+  --text-primary: #f5f5f7;
+  --text-secondary: #a6a6ae;
+  --text-muted: #7a7a83;
 
-  --ht-pink-soft: #29191d;
-  --ht-cyan-soft: #17241d;
-  --ht-cobalt-soft: #1c221f;
+  --ht-pink-soft: #28151c;
+  --ht-cyan-soft: #1f192b;
+  --ht-cobalt-soft: #181e26;
 
-  --accent: #4ba87a;
-  --accent-strong: #6cc598;
-  --accent-soft: #17241d;
-  --accent-text: #0b110d;
-  --ok: #5bb98a;
-  --ok-soft: #17241d;
-  --warn: #e2b44f;
-  --warn-soft: #252014;
-  --err: #e56b85;
-  --err-soft: #29191d;
+  --accent: #9a7fe0;
+  --accent-strong: #b8a3f0;
+  --accent-soft: #1f192b;
+  --accent-text: #0c0a12;
+  --ok: #b098ec;
+  --ok-soft: #1f192b;
+  --warn: #dfb160;
+  --warn-soft: #241e13;
+  --err: #e06082;
+  --err-soft: #28151c;
+  --err-text: #12060a;
 
-  --claude: #e56b85;
-  --codex: #4ba87a;
-  --antigravity: #6ba3c4;
+  --claude: #e06082;
+  --codex: #9a7fe0;
+  --antigravity: #7ba0c7;
 }
 
 @media (display-mode: standalone), (display-mode: fullscreen) {
@@ -254,7 +257,7 @@ html[data-keyboard="true"] *:focus-visible {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--r-card);
-  box-shadow: 0 1px 2px rgba(11, 22, 40, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 :root[data-theme="dark"] .surface {
@@ -325,26 +328,27 @@ html[data-keyboard="true"] *:focus-visible {
 }
 
 .btn-primary {
-  background: var(--ht-cyan);
-  border-color: var(--ht-cyan);
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--ht-cobalt);
-  border-color: var(--ht-cobalt);
-  color: #ffffff;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-text);
 }
 
 .btn-pink {
-  background: var(--ht-pink);
-  border-color: var(--ht-pink);
-  color: #ffffff;
+  background: var(--err);
+  border-color: var(--err);
+  color: var(--err-text);
 }
 
 .btn-pink:hover:not(:disabled) {
-  background: #a53049;
-  border-color: #a53049;
+  opacity: 0.9;
+  background: var(--err);
+  border-color: var(--err);
 }
 
 .btn-sm {
@@ -388,27 +392,27 @@ html[data-keyboard="true"] *:focus-visible {
 }
 
 .pill-ok {
-  background: var(--ht-cyan-soft);
+  background: var(--accent-soft);
   color: var(--ok);
-  border-color: rgba(46, 125, 85, 0.28);
+  border-color: rgba(154, 127, 224, 0.28);
 }
 
 .pill-warn {
   background: var(--warn-soft);
   color: var(--warn);
-  border-color: rgba(226, 180, 79, 0.3);
+  border-color: rgba(223, 177, 96, 0.3);
 }
 
 .pill-err {
-  background: var(--ht-pink-soft);
+  background: var(--err-soft);
   color: var(--err);
-  border-color: rgba(194, 65, 92, 0.3);
+  border-color: rgba(224, 96, 130, 0.32);
 }
 
 .pill-cobalt {
   background: var(--ht-cobalt-soft);
   color: var(--antigravity);
-  border-color: rgba(59, 110, 140, 0.28);
+  border-color: rgba(123, 160, 199, 0.28);
 }
 
 .pill-neutral {
@@ -420,7 +424,7 @@ html[data-keyboard="true"] *:focus-visible {
 .pill-accent {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(46, 125, 85, 0.3);
+  border-color: rgba(154, 127, 224, 0.32);
 }
 
 /* Rounded form controls (16px on mobile to prevent iOS Safari auto-zoom) */
@@ -521,7 +525,7 @@ textarea {
 }
 
 .morph-btn[data-active="true"] {
-  color: #ffffff;
+  color: var(--accent-text);
 }
 
 .morph-btn-surface[data-active="true"] {
@@ -618,7 +622,7 @@ textarea {
 }
 
 .mobile-tab-btn[data-active="true"] {
-  color: #ffffff;
+  color: var(--accent-text);
 }
 
 .mobile-tab-btn:active {
@@ -633,7 +637,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(13, 14, 17, 0.56);
+  background: rgba(10, 10, 11, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -667,7 +671,7 @@ textarea {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(13, 14, 17, 0.56);
+  background: rgba(10, 10, 11, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }

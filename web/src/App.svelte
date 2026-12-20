@@ -4,6 +4,7 @@
   import HalftoneCanvas from './components/HalftoneCanvas.svelte';
   import MorphTabs from './components/MorphTabs.svelte';
   import MobileTabBar from './components/MobileTabBar.svelte';
+  import SelectMenu from './components/SelectMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
@@ -331,16 +332,19 @@
 
       <!-- Responsive filter grid (symmetrical on iPhone SE 375px and desktop 1440px) -->
       <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
-        <select
-          class="h-[var(--h-control)] px-4 w-full min-w-0 mono truncate"
-          aria-label="Project directory"
-          bind:value={selectedProject}
-          onchange={() => void refreshProject(selectedProject)}
-        >
-          {#each projects as p (p.path)}
-            <option value={p.path}>{p.repo_fingerprint ?? p.path}</option>
-          {/each}
-        </select>
+        <SelectMenu
+          ariaLabel="Project directory"
+          options={projects.map((p) => ({
+            value: p.path,
+            label: p.repo_fingerprint ?? p.path,
+            sublabel: p.repo_fingerprint ? p.path : undefined,
+          }))}
+          value={selectedProject}
+          onchange={(next) => {
+            selectedProject = next;
+            void refreshProject(next);
+          }}
+        />
 
         <div class="flex items-center gap-2 min-w-0">
           <input

@@ -115,8 +115,7 @@
         <path d="M8 21h8m-4-4v4" />
       </svg>
     {/if}
-    <span class="hidden sm:inline">Theme: {currentLabel}</span>
-    <span class="sm:hidden">{currentLabel}</span>
+    <span>{currentLabel}</span>
     <svg class="w-3.5 h-3.5 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="m6 9 6 6 6-6" />
     </svg>

@@ -118,9 +118,9 @@
     const t = phase * Math.PI * 2;
     const minDim = Math.min(width, height);
 
-    // Solid flat canvas backdrop matching Antigravity dark obsidian / off-white light.
+    // Solid flat canvas backdrop matching pure black/white neutrals.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = dark ? '#0D0E11' : '#F8F9FB';
+    ctx.fillStyle = dark ? '#0A0A0B' : '#FAFAFB';
     ctx.fillRect(0, 0, width, height);
 
     // Precompute primary & secondary climbing vine geometry for this frame.
@@ -191,22 +191,22 @@
     const cx0 = width * 0.5;
     const cy0 = height * 0.5;
 
-    // Color buckets: pure neutral graphite backing in dark mode so obsidian NEVER tints green,
-    // with botanical Hedera helix ivy greens & muted berry tips forming the halftone print!
+    // Color buckets: pure monochrome neutral backing + Dionysian Kissos accents (ZERO green).
+    // Deep winter ivy-berry plum, antique wine claret, and charcoal/silver halftone dots.
     const buckets: { color: string; dots: Array<[number, number, number]> }[] = dark
       ? [
-          { color: '#1A1B1E', dots: [] }, // sparse ambient micro-dots (neutral obsidian)
-          { color: '#27292D', dots: [] }, // subtle vine & outer leaf edge (neutral graphite)
-          { color: '#2E6B4B', dots: [] }, // Evergreen ivy body
-          { color: '#1E4D36', dots: [] }, // Deep ivy leaf shadow
-          { color: '#8F3E52', dots: [] }, // Subtle botanical berry accent
+          { color: '#17171A', dots: [] }, // sparse ambient micro-dots (neutral black tint)
+          { color: '#26262C', dots: [] }, // subtle vine & outer leaf edge (neutral graphite)
+          { color: '#4B3A70', dots: [] }, // muted winter ivy-berry plum
+          { color: '#332550', dots: [] }, // deep underworld plum shadow
+          { color: '#7D2C45', dots: [] }, // antique Dionysian wine highlight
         ]
       : [
-          { color: '#E8EEEA', dots: [] }, // soft mist ambient field
-          { color: '#BCD7C7', dots: [] }, // tender sage outer leaf edge
-          { color: '#2E7D55', dots: [] }, // Ivy Leaf body
-          { color: '#1E4D36', dots: [] }, // Deep Ivy core & vine
-          { color: '#C2415C', dots: [] }, // Botanical berry overprint
+          { color: '#ECECEF', dots: [] }, // pure soft mist ambient field
+          { color: '#D4CFE0', dots: [] }, // delicate plum-mist edge
+          { color: '#5B3E96', dots: [] }, // Ivy Berry Plum
+          { color: '#3C2666', dots: [] }, // Deep Plum core & vine
+          { color: '#A4284B', dots: [] }, // Dionysian Wine accent
         ];
 
     for (let r = -Math.floor(rows / 2); r < Math.floor(rows / 2); r++) {

@@ -202,7 +202,7 @@
           class="btn btn-sm snap-start shrink-0 !min-w-0 {active ? 'btn-primary' : ''}"
           onclick={() => (focusedId = active ? null : node.id)}
         >
-          <span class="swatch-dot !w-2 !h-2" style="background: {active ? '#FFFFFF' : node.color};"></span>
+          <span class="swatch-dot !w-2 !h-2" style="background: {active ? 'var(--accent-text)' : node.color};"></span>
           <span class="mono">{node.label}</span>
         </button>
       {/each}

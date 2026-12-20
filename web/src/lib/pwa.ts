@@ -13,7 +13,7 @@ export function syncThemeColorMeta(mode: ThemeMode): void {
   const dark =
     mode === 'dark' ||
     (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const color = dark ? '#0D0E11' : '#F8F9FB';
+  const color = dark ? '#0A0A0B' : '#FAFAFB';
   document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
   const meta = document.createElement('meta');
   meta.name = 'theme-color';

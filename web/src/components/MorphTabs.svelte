@@ -81,7 +81,7 @@
       {#if opt.dotColor}
         <span
           class="swatch-dot"
-          style="background: {active && variant === 'accent' ? '#FFFFFF' : opt.dotColor};"
+          style="background: {active && variant === 'accent' ? 'var(--accent-text)' : opt.dotColor};"
         ></span>
       {/if}
       <span>{opt.label}</span>
