@@ -36,6 +36,19 @@ Anchored directly to *Hedera helix* (Greek **κισσός** / cissos = ivy), pai
 - **Store Editor:** segmented `Files | Write | Preview` morph control for full-width typing & reading
 - **Graph:** edge-to-edge scalable SVG + horizontal tappable node chip strip
 
+## Concentric Curves Rule (Mandatory)
+
+Every element nested inside a rounded shape **must** follow the outer curve:
+
+\[
+R_{\text{inner}} = \max(0,\; R_{\text{outer}} - \text{padding})
+\]
+
+- **Cards → inner panels:** `24px` card − `8px` pad = `16px` (`--r-inner`); `24px` card − `12px` pad = `12px`.
+- **Dropdown menus:** `20px` menu − `6px` pad = `14px` item − `6px` pad = `8px` icon chip.
+- **Capsules & pills:** Circular icons/dots inside a pill end-cap sit at the **exact semicircle center** (`cx = x + r`), and trailing text clears the opposite arc by at least `r`.
+- **Morph tracks & tab bars:** Full-pill outer track (`9999px`) with uniform padding wraps full-pill indicators and buttons (`9999px`).
+
 ## Motion & Zero-Gradient Rule
 
 - **Animated Ivy Print:** Procedural 2D `<canvas>` drawing solid rotated (`15°`) halftone circles in the shape of climbing ivy vines and swaying 3-to-5-lobed leaves — zero CSS or SVG gradients anywhere in `web/src/`.

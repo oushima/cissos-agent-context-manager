@@ -152,13 +152,13 @@
               No matching context entries discovered for this agent.
             </div>
           {:else}
-            <!-- Mobile-only native iOS grouped inset card list (wins on iPhone SE!) -->
+            <!-- Mobile-only native iOS grouped inset card list (concentric: 24px card - 12px pad = 12px inner) -->
             <div class="md:hidden p-3 space-y-2">
               {#each lane.entries as entry (`mob:${a.agent}:${entry.path}`)}
                 {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                 <button
                   type="button"
-                  class="w-full text-left p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 {isSelected
+                  class="w-full text-left p-3.5 rounded-[12px] border transition-colors flex items-center justify-between gap-3 {isSelected
                     ? 'bg-[var(--ht-pink-soft)] border-[var(--ht-pink)]'
                     : 'bg-[var(--bg-subtle)] border-[var(--border)] active:bg-[var(--bg-card-tint)]'}"
                   onclick={() => void selectNode(a, entry, true)}
@@ -186,10 +186,10 @@
 
             <!-- Desktop-only wide SVG capsule pipeline -->
             <div class="hidden md:block p-4 sm:p-5 overflow-x-auto">
-              <!-- Rounded capsule vector pipeline with halftone dot pattern background (zero gradients) -->
+              <!-- Rounded capsule vector pipeline with concentric geometry (R_inner = R_outer - pad) -->
               <svg
-                class="block w-full min-w-[680px]"
-                viewBox="0 0 760 {Math.max(100, lane.shown.length * 52 + 28)}"
+                class="block w-full min-w-[720px]"
+                viewBox="0 0 808 {Math.max(100, lane.shown.length * 52 + 28)}"
                 role="img"
                 aria-label="{a.display_name} context loading pipeline"
               >
@@ -206,36 +206,37 @@
                 <rect
                   x="0"
                   y="0"
-                  width="760"
+                  width="808"
                   height={Math.max(100, lane.shown.length * 52 + 28)}
-                  rx="18"
+                  rx="16"
                   fill="url(#ht-dots-{a.agent})"
                 />
 
-                <!-- Target agent pill capsule -->
+                <!-- Target agent pill capsule: dot centered concentrically at (x + r, midY) with generous right clearance -->
                 <rect
-                  x="592"
+                  x="588"
                   y={lane.midY - 30}
-                  width="156"
+                  width="208"
                   height="60"
                   rx="30"
                   fill="var(--bg-surface)"
                   stroke={agentColor(a.agent)}
                   stroke-width="2"
                 />
-                <circle cx="614" cy={lane.midY} r="6" fill={agentColor(a.agent)} />
+                <circle cx="618" cy={lane.midY} r="7" fill={agentColor(a.agent)} />
                 <text
-                  x="628"
+                  x="636"
                   y={lane.midY - 3}
                   fill="var(--text-primary)"
-                  font-size="12"
+                  font-size="13"
                   font-weight="700"
+                  font-family="var(--font-display)"
                 >{a.display_name}</text>
                 <text
-                  x="628"
-                  y={lane.midY + 14}
+                  x="636"
+                  y={lane.midY + 15}
                   fill="var(--text-muted)"
-                  font-size="10"
+                  font-size="11"
                   font-family="var(--mono)"
                 >{formatTokens(a.total_est_tokens)}</text>
 
@@ -262,7 +263,7 @@
                     y={y + 25}
                     text-anchor="middle"
                     fill="var(--text-secondary)"
-                    font-size="10"
+                    font-size="10.5"
                     font-weight="600"
                     font-family="var(--mono)"
                   >{entry.scope}</text>
@@ -278,7 +279,7 @@
 
                   <!-- Connector: Entry -> Agent -->
                   <path
-                    d="M 520 {cy} C 556 {cy}, 556 {lane.midY}, 592 {lane.midY}"
+                    d="M 522 {cy} C 556 {cy}, 556 {lane.midY}, 588 {lane.midY}"
                     stroke={strokeCol}
                     stroke-width={isSelected ? '2.5' : '1.5'}
                     stroke-dasharray={muted ? '4 4' : undefined}
@@ -287,7 +288,7 @@
                     style="transition: stroke 180ms ease, stroke-width 180ms ease;"
                   />
 
-                  <!-- Entry pill capsule -->
+                  <!-- Entry pill capsule: dot centered concentrically at (x + 21, cy) -->
                   <g
                     class="cursor-pointer"
                     role="button"
@@ -303,7 +304,7 @@
                     <rect
                       x="148"
                       y={y}
-                      width="372"
+                      width="374"
                       height="42"
                       rx="21"
                       fill={isSelected ? 'var(--ht-pink-soft)' : 'var(--bg-surface)'}
@@ -312,32 +313,32 @@
                       style="transition: fill 160ms ease, stroke 160ms ease;"
                     />
                     <circle
-                      cx="168"
+                      cx="169"
                       cy={cy}
-                      r="4.5"
+                      r="5"
                       fill={isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
                     />
                     <text
-                      x="182"
+                      x="184"
                       y={y + 18}
                       fill="var(--text-primary)"
-                      font-size="12"
+                      font-size="12.5"
                       font-weight="650"
                       font-family="var(--mono)"
                     >{fileName(entry.path)}</text>
                     <text
-                      x="182"
-                      y={y + 32}
+                      x="184"
+                      y={y + 33}
                       fill="var(--text-muted)"
-                      font-size="10"
+                      font-size="10.5"
                       font-family="var(--mono)"
                     >{entry.load_mode} · {entry.sync_state} · {formatBytes(entry.loaded_bytes)}</text>
                     <text
-                      x="502"
+                      x="498"
                       y={y + 25}
                       text-anchor="end"
                       fill="var(--text-secondary)"
-                      font-size="10"
+                      font-size="11"
                       font-weight="600"
                       font-family="var(--mono)"
                     >{formatTokens(entry.est_tokens)}</text>

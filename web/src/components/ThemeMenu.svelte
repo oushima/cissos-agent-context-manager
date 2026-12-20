@@ -11,6 +11,8 @@
 
   let { value, onchange }: Props = $props();
   let open = $state(false);
+  let rendered = $state(false);
+  let closing = false;
   let rootEl = $state<HTMLElement | null>(null);
   let menuEl = $state<HTMLElement | null>(null);
 
@@ -22,34 +24,62 @@
 
   const currentLabel = $derived(items.find((i) => i.id === value)?.label ?? 'Auto');
 
-  async function toggle() {
-    open = !open;
+  async function openMenu() {
+    closing = false;
+    open = true;
+    rendered = true;
+    await tick();
+    if (menuEl && !prefersReducedMotion()) {
+      animate(
+        menuEl,
+        { opacity: [0, 1], transform: ['translateY(-6px) scale(0.96)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 400, damping: 40, mass: 1 }
+      );
+    }
+  }
+
+  async function closeMenu() {
+    if (!rendered || closing) return;
+    open = false;
+    if (!menuEl || prefersReducedMotion()) {
+      rendered = false;
+      return;
+    }
+    closing = true;
+    const ctrl = animate(
+      menuEl,
+      { opacity: [1, 0], transform: ['translateY(0px) scale(1)', 'translateY(-6px) scale(0.96)'] },
+      { type: 'spring', visualDuration: 0.16, bounce: 0 }
+    );
+    await ctrl.finished.catch(() => {});
+    if (closing) {
+      rendered = false;
+      closing = false;
+    }
+  }
+
+  function toggle() {
     if (open) {
-      await tick();
-      if (menuEl && !prefersReducedMotion()) {
-        animate(
-          menuEl,
-          { opacity: [0, 1], transform: ['translateY(-6px) scale(0.96)', 'translateY(0px) scale(1)'] },
-          { type: 'spring', stiffness: 400, damping: 40, mass: 1 }
-        );
-      }
+      void closeMenu();
+    } else {
+      void openMenu();
     }
   }
 
   function pick(mode: ThemeMode) {
     onchange(mode);
-    open = false;
+    void closeMenu();
   }
 
   onMount(() => {
     const onDocClick = (e: MouseEvent) => {
       if (open && rootEl && !rootEl.contains(e.target as Node)) {
-        open = false;
+        void closeMenu();
       }
     };
     const onKey = (e: KeyboardEvent) => {
       if (open && e.key === 'Escape') {
-        open = false;
+        void closeMenu();
       }
     };
     document.addEventListener('click', onDocClick);
@@ -92,12 +122,13 @@
     </svg>
   </button>
 
-  {#if open}
+  {#if rendered}
     <div
       bind:this={menuEl}
       role="menu"
       aria-label="Choose color theme"
       class="theme-menu absolute right-0 mt-2 w-52 max-w-[calc(100vw-24px)] p-1.5 z-50"
+      style="transform-origin: top right;"
     >
       {#each items as item (item.id)}
         {@const active = item.id === value}
@@ -105,12 +136,12 @@
           type="button"
           role="menuitemradio"
           aria-checked={active}
-          class="theme-menu-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-colors"
+          class="theme-menu-item w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-[14px] text-left transition-colors"
           data-active={active}
           onclick={() => pick(item.id)}
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
+            <span class="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
               {#if item.id === 'light'}
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="4" />
