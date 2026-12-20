@@ -17,10 +17,12 @@
   let ready = false;
   let dragging = $state(false);
   let hoverId = $state<ViewId | null>(null);
+  let pendingId = $state<ViewId | null>(null);
   let activePointerId: number | null = null;
   let activeAnim: AnimationPlaybackControls | null = null;
   let handledByPointer = false;
   let grabOffset = 0;
+  let lastSnappedId: ViewId | null = null;
 
   const tabs: { id: ViewId; label: string }[] = [
     { id: 'flow', label: 'Flow' },
@@ -29,7 +31,8 @@
     { id: 'graph', label: 'Graph' },
   ];
 
-  const visualActive = $derived(dragging && hoverId ? hoverId : value);
+  // Keep visual selection locked on target across release until parent `value` catches up (zero flash).
+  const visualActive = $derived(dragging && hoverId ? hoverId : (pendingId ?? value));
 
   function cancelAnim() {
     if (activeAnim) {
@@ -68,11 +71,11 @@
     return { id: bestId, x, w };
   }
 
-  async function syncPill(targetId: ViewId, immediate = false) {
-    await tick();
+  function snapPill(targetId: ViewId, immediate = false) {
     const active = btnEls[targetId];
     if (!active || !pillEl || !trackEl) return;
     cancelAnim();
+    lastSnappedId = targetId;
     const x = active.offsetLeft;
     const w = active.offsetWidth;
     pillEl.style.width = `${w}px`;
@@ -84,8 +87,13 @@
     activeAnim = animate(
       pillEl,
       { transform: `translate3d(${x}px, 0, 0)` },
-      { type: 'spring', stiffness: 420, damping: 42, mass: 1 }
+      { type: 'spring', stiffness: 440, damping: 44, mass: 1 }
     );
+  }
+
+  async function syncPillImmediate() {
+    await tick();
+    snapPill(pendingId ?? value, true);
   }
 
   function onPointerDown(e: PointerEvent) {
@@ -138,28 +146,36 @@
     trackEl?.releasePointerCapture?.(e.pointerId);
     const hit = metricsFor(e.clientX);
     const target = commit ? (hit?.id ?? hoverId ?? value) : value;
+    // Lock visualActive to `target` BEFORE clearing dragging so text/icon color never flashes back.
+    pendingId = target !== value ? target : null;
     activePointerId = null;
     dragging = false;
     hoverId = null;
     setTimeout(() => {
       handledByPointer = false;
     }, 0);
+    // Start the single snap spring synchronously in the same frame — zero tick delay, zero double-fire.
+    snapPill(target, false);
     if (commit && target !== value) {
       onchange(target);
     }
-    void syncPill(target, false);
   }
 
   $effect(() => {
-    void value;
-    if (ready && !dragging) void syncPill(value, false);
+    const current = value;
+    if (pendingId === current) {
+      pendingId = null;
+    }
+    if (ready && !dragging && current !== lastSnappedId && pendingId === null) {
+      snapPill(current, false);
+    }
   });
 
   onMount(() => {
     ready = true;
-    void syncPill(value, true);
+    void syncPillImmediate();
     const ro = new ResizeObserver(() => {
-      if (!dragging) void syncPill(value, true);
+      if (!dragging) snapPill(pendingId ?? value, true);
     });
     if (trackEl) ro.observe(trackEl);
     return () => {

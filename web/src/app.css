@@ -628,15 +628,11 @@ textarea {
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: color 160ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 120ms ease;
 }
 
 .mobile-tab-btn[data-active="true"] {
   color: var(--accent-text);
-}
-
-.mobile-tab-btn:active {
-  transform: scale(0.94);
 }
 
 /* Mobile native slide-up bottom sheet */
