@@ -191,22 +191,22 @@
     const cx0 = width * 0.5;
     const cy0 = height * 0.5;
 
-    // Color buckets: pure neutral graphite backing in dark mode so obsidian NEVER turns blue,
-    // with Halftone Cyan / Cobalt / Pink strictly forming the ivy leaves & berries!
+    // Color buckets: pure neutral graphite backing in dark mode so obsidian NEVER tints green,
+    // with botanical Hedera helix ivy greens & muted berry tips forming the halftone print!
     const buckets: { color: string; dots: Array<[number, number, number]> }[] = dark
       ? [
           { color: '#1A1B1E', dots: [] }, // sparse ambient micro-dots (neutral obsidian)
-          { color: '#2B2E33', dots: [] }, // subtle vine & outer leaf edge (neutral graphite)
-          { color: '#007AA3', dots: [] }, // Halftone Cyan ivy body (balanced for dark legibility)
-          { color: '#0B3D91', dots: [] }, // Cobalt Deep ivy core shadow
-          { color: '#CC498B', dots: [] }, // Halftone Pink ivy berries / tip highlights
+          { color: '#27292D', dots: [] }, // subtle vine & outer leaf edge (neutral graphite)
+          { color: '#2E6B4B', dots: [] }, // Evergreen ivy body
+          { color: '#1E4D36', dots: [] }, // Deep ivy leaf shadow
+          { color: '#8F3E52', dots: [] }, // Subtle botanical berry accent
         ]
       : [
-          { color: '#E3EEF8', dots: [] }, // Ice Mist ambient field
-          { color: '#B8DCF2', dots: [] }, // soft outer leaf halftone
-          { color: '#00A3D9', dots: [] }, // Halftone Cyan ivy body
-          { color: '#0B3D91', dots: [] }, // Cobalt Deep ivy core & vine
-          { color: '#FF5CAE', dots: [] }, // Halftone Pink ivy tip / berry overprint
+          { color: '#E8EEEA', dots: [] }, // soft mist ambient field
+          { color: '#BCD7C7', dots: [] }, // tender sage outer leaf edge
+          { color: '#2E7D55', dots: [] }, // Ivy Leaf body
+          { color: '#1E4D36', dots: [] }, // Deep Ivy core & vine
+          { color: '#C2415C', dots: [] }, // Botanical berry overprint
         ];
 
     for (let r = -Math.floor(rows / 2); r < Math.floor(rows / 2); r++) {

@@ -1,19 +1,20 @@
-# Cissos Design System — Halftone Cyan
+# Cissos Design System — Botanical Ivy (κισσός)
 
 ## Color Tokens
 
-Exact print swatches paired with neutral Antigravity dark obsidian and crisp off-white light backgrounds:
+Anchored directly to *Hedera helix* (Greek **κισσός** / cissos = ivy), paired with pure neutral obsidian dark mode (`#0D0E11` — zero color cast) and crisp off-white light mode (`#F8F9FB`).
 
-| Token | Hex | Role |
-| --- | --- | --- |
-| `--ht-white` | `#FFFFFF` | Light mode card surfaces |
-| `--ht-mist` | `#EEF6FF` | Ice Mist light subtle surfaces & pill tracks |
-| `--ht-pink` | `#FF5CAE` | Halftone Pink — Claude agent, drift/errors, highlight dot |
-| `--ht-cyan` | `#00A3D9` | Halftone Cyan — Primary brand accent, Codex agent, active morph pill |
-| `--ht-cobalt` | `#0B3D91` | Cobalt Deep — Anchor accent, Antigravity agent (light mode), deep halftone dots |
-| `--bg-canvas` (dark) | `#0D0E11` | Antigravity neutral obsidian canvas |
-| `--bg-surface` (dark) | `#181B21` | Elevated dark card surfaces |
-| `--bg-canvas` (light) | `#F8F9FB` | Slightly off-white light canvas |
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--accent` / `--codex` | `#2E7D55` | `#4BA87A` | Ivy Leaf — primary brand accent, Codex agent, active morph pill |
+| `--accent-strong` / `--ht-cobalt` | `#1E4D36` | `#6CC598` | Deep Ivy — anchors, headers, deep halftone leaf shadow |
+| `--ht-mist` / `--accent-soft` | `#EAF4EE` | `#17241D` | Fresh Tendril — subtle active surface wash |
+| `--claude` / `--err` | `#C2415C` | `#E56B85` | Ivy Berry — Claude agent, drift/errors, destructive actions |
+| `--antigravity` | `#3B6E8C` | `#6BA3C4` | Slate Stone — Antigravity agent (the stone wall ivy climbs) |
+| `--warn` | `#A16207` | `#E2B44F` | Amber Moss — warnings |
+| `--bg-canvas` | `#F8F9FB` | `#0D0E11` | Neutral page canvas |
+| `--bg-surface` | `#FFFFFF` | `#141517` | Elevated rounded card surface |
+| `--border` / `--border-strong` | `#DFE5E1` / `#C6D0C9` | `#26272B` / `#35373D` | Crisp hairline borders |
 
 ## Uniform Sizing & Responsiveness
 
@@ -27,8 +28,16 @@ Exact print swatches paired with neutral Antigravity dark obsidian and crisp off
 | `--r-inner` | `16px` | `16px` | Nested metadata panels & SVG print frames |
 | `--r-pill` | `9999px` | `9999px` | Buttons, inputs, selects, tabs, badges, SVG capsules |
 
+## Mobile-Only Native UI (`< 768px`)
+
+- Floating bottom **Morph Tab Bar** clearing `env(safe-area-inset-bottom, 0px)`
+- **Session Flow:** grouped inset cards + slide-up spring bottom sheet inspector
+- **Parity Matrix:** stacked entry cards with 44px `Diff` / `Pull` actions (zero horizontal table scroll on iPhone SE)
+- **Store Editor:** segmented `Files | Write | Preview` morph control for full-width typing & reading
+- **Graph:** edge-to-edge scalable SVG + horizontal tappable node chip strip
+
 ## Motion & Zero-Gradient Rule
 
-- **Animated Halftone Print:** Procedural 2D `<canvas>` drawing solid rotated (`15°`) circles modulated by layered wave interference — zero CSS or SVG gradients anywhere in `web/src/`.
-- **Critically Damped Springs Only:** `motion` springs use `stiffness: 380, damping: 39, mass: 1` (damping ratio ≈ 1.0, zero bounce/overshoot) for shared-element morphing pill indicators, view transitions, node drawer updates, and dialogs.
-- **Accessibility:** Honors `prefers-reduced-motion: reduce`, keyboard-only accent focus rings (`#00A3D9`), and `16px` inputs on mobile to avoid iOS Safari auto-zoom.
+- **Animated Ivy Print:** Procedural 2D `<canvas>` drawing solid rotated (`15°`) halftone circles in the shape of climbing ivy vines and swaying 3-to-5-lobed leaves — zero CSS or SVG gradients anywhere in `web/src/`.
+- **Critically Damped Springs Only:** `motion` springs use `stiffness: 380, damping: 39, mass: 1` (damping ratio ≈ 1.0, zero bounce/overshoot).
+- **Accessibility:** Honors `prefers-reduced-motion: reduce`, keyboard-only accent focus rings, and `16px` mobile inputs to avoid iOS Safari auto-zoom.
