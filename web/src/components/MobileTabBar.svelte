@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { prefersReducedMotion } from '../lib/api';
+  import { createPillGlide } from '../lib/pillGlide';
   import type { ViewId } from '../lib/types';
 
   interface Props {
@@ -13,14 +13,9 @@
   let trackEl = $state<HTMLElement | null>(null);
   let pillEl = $state<HTMLElement | null>(null);
   let btnEls: Record<string, HTMLButtonElement | undefined> = {};
-  let ready = false;
   let dragging = $state(false);
-  let hoverId = $state<ViewId | null>(null);
-  let pendingId = $state<ViewId | null>(null);
-  let activePointerId: number | null = null;
-  let grabOffset = 0;
-  let currentX = 0;
-  let pillWidth = 0;
+  let hoverId = $state<string | null>(null);
+  let pendingId = $state<string | null>(null);
 
   const tabs: { id: ViewId; label: string }[] = [
     { id: 'flow', label: 'Flow' },
@@ -31,148 +26,35 @@
 
   const visualActive = $derived(dragging && hoverId ? hoverId : (pendingId ?? value));
 
-  function setPillTransform(x: number, w: number, animateSnap: boolean) {
-    if (!pillEl) return;
-    currentX = x;
-    pillWidth = w;
-    pillEl.style.width = `${w}px`;
-    pillEl.style.opacity = '1';
-    if (!animateSnap || prefersReducedMotion()) {
-      pillEl.style.transition = 'none';
-      pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
-      return;
-    }
-    // Pure compositor transition from the EXACT current pixel — never resets to 0px.
-    pillEl.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
-    pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
-  }
-
-  function snapToTab(targetId: ViewId, animateSnap: boolean) {
-    const btn = btnEls[targetId];
-    if (!btn) return;
-    setPillTransform(btn.offsetLeft, btn.offsetWidth, animateSnap);
-  }
-
-  function metricsFor(clientX: number): { id: ViewId; x: number; w: number } | null {
-    if (!trackEl) return null;
-    const rect = trackEl.getBoundingClientRect();
-    const first = btnEls[tabs[0].id];
-    const last = btnEls[tabs[tabs.length - 1].id];
-    if (!first || !last) return null;
-
-    const minX = first.offsetLeft;
-    const maxX = last.offsetLeft;
-    const w = first.offsetWidth;
-    const x = Math.max(minX, Math.min(maxX, clientX - rect.left - grabOffset));
-    const pillCenter = x + w / 2;
-
-    let bestId = tabs[0].id;
-    let bestDist = Infinity;
-    for (const tab of tabs) {
-      const btn = btnEls[tab.id];
-      if (!btn) continue;
-      const dist = Math.abs(pillCenter - (btn.offsetLeft + btn.offsetWidth / 2));
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestId = tab.id;
-      }
-    }
-    return { id: bestId, x, w };
-  }
-
-  function onPointerDown(e: PointerEvent) {
-    if (!trackEl || !pillEl) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-    // Freeze pill at its exact padding-box visual pixel on touch start (accounting for border width).
-    const trackRect = trackEl.getBoundingClientRect();
-    const pillRect = pillEl.getBoundingClientRect();
-    const borderL = trackEl.clientLeft || 0;
-    const frozenX = pillRect.left - trackRect.left - borderL;
-    const frozenW = pillRect.width || btnEls[value]?.offsetWidth || pillWidth;
-    setPillTransform(frozenX, frozenW, false);
-
-    activePointerId = e.pointerId;
-    dragging = true;
-    pendingId = null;
-    hoverId = value;
-    trackEl.setPointerCapture?.(e.pointerId);
-
-    const fingerLocalX = e.clientX - trackRect.left - borderL;
-    if (fingerLocalX >= frozenX && fingerLocalX <= frozenX + frozenW) {
-      grabOffset = fingerLocalX - frozenX;
-    } else {
-      grabOffset = frozenW / 2;
-      const hit = metricsFor(e.clientX);
-      if (hit) {
-        hoverId = hit.id;
-        // Glide immediately from frozenX to tapped spot on release if they just tap.
-        setPillTransform(frozenX, hit.w, false);
-      }
-    }
-  }
-
-  function onPointerMove(e: PointerEvent) {
-    if (!dragging || activePointerId !== e.pointerId) return;
-    const hit = metricsFor(e.clientX);
-    if (!hit) return;
-    setPillTransform(hit.x, hit.w, false);
-    if (hit.id !== hoverId) {
-      hoverId = hit.id;
-    }
-  }
-
-  function finishDrag(e: PointerEvent, commit: boolean) {
-    if (activePointerId !== e.pointerId) return;
-    trackEl?.releasePointerCapture?.(e.pointerId);
-    const hit = metricsFor(e.clientX);
-    const target = commit ? (hit?.id ?? hoverId ?? value) : value;
-
-    // Lock visual state onto target synchronously so icon/label never flashes back.
-    pendingId = target !== value ? target : null;
-    activePointerId = null;
-    dragging = false;
-    hoverId = null;
-
-    // Force a single style flush from currentX so the compositor transitions cleanly from exact release pixel.
-    if (pillEl) {
-      pillEl.style.transition = 'none';
-      pillEl.style.transform = `translate3d(${currentX}px, 0, 0)`;
-      void pillEl.offsetWidth;
-    }
-    snapToTab(target, true);
-
-    if (commit && target !== value) {
-      onchange(target);
-    }
-  }
+  const glide = createPillGlide({
+    getTrack: () => trackEl,
+    getPill: () => pillEl,
+    getButton: (id) => btnEls[id],
+    getIds: () => tabs.map((t) => t.id),
+    getValue: () => value,
+    onCommit: (id) => onchange(id as ViewId),
+    onVisualChange: (s) => {
+      dragging = s.dragging;
+      hoverId = s.hoverId;
+      pendingId = s.pendingId;
+    },
+  });
 
   $effect(() => {
-    const current = value;
-    if (pendingId === current) {
-      pendingId = null;
-      return;
-    }
-    if (ready && !dragging && pendingId === null) {
-      snapToTab(current, true);
-    }
+    glide.onParentValueChange(value);
   });
 
   onMount(() => {
+    let cleanup: (() => void) | undefined;
     void (async () => {
       await tick();
-      ready = true;
-      snapToTab(value, false);
+      cleanup = glide.mount();
     })();
-    const ro = new ResizeObserver(() => {
-      if (!dragging) snapToTab(pendingId ?? value, false);
-    });
-    if (trackEl) ro.observe(trackEl);
-    return () => ro.disconnect();
+    return () => cleanup?.();
   });
 </script>
 
-<!-- Native mobile-only bottom floating tab bar with compositor-locked 1:1 finger-glide scrubbing -->
+<!-- Native mobile-only bottom floating tab bar using shared compositor-locked pill glide -->
 <nav
   class="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pointer-events-none"
   style="padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
@@ -184,10 +66,10 @@
     tabindex="-1"
     class="mobile-tab-bar pointer-events-auto relative mx-auto max-w-[420px] grid grid-cols-4 items-center p-1.5 select-none"
     style="touch-action: none;"
-    onpointerdown={onPointerDown}
-    onpointermove={onPointerMove}
-    onpointerup={(e) => finishDrag(e, true)}
-    onpointercancel={(e) => finishDrag(e, false)}
+    onpointerdown={glide.onPointerDown}
+    onpointermove={glide.onPointerMove}
+    onpointerup={glide.onPointerUp}
+    onpointercancel={glide.onPointerCancel}
   >
     <span
       bind:this={pillEl}
@@ -210,8 +92,7 @@
         onkeydown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            pendingId = tab.id !== value ? tab.id : null;
-            snapToTab(tab.id, true);
+            glide.snap(tab.id, true);
             onchange(tab.id);
           }
         }}

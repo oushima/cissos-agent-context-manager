@@ -1,7 +1,6 @@
 <script lang="ts">
-  import { animate } from 'motion';
   import { onMount, tick } from 'svelte';
-  import { prefersReducedMotion } from '../lib/api';
+  import { createPillGlide } from '../lib/pillGlide';
 
   export interface MorphOption {
     id: string;
@@ -22,73 +21,85 @@
   let trackEl = $state<HTMLElement | null>(null);
   let indicatorEl = $state<HTMLElement | null>(null);
   let btnEls: Record<string, HTMLButtonElement | undefined> = {};
-  let ready = false;
+  let dragging = $state(false);
+  let hoverId = $state<string | null>(null);
+  let pendingId = $state<string | null>(null);
 
-  async function syncIndicator(immediate = false) {
-    await tick();
-    const active = btnEls[value];
-    if (!active || !indicatorEl || !trackEl) return;
-    const x = active.offsetLeft;
-    const width = active.offsetWidth;
-    if (immediate || prefersReducedMotion()) {
-      indicatorEl.style.transform = `translateX(${x}px)`;
-      indicatorEl.style.width = `${width}px`;
-      indicatorEl.style.opacity = '1';
-      return;
-    }
-    indicatorEl.style.opacity = '1';
-    animate(
-      indicatorEl,
-      { transform: `translateX(${x}px)`, width: `${width}px` },
-      { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
-    );
-  }
+  const visualActive = $derived(dragging && hoverId ? hoverId : (pendingId ?? value));
+
+  const glide = createPillGlide({
+    getTrack: () => trackEl,
+    getPill: () => indicatorEl,
+    getButton: (id) => btnEls[id],
+    getIds: () => options.map((o) => o.id),
+    getValue: () => value,
+    onCommit: onchange,
+    onVisualChange: (s) => {
+      dragging = s.dragging;
+      hoverId = s.hoverId;
+      pendingId = s.pendingId;
+    },
+  });
 
   $effect(() => {
-    void value;
     void options.length;
-    if (ready) {
-      void syncIndicator(false);
-    }
+    glide.onParentValueChange(value);
   });
 
   onMount(() => {
-    ready = true;
-    void syncIndicator(true);
-    const ro = new ResizeObserver(() => void syncIndicator(true));
-    if (trackEl) ro.observe(trackEl);
-    return () => ro.disconnect();
+    let cleanup: (() => void) | undefined;
+    void (async () => {
+      await tick();
+      cleanup = glide.mount();
+    })();
+    return () => cleanup?.();
   });
 </script>
 
-<div class="morph-track" role="tablist" aria-label={ariaLabel} bind:this={trackEl}>
+<!-- Shared compositor-locked morph pill tabs (tap, click, OR glide-scrub across desktop & mobile) -->
+<div
+  class="morph-track select-none"
+  role="tablist"
+  tabindex="-1"
+  aria-label={ariaLabel}
+  bind:this={trackEl}
+  onpointerdown={glide.onPointerDown}
+  onpointermove={glide.onPointerMove}
+  onpointerup={glide.onPointerUp}
+  onpointercancel={glide.onPointerCancel}
+>
   <span
     bind:this={indicatorEl}
-    class="morph-indicator {variant === 'surface' ? 'morph-indicator-surface' : ''}"
+    class="morph-indicator will-change-transform {variant === 'surface' ? 'morph-indicator-surface' : ''}"
     style="opacity: 0;"
     aria-hidden="true"
   ></span>
   {#each options as opt (opt.id)}
-    {@const active = opt.id === value}
+    {@const active = opt.id === visualActive}
     <button
       bind:this={btnEls[opt.id]}
+      type="button"
       role="tab"
       aria-selected={active}
       data-active={active}
       class="morph-btn {variant === 'surface' ? 'morph-btn-surface' : ''}"
-      onclick={() => onchange(opt.id)}
+      onkeydown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          glide.snap(opt.id, true);
+          onchange(opt.id);
+        }
+      }}
     >
       {#if opt.dotColor}
         <span
-          class="swatch-dot"
+          class="swatch-dot pointer-events-none"
           style="background: {active && variant === 'accent' ? 'var(--accent-text)' : opt.dotColor};"
         ></span>
       {/if}
-      <span>{opt.label}</span>
+      <span class="pointer-events-none">{opt.label}</span>
       {#if opt.count !== undefined}
-        <span
-          class="text-[12px] mono opacity-75"
-        >{opt.count}</span>
+        <span class="text-[12px] mono opacity-75 pointer-events-none">{opt.count}</span>
       {/if}
     </button>
   {/each}
