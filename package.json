@@ -1,0 +1,9 @@
+{
+  "name": "cissos-agent-context-manager",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix web run dev",
+    "dev:lan": "npm --prefix web run dev:lan",
+    "build:web": "npm --prefix web run build"
+  }
+}
