@@ -180,13 +180,22 @@ input {
   touch-action: manipulation;
 }
 
-*:focus {
+*:focus,
+*:focus-visible {
   outline: none;
 }
 
 html[data-keyboard="true"] *:focus-visible {
   outline: 2px solid var(--ht-cyan);
   outline-offset: 2px;
+}
+
+/* Inset ring inside rounded pill tracks so overflow clipping never slices the top/bottom edge */
+html[data-keyboard="true"] .morph-btn:focus-visible,
+html[data-keyboard="true"] .mobile-tab-btn:focus-visible,
+html[data-keyboard="true"] .theme-menu-item:focus-visible {
+  outline: 2px solid var(--ht-cyan);
+  outline-offset: -2px;
 }
 
 /* Dedicated full-width sticky header — zero floating card border */
