@@ -142,6 +142,11 @@ function startVite(vitePort) {
 }
 
 function proxyRequest(req, res, targetPort, extraHeaders = {}) {
+  const isSse = (req.url || '').startsWith('/api/events');
+  if (isSse) {
+    req.socket?.setTimeout(0);
+    res.socket?.setTimeout(0);
+  }
   const headers = { ...req.headers, ...extraHeaders, host: `127.0.0.1:${targetPort}` };
   const upstream = http.request(
     {
@@ -153,9 +158,13 @@ function proxyRequest(req, res, targetPort, extraHeaders = {}) {
     },
     (upRes) => {
       res.writeHead(upRes.statusCode || 502, upRes.headers);
+      if (isSse) res.flushHeaders?.();
       upRes.pipe(res);
     }
   );
+  if (isSse) {
+    req.on('close', () => upstream.destroy());
+  }
   upstream.on('error', (err) => {
     if (!res.headersSent) {
       res.writeHead(502, { 'Content-Type': 'application/json' });

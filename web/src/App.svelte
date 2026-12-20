@@ -10,6 +10,7 @@
   import EditorView from './components/EditorView.svelte';
   import GraphView from './components/GraphView.svelte';
   import { idbGet, idbSet } from './lib/idb';
+  import { subscribeContextEvents } from './lib/events';
   import { applyPwaUpdate, registerPwaUpdates, syncThemeColorMeta } from './lib/pwa';
   import {
     formatBytes,
@@ -50,10 +51,10 @@
   let check = $state<CheckReport | null>(null);
   let syncStatus = $state<SyncStatus | null>(null);
   let error = $state<string | null>(null);
-  let refreshing = $state(false);
   let confirmReset = $state(false);
   let prefsReady = $state(false);
   let updateReady = $state(false);
+  let liveConnected = $state(false);
 
   let viewContainer = $state<HTMLElement | null>(null);
   let resetDialogEl = $state<HTMLElement | null>(null);
@@ -146,9 +147,21 @@
     }
   });
 
+  $effect(() => {
+    const project = selectedProject;
+    if (!prefsReady || !project) {
+      liveConnected = false;
+      return;
+    }
+    return subscribeContextEvents(
+      project,
+      () => void refreshProject(project),
+      (ok) => (liveConnected = ok)
+    );
+  });
+
   async function refreshProject(projectPath: string) {
     if (!projectPath) return;
-    refreshing = true;
     error = null;
     try {
       const [insp, chk, sync] = await Promise.all([
@@ -161,8 +174,6 @@
       syncStatus = sync;
     } catch (e) {
       error = e instanceof Error ? e.message : 'Failed to load context';
-    } finally {
-      refreshing = false;
     }
   }
 
@@ -252,20 +263,12 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          class="btn !h-9 !min-w-0 !px-3 sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4"
-          disabled={refreshing}
-          onclick={() => void refreshProject(selectedProject)}
-          aria-label="Refresh context"
-        >
-          <svg class="w-4 h-4 shrink-0 {refreshing ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-            <path d="M21 3v6h-6" />
-          </svg>
-          <span class="hidden sm:inline">{refreshing ? 'Refreshing' : 'Refresh'}</span>
-        </button>
-
+        {#if liveConnected}
+          <span class="hidden sm:inline-flex pill pill-ok" title="Event-driven live updates active (zero polling)">
+            <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
+            Live
+          </span>
+        {/if}
         <ThemeMenu value={theme} onchange={applyTheme} />
       </div>
     </div>

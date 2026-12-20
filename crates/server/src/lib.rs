@@ -16,13 +16,18 @@
 //!   `ammonia::clean`.
 //! - All synchronous `cissos-core` calls run inside `tokio::task::spawn_blocking`.
 
+use std::convert::Infallible;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
+use std::time::Duration;
 
 use axum::extract::{Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
+use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -30,12 +35,15 @@ use cissos_core::{
     AgentSelection, ApplyOptions, CheckRequest, CoreError, Env, ErrorKind, InspectRequest,
     ProfileId, ProjectPath, Session,
 };
+use futures_core::Stream;
+use notify::{Event as NotifyEvent, RecommendedWatcher, RecursiveMode, Watcher};
 use pulldown_cmark::{Options as MdOptions, Parser as MdParser, html as md_html};
 use rust_embed::RustEmbed;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use subtle::ConstantTimeEq;
 use tokio::net::TcpListener;
+use tokio::sync::mpsc;
 
 const SESSION_COOKIE: &str = "cissos_session";
 const CSP_HEADER: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -569,10 +577,109 @@ async fn static_asset(uri: axum::http::Uri) -> Response {
     }
 }
 
+// ------------------------------------------------------- event stream (SSE)
+
+const IGNORE_DIRS: [&str; 7] = [
+    ".git",
+    "node_modules",
+    "target",
+    "vendor",
+    ".venv",
+    "dist",
+    "build",
+];
+
+fn event_is_relevant(event: &NotifyEvent) -> bool {
+    if event.kind.is_access() {
+        return false;
+    }
+    event.paths.iter().any(|p| {
+        !p.components().any(|c| {
+            c.as_os_str()
+                .to_str()
+                .is_some_and(|n| IGNORE_DIRS.contains(&n))
+        })
+    })
+}
+
+struct EventStream {
+    rx: mpsc::Receiver<Event>,
+    // Held alive only while the client stays connected; dropping releases OS watches.
+    _watcher: Option<RecommendedWatcher>,
+}
+
+impl Stream for EventStream {
+    type Item = Result<Event, Infallible>;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        self.rx.poll_recv(cx).map(|opt| opt.map(Ok))
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct EventsQuery {
+    project: String,
+}
+
+fn watch_if_exists(watcher: &mut RecommendedWatcher, path: &Path, mode: RecursiveMode) {
+    if path.exists() {
+        let _ = watcher.watch(path, mode);
+    }
+}
+
+async fn api_events(
+    State(state): State<AppState>,
+    Query(q): Query<EventsQuery>,
+) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    let (raw_tx, mut raw_rx) = mpsc::channel::<()>(16);
+    let (sse_tx, sse_rx) = mpsc::channel::<Event>(8);
+
+    let mut watcher = notify::recommended_watcher(move |res: notify::Result<NotifyEvent>| {
+        if let Ok(ev) = res
+            && event_is_relevant(&ev)
+        {
+            let _ = raw_tx.try_send(());
+        }
+    })
+    .ok();
+
+    if let Some(w) = watcher.as_mut() {
+        let project = Path::new(&q.project);
+        if project.is_absolute() {
+            watch_if_exists(w, project, RecursiveMode::Recursive);
+        }
+        let cfg = state.env.config_dir();
+        watch_if_exists(w, cfg, RecursiveMode::Recursive);
+        let home = state.env.home();
+        for sub in [".claude", ".codex", ".gemini", ".agents/skills"] {
+            watch_if_exists(w, &home.join(sub), RecursiveMode::Recursive);
+        }
+    }
+
+    // Coalesce OS bursts (250ms debounce) into a single SSE event; exits when client closes.
+    tokio::spawn(async move {
+        while raw_rx.recv().await.is_some() {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            while raw_rx.try_recv().is_ok() {}
+            let ev = Event::default().event("change").data(r#"{"reason":"fs"}"#);
+            if sse_tx.send(ev).await.is_err() {
+                break;
+            }
+        }
+    });
+
+    Sse::new(EventStream {
+        rx: sse_rx,
+        _watcher: watcher,
+    })
+    .keep_alive(KeepAlive::new().interval(Duration::from_secs(30)))
+}
+
 /// Build the Axum router with all security middleware attached.
 pub fn build_router(state: AppState) -> Router {
     Router::new()
         .route("/auth/callback", get(auth_callback))
+        .route("/api/events", get(api_events))
         .route("/api/projects", get(api_projects))
         .route("/api/inspect", get(api_inspect))
         .route("/api/check", get(api_check))
