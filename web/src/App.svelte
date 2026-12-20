@@ -3,11 +3,13 @@
   import { onMount, tick } from 'svelte';
   import HalftoneCanvas from './components/HalftoneCanvas.svelte';
   import MorphTabs from './components/MorphTabs.svelte';
+  import MobileTabBar from './components/MobileTabBar.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
   import EditorView from './components/EditorView.svelte';
   import GraphView from './components/GraphView.svelte';
   import { idbGet, idbSet } from './lib/idb';
+  import { applyPwaUpdate, registerPwaUpdates, syncThemeColorMeta } from './lib/pwa';
   import {
     formatBytes,
     formatTokens,
@@ -50,6 +52,7 @@
   let refreshing = $state(false);
   let confirmReset = $state(false);
   let prefsReady = $state(false);
+  let updateReady = $state(false);
 
   // Halftone print background animation state
   let printPaused = $state(false);
@@ -98,6 +101,7 @@
   function applyTheme(next: ThemeMode) {
     theme = next;
     document.documentElement.dataset.theme = next;
+    syncThemeColorMeta(next);
   }
 
   function cycleTheme() {
@@ -199,21 +203,35 @@
     confirmReset = false;
   }
 
-  onMount(async () => {
-    const saved = await idbGet<WorkspacePrefs>('workspace');
-    const prefs = { ...DEFAULT_PREFS, ...saved };
-    applyTheme(prefs.theme);
-    view = prefs.view;
-    agentFilter = prefs.agentFilter;
-    selectedProject = prefs.selectedProject;
-    search = prefs.search;
-    prefsReady = true;
-    await reloadStoreAndProjects();
+  onMount(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onScheme = () => {
+      if (theme === 'auto') syncThemeColorMeta('auto');
+    };
+    mq.addEventListener('change', onScheme);
+    const cleanupPwa = registerPwaUpdates(() => (updateReady = true));
+
+    void (async () => {
+      const saved = await idbGet<WorkspacePrefs>('workspace');
+      const prefs = { ...DEFAULT_PREFS, ...saved };
+      applyTheme(prefs.theme);
+      view = prefs.view;
+      agentFilter = prefs.agentFilter;
+      selectedProject = prefs.selectedProject;
+      search = prefs.search;
+      prefsReady = true;
+      await reloadStoreAndProjects();
+    })();
+
+    return () => {
+      mq.removeEventListener('change', onScheme);
+      cleanupPwa();
+    };
   });
 </script>
 
 <div class="relative min-h-screen flex flex-col">
-  <!-- Ambient animated Halftone Cyan print behind the workspace (starts below safe area) -->
+  <!-- Ambient animated Halftone κισσός (ivy) print behind the workspace (below safe area) -->
   <div
     class="fixed inset-x-0 bottom-0 pointer-events-none z-0 overflow-hidden"
     style="top: env(safe-area-inset-top, 0px);"
@@ -223,8 +241,11 @@
   </div>
 
   <header class="cissos-header">
-    <div class="cissos-header-inner max-w-[1440px] mx-auto w-full">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div
+      class="cissos-header-inner max-w-[1440px] mx-auto w-full"
+      style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
+    >
+      <div class="flex items-center gap-2 min-w-0">
         <!-- Minimalist ivy leaf (κισσός = cissos) emblem in halftone print colors -->
         <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="15" fill="var(--ht-cobalt)" />
@@ -245,22 +266,35 @@
         {/if}
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           class="hidden sm:inline-flex btn btn-sm md:!h-9 md:!px-4"
           onclick={() => (printPaused = !printPaused)}
-          aria-label={printPaused ? 'Resume background halftone print' : 'Pause background halftone print'}
+          aria-label={printPaused ? 'Resume background ivy print' : 'Pause background ivy print'}
         >
           <span
             class="swatch-dot !w-2 !h-2"
             style="background: {printPaused ? 'var(--ht-pink)' : 'var(--ht-cyan)'};"
           ></span>
-          <span>{printPaused ? 'Print Paused' : 'Halftone'}</span>
+          <span>{printPaused ? 'Paused' : 'Ivy Print'}</span>
         </button>
-        <button class="btn btn-sm md:!h-9 md:!px-4" disabled={refreshing} onclick={() => void refreshProject(selectedProject)}>
-          {refreshing ? 'Syncing' : 'Refresh'}
+        <button
+          class="btn btn-sm !min-w-0 !px-3 md:!h-9 md:!px-4"
+          disabled={refreshing}
+          onclick={() => void refreshProject(selectedProject)}
+          aria-label="Refresh context"
+        >
+          <svg class="w-4 h-4 md:hidden {refreshing ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span class="hidden md:inline">{refreshing ? 'Syncing' : 'Refresh'}</span>
         </button>
-        <button class="btn btn-sm md:!h-9 md:!px-4" onclick={cycleTheme} aria-label="Switch color theme">
+        <button
+          class="btn btn-sm !min-w-0 !px-3 md:!h-9 md:!px-4"
+          onclick={cycleTheme}
+          aria-label="Switch color theme"
+        >
           <span class="swatch-dot !w-2 !h-2" style="background: {theme === 'dark' ? 'var(--ht-cyan)' : theme === 'light' ? 'var(--ht-pink)' : 'var(--ht-cobalt)'};"></span>
           <span class="hidden sm:inline">Theme: {themeLabel(theme)}</span>
           <span class="sm:hidden">{themeLabel(theme)}</span>
@@ -269,10 +303,36 @@
     </div>
   </header>
 
-  <main class="relative z-10 flex-1 max-w-[1440px] mx-auto w-full px-4 md:px-7 py-5 space-y-5">
-    <!-- Rounded Navigation, Compact Summary & Morphing Controls -->
-    <section class="surface p-4 md:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+  <main
+    class="relative z-10 flex-1 max-w-[1440px] mx-auto w-full px-3 sm:px-4 md:px-7 pt-4 space-y-4 md:space-y-5"
+    style="padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
+  >
+    {#if updateReady}
+      <div class="surface px-4 py-3 flex items-center justify-between gap-3 border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]">
+        <span class="text-[13px] font-semibold">Fresh update available</span>
+        <button class="btn btn-sm btn-primary" onclick={() => void applyPwaUpdate()}>Reload</button>
+      </div>
+    {/if}
+
+    <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
+    <div class="md:hidden surface px-4 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
+        <div class="text-[13px] font-semibold mono truncate mt-0.5">
+          {summary.entries} entries · {formatTokens(summary.tokens)}
+        </div>
+      </div>
+      {#if check}
+        <span class="pill shrink-0 {check.ok ? 'pill-ok' : 'pill-err'}">
+          {check.ok ? 'OK' : `${check.summary.errors} err`}
+        </span>
+      {/if}
+    </div>
+
+    <!-- Navigation & Filters Card -->
+    <section class="surface p-3.5 sm:p-4 md:p-5 space-y-3 md:space-y-4">
+      <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
+      <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 min-w-0">
           <span class="print-label">{viewIndex}/04</span>
           <MorphTabs
@@ -298,9 +358,10 @@
         </div>
       </div>
 
+      <!-- Responsive filter grid (symmetrical on iPhone SE 375px and desktop 1440px) -->
       <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
         <select
-          class="h-[var(--h-control)] px-4 w-full mono truncate"
+          class="h-[var(--h-control)] px-4 w-full min-w-0 mono truncate"
           aria-label="Project directory"
           bind:value={selectedProject}
           onchange={() => void refreshProject(selectedProject)}
@@ -310,34 +371,43 @@
           {/each}
         </select>
 
-        <input
-          type="search"
-          class="h-[var(--h-control)] px-4 w-full"
-          placeholder="Filter files, modes, states"
-          bind:value={search}
-          aria-label="Filter context entries"
-        />
+        <div class="flex items-center gap-2 min-w-0">
+          <input
+            type="search"
+            class="h-[var(--h-control)] px-4 w-full min-w-0"
+            placeholder="Filter entries"
+            bind:value={search}
+            aria-label="Filter context entries"
+          />
+          <button
+            class="btn lg:hidden shrink-0 !min-w-0 !px-3.5"
+            onclick={() => (confirmReset = true)}
+            disabled={agentFilter === 'all' && search === ''}
+          >Reset</button>
+        </div>
 
-        <MorphTabs
-          options={agentOptions}
-          value={agentFilter}
-          onchange={(id) => (agentFilter = id)}
-          variant="surface"
-          ariaLabel="Agent filter"
-        />
+        <!-- Horizontal scroll-snap safe margin pair on narrow phones (prevents chip #1 touching x=0) -->
+        <div class="-mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 overflow-x-auto flex items-center snap-strip">
+          <MorphTabs
+            options={agentOptions}
+            value={agentFilter}
+            onchange={(id) => (agentFilter = id)}
+            variant="surface"
+            ariaLabel="Agent filter"
+          />
+          <div class="shrink-0 w-1 sm:hidden" aria-hidden="true"></div>
+        </div>
 
         <button
-          class="btn"
+          class="hidden lg:inline-flex btn"
           onclick={() => (confirmReset = true)}
           disabled={agentFilter === 'all' && search === ''}
-        >
-          Reset
-        </button>
+        >Reset</button>
       </div>
     </section>
 
     {#if error}
-      <div class="surface px-5 py-3.5 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[13px] font-medium">
+      <div class="surface px-4 py-3 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[13px] font-medium">
         {error}
       </div>
     {/if}
@@ -365,11 +435,18 @@
       {/if}
     </div>
   </main>
+
+  <!-- Native mobile-only bottom floating tab bar -->
+  <MobileTabBar
+    value={view}
+    onchange={(id) => void switchView(id)}
+    errorCount={check?.summary.errors ?? 0}
+  />
 </div>
 
 {#if confirmReset}
   <div class="modal-backdrop" role="dialog" aria-modal="true">
-    <div bind:this={resetDialogEl} class="surface w-full max-w-sm p-6 space-y-4">
+    <div bind:this={resetDialogEl} class="surface w-full max-w-[min(24rem,calc(100vw-24px))] p-6 space-y-4">
       <div class="flex items-center justify-between">
         <span class="stamp">Confirm</span>
       </div>

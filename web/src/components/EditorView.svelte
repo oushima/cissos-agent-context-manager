@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { SyncStatus } from '../lib/types';
+  import MorphTabs from './MorphTabs.svelte';
   import { getStoreFile, postSync, previewMarkdown, putStoreFile } from '../lib/api';
 
   interface Props {
@@ -15,8 +16,15 @@
   let previewHtml = $state<string>('');
   let saving = $state(false);
   let syncing = $state(false);
+  let mobilePane = $state<'files' | 'write' | 'preview'>('write');
   let notice = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const mobilePaneOptions = [
+    { id: 'files', label: 'Files' },
+    { id: 'write', label: 'Write' },
+    { id: 'preview', label: 'Preview' },
+  ];
 
   const syncPillClass = $derived.by(() => {
     if (!syncStatus || syncStatus.label === 'offline') return 'pill-neutral';
@@ -92,8 +100,19 @@
   }
 </script>
 
+<!-- Mobile-only segmented Files | Write | Preview switcher -->
+<div class="md:hidden mb-3 flex justify-center">
+  <MorphTabs
+    options={mobilePaneOptions}
+    value={mobilePane}
+    onchange={(id) => (mobilePane = id as 'files' | 'write' | 'preview')}
+    variant="surface"
+    ariaLabel="Editor panes"
+  />
+</div>
+
 <div class="grid gap-5 lg:grid-cols-[260px_1fr]">
-  <aside class="surface p-4 h-fit space-y-3">
+  <aside class="surface p-4 h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
     <div class="flex items-center justify-between gap-2">
       <span class="print-label">Central Store</span>
       <button
@@ -124,7 +143,7 @@
     {/if}
   </aside>
 
-  <section class="surface overflow-hidden flex flex-col">
+  <section class="surface overflow-hidden flex flex-col {mobilePane === 'files' ? 'hidden md:flex' : 'flex'}">
     <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
         <input
@@ -155,24 +174,24 @@
       </div>
     {/if}
 
-    <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] min-h-[440px]">
-      <div class="flex flex-col">
+    <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] min-h-[380px] md:min-h-[440px]">
+      <div class="flex flex-col {mobilePane === 'preview' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)]">
           Markdown Source (LF)
         </div>
         <textarea
-          class="flex-1 w-full p-4 mono text-[13px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[380px]"
+          class="flex-1 w-full p-4 mono text-[16px] md:text-[13px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[340px] md:min-h-[380px]"
           value={content}
           oninput={handleInput}
           placeholder="Write agent-agnostic markdown rules"
           aria-label="Markdown editor"
         ></textarea>
       </div>
-      <div class="flex flex-col min-w-0">
+      <div class="flex flex-col min-w-0 {mobilePane === 'write' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)]">
           Sanitized Preview
         </div>
-        <div class="p-5 md-preview overflow-auto min-h-[380px]">
+        <div class="p-4 md:p-5 md-preview overflow-auto min-h-[340px] md:min-h-[380px]">
           {#if previewHtml}
             <!-- HTML is rendered server-side by pulldown-cmark and sanitized by ammonia::clean -->
             {@html previewHtml}

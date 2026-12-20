@@ -121,8 +121,8 @@
       No graph data yet.
     </div>
   {:else}
-    <div class="surface-soft p-3 sm:p-5 overflow-x-auto">
-      <svg class="block w-full max-w-[760px] mx-auto min-w-[540px]" viewBox="0 0 760 460" role="img" aria-label="Shared relationship graph">
+    <div class="surface-soft p-2 sm:p-5">
+      <svg class="block w-full h-auto max-w-[760px] mx-auto" viewBox="0 0 760 460" role="img" aria-label="Shared relationship graph">
         <defs>
           <pattern id="ht-graph-dots" width="14" height="14" patternUnits="userSpaceOnUse">
             <circle cx="7" cy="7" r="1.1" fill="var(--border-strong)" opacity="0.55" />
@@ -191,6 +191,22 @@
           </g>
         {/each}
       </svg>
+    </div>
+
+    <!-- Mobile-only tappable node chips so small labels are effortless to tap on iPhone SE -->
+    <div class="md:hidden -mx-5 px-5 scroll-px-5 overflow-x-auto flex items-center gap-2 snap-strip pt-1">
+      {#each graph.nodes as node (node.id)}
+        {@const active = focusedId === node.id}
+        <button
+          type="button"
+          class="btn btn-sm snap-start shrink-0 !min-w-0 {active ? 'btn-primary' : ''}"
+          onclick={() => (focusedId = active ? null : node.id)}
+        >
+          <span class="swatch-dot !w-2 !h-2" style="background: {active ? '#FFFFFF' : node.color};"></span>
+          <span class="mono">{node.label}</span>
+        </button>
+      {/each}
+      <div class="shrink-0 w-1" aria-hidden="true"></div>
     </div>
   {/if}
 </section>

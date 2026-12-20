@@ -178,7 +178,54 @@
     </div>
   {/if}
 
-  <div class="surface overflow-x-auto">
+  <!-- Mobile-only stacked native drift cards (zero horizontal scroll on iPhone SE) -->
+  <div class="md:hidden space-y-3">
+    {#each rows as row (row.key)}
+      <article class="surface p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <div class="font-bold mono text-[14px] truncate">{row.name}</div>
+            <div class="text-[12px] text-[var(--text-muted)]">{row.kind}</div>
+          </div>
+          <span class="pill pill-neutral mono shrink-0">{row.scope}</span>
+        </div>
+
+        <div class="space-y-2">
+          {#each agentIds as a (a.id)}
+            {@const entry = row.byAgent[a.id]}
+            <div class="surface-soft p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[12px] font-semibold truncate">{a.label}</div>
+                {#if entry}
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="pill !h-5 !px-2 !text-[10px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
+                    <span class="text-[11px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                  </div>
+                {:else}
+                  <div class="text-[12px] text-[var(--text-muted)] mt-0.5">Not loaded</div>
+                {/if}
+              </div>
+              {#if entry}
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button class="btn btn-sm !min-w-0 !px-3" disabled={busy} onclick={() => openDiff(entry)}>
+                    Diff
+                  </button>
+                  {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
+                    <button class="btn btn-sm btn-pink !min-w-0 !px-3" disabled={busy} onclick={() => runPull(entry)}>
+                      Pull
+                    </button>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      </article>
+    {/each}
+  </div>
+
+  <!-- Desktop-only wide parity matrix table -->
+  <div class="hidden md:block surface overflow-x-auto">
     <table class="w-full border-collapse text-[13px] min-w-[720px]">
       <thead>
         <tr class="border-b border-[var(--border)] bg-[var(--bg-card-tint)] text-left">

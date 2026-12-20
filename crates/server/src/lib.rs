@@ -538,14 +538,29 @@ async fn static_asset(uri: axum::http::Uri) -> Response {
     });
     match file {
         Some(content) => {
-            let mime = mime_guess::from_path(if path.contains('.') {
+            let effective = if path.contains('.') {
                 path
             } else {
                 "index.html"
-            })
-            .first_or_octet_stream();
+            };
+            let mime = if effective == "manifest.webmanifest" {
+                "application/manifest+json".to_owned()
+            } else {
+                mime_guess::from_path(effective)
+                    .first_or_octet_stream()
+                    .as_ref()
+                    .to_owned()
+            };
+            let cache_ctrl = if matches!(effective, "sw.js" | "version.json" | "index.html") {
+                "no-store"
+            } else {
+                "public, max-age=31536000, immutable"
+            };
             (
-                [(header::CONTENT_TYPE, mime.as_ref().to_owned())],
+                [
+                    (header::CONTENT_TYPE, mime),
+                    (header::CACHE_CONTROL, cache_ctrl.to_owned()),
+                ],
                 content.data.into_owned(),
             )
                 .into_response()

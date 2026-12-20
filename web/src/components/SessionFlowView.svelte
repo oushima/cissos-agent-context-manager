@@ -14,6 +14,8 @@
   let { report, agentFilter, search, onInspectEntry }: Props = $props();
   let selectedKey = $state<string | null>(null);
   let drawerContentEl = $state<HTMLElement | null>(null);
+  let sheetEl = $state<HTMLElement | null>(null);
+  let sheetOpen = $state(false);
 
   const visibleAgents = $derived.by(() => {
     if (!report) return [];
@@ -72,11 +74,18 @@
     return Math.min(100, Math.round((used / budget) * 100));
   }
 
-  async function selectNode(agent: AgentReport, entry: ContextEntry) {
+  async function selectNode(agent: AgentReport, entry: ContextEntry, openSheet = false) {
     selectedKey = `${agent.agent}:${entry.path}`;
+    if (openSheet) sheetOpen = true;
     onInspectEntry?.(entry, agent);
     await tick();
-    if (drawerContentEl && !prefersReducedMotion()) {
+    if (openSheet && sheetEl && !prefersReducedMotion()) {
+      animate(
+        sheetEl,
+        { transform: ['translateY(100%)', 'translateY(0%)'] },
+        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
+      );
+    } else if (drawerContentEl && !prefersReducedMotion()) {
       animate(
         drawerContentEl,
         { opacity: [0.4, 1], transform: ['translateY(8px) scale(0.98)', 'translateY(0px) scale(1)'] },
@@ -143,7 +152,40 @@
               No matching context entries discovered for this agent.
             </div>
           {:else}
-            <div class="p-4 sm:p-5 overflow-x-auto">
+            <!-- Mobile-only native iOS grouped inset card list (wins on iPhone SE!) -->
+            <div class="md:hidden p-3 space-y-2">
+              {#each lane.entries as entry (`mob:${a.agent}:${entry.path}`)}
+                {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
+                <button
+                  type="button"
+                  class="w-full text-left p-3.5 rounded-2xl border transition-colors flex items-center justify-between gap-3 {isSelected
+                    ? 'bg-[var(--ht-pink-soft)] border-[var(--ht-pink)]'
+                    : 'bg-[var(--bg-subtle)] border-[var(--border)] active:bg-[var(--bg-card-tint)]'}"
+                  onclick={() => void selectNode(a, entry, true)}
+                >
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span
+                        class="swatch-dot !w-2 !h-2 shrink-0"
+                        style="background: {entry.load_mode === 'always_on' ? 'var(--ht-cyan)' : entry.load_mode === 'truncated' ? 'var(--ht-pink)' : 'var(--border-strong)'};"
+                      ></span>
+                      <span class="font-semibold mono text-[13px] truncate">{fileName(entry.path)}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="pill !h-5 !px-2 !text-[10px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
+                      <span class="pill !h-5 !px-2 !text-[10px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="mono text-[12px] font-semibold" style="color: var(--ht-cyan);">{formatTokens(entry.est_tokens)}</div>
+                    <div class="mono text-[11px] text-[var(--text-muted)]">{formatBytes(entry.loaded_bytes)}</div>
+                  </div>
+                </button>
+              {/each}
+            </div>
+
+            <!-- Desktop-only wide SVG capsule pipeline -->
+            <div class="hidden md:block p-4 sm:p-5 overflow-x-auto">
               <!-- Rounded capsule vector pipeline with halftone dot pattern background (zero gradients) -->
               <svg
                 class="block w-full min-w-[680px]"
@@ -321,8 +363,8 @@
       {/each}
     </div>
 
-    <!-- Rounded Inspector Drawer -->
-    <aside class="surface p-5 h-fit lg:sticky lg:top-[76px]">
+    <!-- Desktop-only sticky Inspector Drawer -->
+    <aside class="hidden lg:block surface p-5 h-fit lg:sticky lg:top-[76px]">
       <div class="flex items-center justify-between mb-4">
         <span class="print-label">Inspector</span>
         {#if selected}
@@ -401,4 +443,66 @@
       {/if}
     </aside>
   </div>
+
+  <!-- Mobile-only slide-up bottom sheet inspector -->
+  {#if sheetOpen && selected}
+    <div
+      class="lg:hidden bottom-sheet-backdrop"
+      role="dialog"
+      aria-modal="true"
+      onclick={(ev) => {
+        if (ev.target === ev.currentTarget) sheetOpen = false;
+      }}
+      onkeydown={(ev) => {
+        if (ev.key === 'Escape') sheetOpen = false;
+      }}
+      tabindex="-1"
+    >
+      <div bind:this={sheetEl} class="bottom-sheet space-y-4">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="print-label">{selected.agent.display_name} · {selected.entry.scope}</div>
+            <div class="text-[17px] font-bold mono break-all mt-1">{fileName(selected.entry.path)}</div>
+            <div class="text-[12px] text-[var(--text-muted)] mono break-all">{shortPath(selected.entry.path)}</div>
+          </div>
+          <button class="btn btn-sm shrink-0" onclick={() => (sheetOpen = false)}>Done</button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
+          <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
+          <span class="pill pill-neutral">{selected.entry.origin}</span>
+        </div>
+
+        <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[12px]">
+          <div>
+            <div class="print-label">Disk</div>
+            <div class="mono font-semibold mt-1">{formatBytes(selected.entry.bytes)}</div>
+          </div>
+          <div>
+            <div class="print-label">Loaded</div>
+            <div class="mono font-semibold mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
+          </div>
+          <div>
+            <div class="print-label">Tokens</div>
+            <div class="mono font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="print-label mb-1">Reason</div>
+          <p class="text-[13px] text-[var(--text-secondary)] m-0">{selected.entry.reason}</p>
+        </div>
+
+        {#if selected.entry.globs && selected.entry.globs.length > 0}
+          <div class="flex flex-wrap gap-1.5">
+            {#each selected.entry.globs as g}
+              <span class="pill pill-neutral mono">{g}</span>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
 {/if}
