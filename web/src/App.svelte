@@ -6,6 +6,7 @@
   import MobileTabBar from './components/MobileTabBar.svelte';
   import SelectMenu from './components/SelectMenu.svelte';
   import ProfileMenu from './components/ProfileMenu.svelte';
+  import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
@@ -57,6 +58,7 @@
   let syncStatus = $state<SyncStatus | null>(null);
   let error = $state<string | null>(null);
   let confirmReset = $state(false);
+  let syncSheetOpen = $state(false);
   let prefsReady = $state(false);
   let updateReady = $state(false);
   let liveConnected = $state(false);
@@ -267,16 +269,21 @@
         <ProfileMenu
           {profiles}
           value={activeProfile}
-          onchange={(next) => (activeProfile = next)}
+          onChange={(next, updated) => {
+            if (updated) profiles = updated;
+            activeProfile = next;
+          }}
         />
         {#if syncStatus}
-          <span
-            class="hidden lg:inline-flex pill shrink-0 {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}"
-            title={syncTooltip(syncStatus.label)}
+          <button
+            type="button"
+            class="hidden lg:inline-flex pill shrink-0 cursor-pointer transition-colors hover:border-[var(--accent)] {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}"
+            title="Manage Git sync and backups"
+            onclick={() => (syncSheetOpen = true)}
           >
             <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
             {syncDisplayLabel(syncStatus.label)}
-          </span>
+          </button>
         {/if}
       </div>
 
@@ -420,6 +427,7 @@
         <EditorView
           files={storeFiles}
           {syncStatus}
+          onOpenSync={() => (syncSheetOpen = true)}
           onSyncChange={(s) => (syncStatus = s)}
           onSaved={() => void reloadStoreAndProjects()}
         />
@@ -436,6 +444,13 @@
     errorCount={check?.summary.errors ?? 0}
   />
 </div>
+
+<SyncSetupSheet
+  open={syncSheetOpen}
+  status={syncStatus}
+  onClose={() => (syncSheetOpen = false)}
+  onChange={(next) => (syncStatus = next)}
+/>
 
 {#if confirmReset}
   <div class="modal-backdrop" role="dialog" aria-modal="true">

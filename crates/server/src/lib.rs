@@ -367,6 +367,79 @@ async fn api_diff(State(state): State<AppState>, Query(q): Query<DiffQuery>) -> 
     }
 }
 
+#[derive(Debug, Deserialize)]
+struct CreateProfileBody {
+    name: String,
+}
+
+async fn api_create_profile(
+    State(state): State<AppState>,
+    Json(body): Json<CreateProfileBody>,
+) -> Response {
+    let id: ProfileId = match body.name.trim().to_ascii_lowercase().parse() {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let profiles: Vec<String> = session
+            .create_profile(&id)?
+            .into_iter()
+            .map(|p| p.to_string())
+            .collect();
+        Ok(json!({
+            "active_profile": id.to_string(),
+            "profiles": profiles,
+        }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ConfigureRemoteBody {
+    url: String,
+}
+
+async fn api_sync_remote(
+    State(state): State<AppState>,
+    Json(body): Json<ConfigureRemoteBody>,
+) -> Response {
+    let env = state.env;
+    let url = body.url;
+    let res = run_core(move || Session::load(env)?.configure_git_remote(&url)).await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct AdoptBody {
+    #[serde(default = "default_all")]
+    agent: String,
+    #[serde(default)]
+    apply: bool,
+}
+
+async fn api_adopt(State(state): State<AppState>, Json(body): Json<AdoptBody>) -> Response {
+    let sel: AgentSelection = match body.agent.parse() {
+        Ok(s) => s,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let env = state.env;
+    let apply = body.apply;
+    let res = run_core(move || Session::load(env)?.adopt(&sel, None, apply)).await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
 async fn api_sync_status(State(state): State<AppState>) -> Response {
     let env = state.env;
     let res = run_core(move || Ok(Session::load(env)?.sync_status())).await;
@@ -687,10 +760,13 @@ pub fn build_router(state: AppState) -> Router {
         .route("/auth/callback", get(auth_callback))
         .route("/api/events", get(api_events))
         .route("/api/projects", get(api_projects))
+        .route("/api/profiles", post(api_create_profile))
         .route("/api/inspect", get(api_inspect))
         .route("/api/check", get(api_check))
         .route("/api/diff", get(api_diff))
         .route("/api/sync/status", get(api_sync_status))
+        .route("/api/sync/remote", post(api_sync_remote))
+        .route("/api/adopt", post(api_adopt))
         .route("/api/file", get(api_get_file).put(api_put_file))
         .route("/api/preview-markdown", post(api_preview_markdown))
         .route("/api/plan", post(api_plan))

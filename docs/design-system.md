@@ -47,6 +47,13 @@ $$R_{\text{inner}} = \max(0,\; R_{\text{outer}} - \text{padding})$$
 - **Contrast Tokens:** Always pair filled accent/status backgrounds with `--accent-text` / `--err-text` (never hardcoded `#FFFFFF`) so contrast remains crisp in both Light and Dark themes.
 - **Custom menus:** Every dropdown/select uses Cissos's custom animated menu (`motion` spring enter & exit) on desktop/tablet (`>= 768px`) and native OS pickers on mobile (`< 768px`).
 
+## Full GUI Self-Service & Cross-Device Rule (Mandatory)
+
+- **100% doable from the GUI:** Every workflow (switching/creating profiles, connecting a Git sync remote, adopting existing agent rules, editing, planning, applying, inspecting, and exploring the 3D graph) must be completable directly inside the app — **never** instruct users to edit `manifest.toml` or run CLI commands.
+- **Dedicated responsive components across all devices:**
+  - **Mobile (`< 768px`):** native slide-up bottom sheets (`ActionSheet`), native OS pickers (`SelectMenu`), floating scrubbable bottom navbar (`MobileTabBar`), safe-area insets, and `44px` touch targets.
+  - **Tablet (`768px–1023px`) & Desktop (`>= 1024px`):** custom animated concentric menus (`ThemeMenu`, `ProfileMenu`, `SelectMenu`) and centered rounded dialogs (`ActionSheet`) with critically damped `motion` springs on both enter and exit.
+
 ## Motion & Zero-Gradient Rule
 
 - **Event-Driven Updates (Zero Polling):** `GET /api/events` SSE backed by native OS filesystem watchers (`notify`) with 250ms debounce.

@@ -116,6 +116,27 @@ export function postPull(target: string): Promise<{ central_path: string }> {
   });
 }
 
+export function postCreateProfile(name: string): Promise<{ active_profile: string; profiles: string[] }> {
+  return request('/api/profiles', {
+    method: 'POST',
+    body: JSON.stringify({ name }),
+  });
+}
+
+export function postConfigureRemote(url: string): Promise<SyncStatus> {
+  return request('/api/sync/remote', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  });
+}
+
+export function postAdopt(agent = 'all', apply = false): Promise<Record<string, unknown>> {
+  return request('/api/adopt', {
+    method: 'POST',
+    body: JSON.stringify({ agent, apply }),
+  });
+}
+
 export function postSync(noPush = false, message?: string): Promise<{ committed: boolean; pushed: boolean; status: SyncStatus }> {
   return request('/api/sync', {
     method: 'POST',

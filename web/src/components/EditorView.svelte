@@ -1,8 +1,10 @@
 <script lang="ts">
   import type { SyncStatus } from '../lib/types';
   import MorphTabs from './MorphTabs.svelte';
+  import ActionSheet from './ActionSheet.svelte';
   import {
     getStoreFile,
+    postAdopt,
     postSync,
     previewMarkdown,
     putStoreFile,
@@ -13,16 +15,20 @@
   interface Props {
     files: string[];
     syncStatus: SyncStatus | null;
+    onOpenSync?: () => void;
     onSyncChange: (status: SyncStatus) => void;
     onSaved: () => void;
   }
 
-  let { files, syncStatus, onSyncChange, onSaved }: Props = $props();
+  let { files, syncStatus, onOpenSync, onSyncChange, onSaved }: Props = $props();
   let activePath = $state<string>('rules/default.md');
   let content = $state<string>('');
   let previewHtml = $state<string>('');
   let saving = $state(false);
   let syncing = $state(false);
+  let adopting = $state(false);
+  let adoptOpen = $state(false);
+  let adoptItems = $state<Array<{ agent?: string; source?: string; central_path?: string; action?: string; reason?: string }>>([]);
   let mobilePane = $state<'files' | 'write' | 'preview'>('write');
   let notice = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
   let previewTimer: ReturnType<typeof setTimeout> | null = null;
@@ -90,6 +96,10 @@
   }
 
   async function runSync() {
+    if (!syncStatus?.has_remote) {
+      onOpenSync?.();
+      return;
+    }
     syncing = true;
     notice = null;
     try {
@@ -103,6 +113,36 @@
       notice = { kind: 'err', text: e instanceof Error ? e.message : 'Sync failed' };
     } finally {
       syncing = false;
+    }
+  }
+
+  async function previewAdopt() {
+    adopting = true;
+    notice = null;
+    try {
+      const res = await postAdopt('all', false);
+      const rawItems = Array.isArray(res.items) ? res.items : Array.isArray(res.entries) ? res.entries : [];
+      adoptItems = rawItems as typeof adoptItems;
+      adoptOpen = true;
+    } catch (e) {
+      notice = { kind: 'err', text: e instanceof Error ? e.message : 'Could not preview existing rules' };
+    } finally {
+      adopting = false;
+    }
+  }
+
+  async function confirmAdopt() {
+    adopting = true;
+    notice = null;
+    try {
+      await postAdopt('all', true);
+      adoptOpen = false;
+      notice = { kind: 'ok', text: 'Existing rules adopted into your central store.' };
+      onSaved();
+    } catch (e) {
+      notice = { kind: 'err', text: e instanceof Error ? e.message : 'Adopt failed' };
+    } finally {
+      adopting = false;
     }
   }
 </script>
@@ -133,8 +173,11 @@
     </div>
 
     {#if files.length === 0}
-      <div class="surface-soft p-4 text-[14px] text-[var(--text-secondary)] leading-relaxed">
-        No files in central store yet. Tap New Rule or run <span class="mono">cissos adopt --apply</span>.
+      <div class="surface-soft p-4 text-[14px] text-[var(--text-secondary)] leading-relaxed space-y-3">
+        <p class="m-0">No files in your central store yet. Import your existing rules from Claude, Codex, and Antigravity or create a new rule.</p>
+        <button type="button" class="btn btn-sm w-full" disabled={adopting} onclick={() => void previewAdopt()}>
+          {adopting ? 'Scanning' : 'Adopt Existing Rules'}
+        </button>
       </div>
     {:else}
       <div class="space-y-1.5">
@@ -160,14 +203,22 @@
           placeholder="rules/example.md"
           aria-label="Store file path"
         />
-        <span class="pill {syncPillClass}" title={syncTooltip(syncStatus?.label)}>
+        <button
+          type="button"
+          class="pill cursor-pointer transition-colors hover:border-[var(--accent)] {syncPillClass}"
+          title={syncTooltip(syncStatus?.label)}
+          onclick={() => onOpenSync?.()}
+        >
           <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
           {syncDisplayLabel(syncStatus?.label)}
-        </span>
+        </button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
+        <button class="btn" disabled={adopting} onclick={() => void previewAdopt()}>
+          {adopting ? 'Scanning' : 'Adopt'}
+        </button>
         <button class="btn" disabled={syncing} onclick={runSync}>
-          {syncing ? 'Syncing' : 'Sync Git'}
+          {syncing ? 'Syncing' : syncStatus?.has_remote ? 'Sync Git' : 'Set Up Sync'}
         </button>
         <button class="btn btn-primary" disabled={saving} onclick={saveLocal}>
           {saving ? 'Saving' : 'Save Local'}
@@ -210,3 +261,42 @@
     </div>
   </section>
 </div>
+
+<ActionSheet
+  open={adoptOpen}
+  title="Adopt Existing Rules"
+  subtitle="Import unmanaged global rules and skills into your central store with automatic backups."
+  maxWidthClass="md:max-w-[36rem]"
+  onClose={() => (adoptOpen = false)}
+>
+  {#if adoptItems.length === 0}
+    <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
+      No new unmanaged global rules or skills were found to adopt right now.
+    </p>
+  {:else}
+    <div class="space-y-2">
+      {#each adoptItems as item, idx (item.central_path ?? item.source ?? idx)}
+        <div class="surface-soft p-3.5 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            {#if item.agent}
+              <span class="pill pill-neutral">{item.agent}</span>
+            {/if}
+            {#if item.action}
+              <span class="pill pill-accent">{item.action}</span>
+            {/if}
+          </div>
+          <div class="mono text-[13px] text-[var(--text-primary)] break-all">{item.central_path ?? item.source}</div>
+          {#if item.reason}
+            <div class="text-[13px] text-[var(--text-secondary)]">{item.reason}</div>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  {/if}
+  {#snippet footer()}
+    <button type="button" class="btn" onclick={() => (adoptOpen = false)}>Cancel</button>
+    <button type="button" class="btn btn-primary" disabled={adopting || adoptItems.length === 0} onclick={() => void confirmAdopt()}>
+      {adopting ? 'Adopting' : 'Adopt Now'}
+    </button>
+  {/snippet}
+</ActionSheet>

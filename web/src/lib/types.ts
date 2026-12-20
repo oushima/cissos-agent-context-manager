@@ -129,6 +129,21 @@ export interface SyncStatus {
   label: string;
 }
 
+export interface AdoptItem {
+  source: string;
+  central_path: string;
+  agent: string;
+  kind: string;
+  action: string;
+  reason?: string;
+}
+
+export interface AdoptReport {
+  items: AdoptItem[];
+  applied?: boolean;
+  adopted_count?: number;
+}
+
 export interface WorkspacePrefs {
   theme: ThemeMode;
   view: ViewId;

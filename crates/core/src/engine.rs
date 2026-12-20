@@ -544,6 +544,48 @@ impl Session {
         set.into_iter().collect()
     }
 
+    /// Add a new profile entry to `<store>/manifest.toml` atomically under
+    /// `state.lock`, creating the store and manifest if absent.
+    ///
+    /// # Errors
+    /// Returns lock, serialization, or I/O errors.
+    pub fn create_profile(&self, id: &ProfileId) -> Result<Vec<ProfileId>, CoreError> {
+        let _guard = StateLock::exclusive(self.env.config_dir())?;
+        let manifest_path = self.config.store_path.join("manifest.toml");
+        let mut manifest = self.config.manifest.clone();
+        manifest
+            .profiles
+            .entry(self.config.manifest.defaults.profile.clone())
+            .or_default();
+        manifest.profiles.entry(id.clone()).or_default();
+        let text = toml::to_string_pretty(&manifest)
+            .map_err(|e| CoreError::InvalidArgument(format!("could not serialize manifest: {e}")))?;
+        let normalized = crate::hash::normalize_lf(&text);
+        lockfile::atomic_write_bytes(&manifest_path, normalized.as_bytes(), false)?;
+
+        let mut set = std::collections::BTreeSet::new();
+        set.insert(manifest.defaults.profile);
+        set.insert(self.active_profile(None));
+        for key in manifest.profiles.into_keys() {
+            set.insert(key);
+        }
+        Ok(set.into_iter().collect())
+    }
+
+    /// Initialize Git (if needed) and set the central store `origin` remote URL.
+    ///
+    /// # Errors
+    /// Returns lock, validation, or Git errors.
+    pub fn configure_git_remote(&self, remote_url: &str) -> Result<SyncStatus, CoreError> {
+        let _guard = StateLock::exclusive(self.env.config_dir())?;
+        let settings = self
+            .config
+            .machine
+            .as_ref()
+            .map_or_else(Default::default, |m| m.git.clone());
+        git_sync::configure_remote(&self.config.store_path, &settings, remote_url)
+    }
+
     /// Compute a deterministic render/prune plan without touching disk.
     ///
     /// # Errors

@@ -67,6 +67,17 @@ pub struct Profile {
     pub exclude_skills: Vec<String>,
 }
 
+impl Default for Profile {
+    fn default() -> Self {
+        Self {
+            include_rules: star(),
+            exclude_rules: Vec::new(),
+            include_skills: star(),
+            exclude_skills: Vec::new(),
+        }
+    }
+}
+
 /// `[budgets]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

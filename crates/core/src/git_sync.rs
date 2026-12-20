@@ -166,6 +166,67 @@ fn sanitized_hostname() -> String {
     }
 }
 
+/// Initialize a local Git repository inside `store_path` (if needed) and add
+/// or update its `origin` remote URL. Never pushes or runs credential prompts.
+///
+/// # Errors
+/// Returns [`CoreError::InvalidArgument`] for unsafe or malformed URLs and
+/// [`CoreError::Git`] when git commands fail.
+pub fn configure_remote(
+    store_path: &Path,
+    settings: &GitSettings,
+    raw_url: &str,
+) -> Result<SyncStatus, CoreError> {
+    let url = raw_url.trim();
+    if url.is_empty()
+        || url.starts_with('-')
+        || url.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(CoreError::InvalidArgument(
+            "Enter a valid Git remote URL (for example https://github.com/you/cissos-store.git or git@github.com:you/cissos-store.git).".to_owned(),
+        ));
+    }
+    let looks_valid = url.starts_with("https://")
+        || url.starts_with("http://")
+        || url.starts_with("ssh://")
+        || url.starts_with("git://")
+        || (url.contains('@') && url.contains(':'));
+    if !looks_valid {
+        return Err(CoreError::InvalidArgument(
+            "Remote URL must start with https://, ssh://, git://, or use user@host:repo format."
+                .to_owned(),
+        ));
+    }
+
+    std::fs::create_dir_all(store_path)
+        .map_err(|e| CoreError::Git(format!("could not create store directory: {e}")))?;
+    if !store_path.join(".git").exists() {
+        let (code, _, stderr) = run_git(store_path, settings, &["init"])?;
+        if code != 0 {
+            return Err(CoreError::Git(format!(
+                "git init failed: {}",
+                stderr.trim()
+            )));
+        }
+    }
+
+    let (has_origin, _, _) = run_git(store_path, settings, &["remote", "get-url", "origin"])?;
+    let args = if has_origin == 0 {
+        ["remote", "set-url", "origin", url]
+    } else {
+        ["remote", "add", "origin", url]
+    };
+    let (code, _, stderr) = run_git(store_path, settings, &args)?;
+    if code != 0 {
+        return Err(CoreError::Git(format!(
+            "Could not set git remote: {}",
+            stderr.trim()
+        )));
+    }
+
+    Ok(status(store_path, settings))
+}
+
 /// Inspect the central store's Git status without touching the network.
 pub fn status(store_path: &Path, settings: &GitSettings) -> SyncStatus {
     let is_repo = store_path.join(".git").exists();
