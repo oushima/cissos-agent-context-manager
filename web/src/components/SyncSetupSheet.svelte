@@ -111,12 +111,12 @@
   {#snippet footer()}
     {#if status?.has_remote}
       <button type="button" class="btn" disabled={busy} onclick={() => void runSync()}>
-        <RefreshCw size={15} strokeWidth={1.9} />
+        <RefreshCw size={17} strokeWidth={1.9} />
         {busy ? 'Syncing' : 'Sync Now'}
       </button>
     {/if}
     <button type="button" class="btn btn-primary" disabled={busy} onclick={() => void saveRemote()}>
-      <Link2 size={15} strokeWidth={1.9} />
+      <Link2 size={17} strokeWidth={1.9} />
       {busy ? 'Saving' : status?.has_remote ? 'Update Remote' : 'Connect Remote'}
     </button>
   {/snippet}

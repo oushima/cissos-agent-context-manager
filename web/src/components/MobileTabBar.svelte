@@ -100,9 +100,9 @@
       >
         <span class="relative inline-flex items-center justify-center pointer-events-none">
           {#if tab.id === 'flow'}
-            <Workflow size={19} strokeWidth={1.9} />
+            <Workflow size={21} strokeWidth={1.9} />
           {:else if tab.id === 'parity'}
-            <GitCompareArrows size={19} strokeWidth={1.9} />
+            <GitCompareArrows size={21} strokeWidth={1.9} />
             {#if errorCount > 0 && !active}
               <span
                 class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full"
@@ -111,9 +111,9 @@
               ></span>
             {/if}
           {:else if tab.id === 'editor'}
-            <FileCode2 size={19} strokeWidth={1.9} />
+            <FileCode2 size={21} strokeWidth={1.9} />
           {:else}
-            <Network size={19} strokeWidth={1.9} />
+            <Network size={21} strokeWidth={1.9} />
           {/if}
         </span>
         <span class="text-[12px] font-semibold leading-none pointer-events-none">{tab.label}</span>

@@ -149,11 +149,11 @@
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button class="btn" disabled={busy} onclick={runPlan}>
-        <ListChecks size={15} strokeWidth={1.9} />
+        <ListChecks size={17} strokeWidth={1.9} />
         Plan Changes
       </button>
       <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>
-        <Upload size={15} strokeWidth={1.9} />
+        <Upload size={17} strokeWidth={1.9} />
         Apply Central
       </button>
     </div>
@@ -183,7 +183,7 @@
             <div class="surface-soft p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 text-[14px] font-semibold truncate">
-                  <AgentIcon agent={a.id} size={14} />
+                  <AgentIcon agent={a.id} size={17} />
                   <span class="truncate">{a.label}</span>
                 </div>
                 {#if entry}
@@ -199,17 +199,17 @@
                 <div class="flex items-center gap-1.5 shrink-0">
                   {#if onOpenFile}
                     <button class="btn btn-sm !min-w-0 !px-2.5" onclick={() => onOpenFile?.(entry.path, row.name)} aria-label="Open {row.name}">
-                      <FilePenLine size={14} />
+                      <FilePenLine size={16} strokeWidth={1.9} />
                       Open
                     </button>
                   {/if}
                   <button class="btn btn-sm !min-w-0 !px-2.5" disabled={busy} onclick={() => openDiff(entry)}>
-                    <GitCompareArrows size={14} />
+                    <GitCompareArrows size={16} strokeWidth={1.9} />
                     Diff
                   </button>
                   {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
                     <button class="btn btn-sm btn-pink !min-w-0 !px-3" disabled={busy} onclick={() => runPull(entry)}>
-                      <Download size={14} strokeWidth={1.9} />
+                      <Download size={16} strokeWidth={1.9} />
                       Pull
                     </button>
                   {/if}
@@ -232,7 +232,7 @@
           {#each agentIds as a (a.id)}
             <th class="px-4 py-3.5 print-label">
               <span class="inline-flex items-center gap-1.5">
-                <AgentIcon agent={a.id} size={14} />
+                <AgentIcon agent={a.id} size={17} />
                 {a.label}
               </span>
             </th>
@@ -265,17 +265,17 @@
                     <div class="flex flex-wrap items-center gap-2">
                       {#if onOpenFile}
                         <button class="btn btn-sm" onclick={() => onOpenFile?.(entry.path, row.name)}>
-                          <FilePenLine size={14} />
+                          <FilePenLine size={16} strokeWidth={1.9} />
                           Open
                         </button>
                       {/if}
                       <button class="btn btn-sm" disabled={busy} onclick={() => openDiff(entry)}>
-                        <GitCompareArrows size={14} />
+                        <GitCompareArrows size={16} strokeWidth={1.9} />
                         Diff
                       </button>
                       {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
                         <button class="btn btn-sm btn-pink" disabled={busy} onclick={() => runPull(entry)}>
-                          <Download size={14} strokeWidth={1.9} />
+                          <Download size={16} strokeWidth={1.9} />
                           Pull
                         </button>
                       {/if}
@@ -296,7 +296,7 @@
     <section class="surface p-4 sm:p-5 space-y-3">
       <div class="flex items-center justify-between">
         <h3 class="text-[15px] font-bold tracking-tight m-0 flex items-center gap-2">
-          <ShieldAlert size={16} strokeWidth={1.9} style="color: var(--err);" />
+          <ShieldAlert size={18} strokeWidth={1.9} style="color: var(--err);" />
           Check Findings
         </h3>
         <span class="stamp">{check.findings.length} total</span>

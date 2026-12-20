@@ -171,7 +171,7 @@
           void refreshPreview(content);
         }}
       >
-        <FilePlus2 size={15} strokeWidth={1.9} />
+        <FilePlus2 size={17} strokeWidth={1.9} />
         New Rule
       </button>
     </div>
@@ -180,7 +180,7 @@
       <div class="surface-soft p-4 text-[15px] text-[var(--text-secondary)] leading-relaxed space-y-3">
         <p class="m-0">No files in your central store yet. Import your existing rules from Claude, Codex, and Antigravity or create a new rule.</p>
         <button type="button" class="btn w-full" disabled={adopting} onclick={() => void previewAdopt()}>
-          <FolderInput size={15} strokeWidth={1.9} />
+          <FolderInput size={17} strokeWidth={1.9} />
           {adopting ? 'Scanning' : 'Adopt Existing Rules'}
         </button>
       </div>
@@ -215,28 +215,28 @@
           onclick={() => onOpenSync?.()}
         >
           {#if syncStatus?.label === 'synced'}
-            <Cloud size={13} strokeWidth={2} class="shrink-0" />
+            <Cloud size={15} strokeWidth={2} class="shrink-0" />
           {:else}
-            <HardDrive size={13} strokeWidth={2} class="shrink-0" />
+            <HardDrive size={15} strokeWidth={2} class="shrink-0" />
           {/if}
           {syncDisplayLabel(syncStatus?.label)}
         </button>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button class="btn" disabled={adopting} onclick={() => void previewAdopt()}>
-          <FolderInput size={15} strokeWidth={1.9} />
+          <FolderInput size={17} strokeWidth={1.9} />
           {adopting ? 'Scanning' : 'Adopt'}
         </button>
         <button class="btn" disabled={syncing} onclick={runSync}>
           {#if syncStatus?.has_remote}
-            <RefreshCw size={15} strokeWidth={1.9} />
+            <RefreshCw size={17} strokeWidth={1.9} />
           {:else}
-            <GitBranch size={15} strokeWidth={1.9} />
+            <GitBranch size={17} strokeWidth={1.9} />
           {/if}
           {syncing ? 'Syncing' : syncStatus?.has_remote ? 'Sync Git' : 'Set Up Sync'}
         </button>
         <button class="btn btn-primary" disabled={saving} onclick={saveLocal}>
-          <Save size={15} strokeWidth={1.9} />
+          <Save size={17} strokeWidth={1.9} />
           {saving ? 'Saving' : 'Save Local'}
         </button>
       </div>
@@ -251,7 +251,7 @@
     <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] min-h-[380px] md:min-h-[440px]">
       <div class="flex flex-col {mobilePane === 'preview' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5">
-          <FileText size={13} strokeWidth={2} class="opacity-70" />
+          <FileText size={15} strokeWidth={2} class="opacity-70" />
           Markdown Source (LF)
         </div>
         <textarea
@@ -264,7 +264,7 @@
       </div>
       <div class="flex flex-col min-w-0 {mobilePane === 'write' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5">
-          <Eye size={13} strokeWidth={2} class="opacity-70" />
+          <Eye size={15} strokeWidth={2} class="opacity-70" />
           Sanitized Preview
         </div>
         <div class="p-4 md:p-5 md-preview overflow-auto min-h-[340px] md:min-h-[380px]">

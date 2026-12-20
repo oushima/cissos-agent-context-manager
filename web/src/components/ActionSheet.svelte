@@ -139,7 +139,7 @@
           {/if}
         </div>
         <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
-          <X size={15} strokeWidth={2} />
+          <X size={17} strokeWidth={2} />
           Close
         </button>
       </div>

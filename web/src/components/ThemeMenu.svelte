@@ -102,14 +102,14 @@
     onclick={() => void toggle()}
   >
     {#if value === 'light'}
-      <Sun size={16} />
+      <Sun size={17} strokeWidth={1.9} />
     {:else if value === 'dark'}
-      <Moon size={16} />
+      <Moon size={17} strokeWidth={1.9} />
     {:else}
-      <Monitor size={16} />
+      <Monitor size={17} strokeWidth={1.9} />
     {/if}
     <span>{currentLabel}</span>
-    <ChevronDown size={15} class="opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
+    <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 
   {#if rendered}
@@ -133,11 +133,11 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="theme-menu-icon w-8 h-8 flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
               {#if item.id === 'light'}
-                <Sun size={16} />
+                <Sun size={19} strokeWidth={1.9} />
               {:else if item.id === 'dark'}
-                <Moon size={16} />
+                <Moon size={19} strokeWidth={1.9} />
               {:else}
-                <Monitor size={16} />
+                <Monitor size={19} strokeWidth={1.9} />
               {/if}
             </span>
             <div class="min-w-0">
@@ -146,7 +146,7 @@
             </div>
           </div>
           {#if active}
-            <Check size={16} style="color: var(--accent);" class="shrink-0" />
+            <Check size={17} strokeWidth={2.2} style="color: var(--accent);" class="shrink-0" />
           {/if}
         </button>
       {/each}

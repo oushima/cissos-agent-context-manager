@@ -277,7 +277,7 @@
       <header class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--bg-surface)]">
         <div class="flex items-start gap-3 min-w-0">
           <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
-            <FileText size={18} strokeWidth={1.9} class="opacity-80" />
+            <FileText size={22} strokeWidth={1.9} class="opacity-80" />
           </span>
           <div class="min-w-0">
             <h3 class="text-[19px] font-bold tracking-tight m-0 leading-tight truncate">
@@ -289,7 +289,7 @@
           </div>
         </div>
         <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
-          <X size={15} strokeWidth={2} />
+          <X size={17} strokeWidth={2} />
           Close
         </button>
       </header>
@@ -323,7 +323,7 @@
               : 'text-[var(--err)] border-[var(--err)]'}"
           >
             {#if notice.kind === 'ok'}
-              <Check size={16} />
+              <Check size={17} strokeWidth={2.2} />
             {/if}
             <span>{notice.text}</span>
           </div>
@@ -336,7 +336,7 @@
         {:else if loadError}
           <div class="a4-paper px-6 py-12 sm:px-14 sm:py-16 flex flex-col items-center justify-center text-center gap-4">
             <div class="w-12 h-12 rounded-full flex items-center justify-center bg-[var(--err-soft)] text-[var(--err)]">
-              <X size={22} strokeWidth={2} />
+              <X size={26} strokeWidth={2.1} />
             </div>
             <div class="space-y-1 max-w-md">
               <div class="text-[17px] font-bold">Could not load this file</div>
@@ -344,7 +344,7 @@
             </div>
             {#if path}
               <button type="button" class="btn btn-primary" onclick={() => path && void loadAll(path)}>
-                <RefreshCw size={15} strokeWidth={1.9} />
+                <RefreshCw size={17} strokeWidth={1.9} />
                 Retry
               </button>
             {/if}
@@ -372,7 +372,7 @@
           <!-- 30-day Time Machine history rendered on A4 paper -->
           <div class="w-full max-w-[920px] space-y-3">
             <div class="text-[14px] text-[var(--text-secondary)] flex items-center gap-2">
-              <History size={16} class="shrink-0" />
+              <History size={17} strokeWidth={1.9} class="shrink-0" />
               <span>Automatic local snapshots are kept for 30 days whenever you save or restore an edit.</span>
             </div>
 
@@ -419,7 +419,7 @@
         <footer class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-end gap-2 shrink-0">
           {#if tab === 'history' && selectedSnapId && writable}
             <button type="button" class="btn btn-primary" disabled={restoring} onclick={() => void restoreSelected()}>
-              <RotateCcw size={15} strokeWidth={1.9} />
+              <RotateCcw size={17} strokeWidth={1.9} />
               {restoring ? 'Restoring' : 'Restore This Version'}
             </button>
           {:else if tab === 'edit' && writable}
@@ -427,21 +427,21 @@
               Discard
             </button>
             <button type="button" class="btn btn-primary" disabled={saving || !dirty} onclick={() => void saveChanges()}>
-              <Save size={15} strokeWidth={1.9} />
+              <Save size={17} strokeWidth={1.9} />
               {saving ? 'Saving' : 'Save Changes'}
             </button>
           {:else if tab === 'read' && writable}
             <button type="button" class="btn" onclick={() => void switchTab('history')}>
-              <History size={15} strokeWidth={1.9} />
+              <History size={17} strokeWidth={1.9} />
               History
             </button>
             <button type="button" class="btn btn-primary" onclick={() => void switchTab('edit')}>
-              <Pencil size={15} strokeWidth={1.9} />
+              <Pencil size={17} strokeWidth={1.9} />
               Edit File
             </button>
           {:else}
             <button type="button" class="btn" onclick={() => void switchTab('read')}>
-              <Eye size={15} strokeWidth={1.9} />
+              <Eye size={17} strokeWidth={1.9} />
               Read
             </button>
           {/if}

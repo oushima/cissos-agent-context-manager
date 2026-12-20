@@ -295,13 +295,13 @@
             onclick={() => (syncSheetOpen = true)}
           >
             {#if syncStatus.label === 'synced'}
-              <Cloud size={15} strokeWidth={1.9} style="color: var(--ok);" class="shrink-0" />
+              <Cloud size={18} strokeWidth={1.9} style="color: var(--ok);" class="shrink-0" />
             {:else if syncStatus.label === 'conflict'}
-              <CloudAlert size={15} strokeWidth={1.9} style="color: var(--err);" class="shrink-0" />
+              <CloudAlert size={18} strokeWidth={1.9} style="color: var(--err);" class="shrink-0" />
             {:else if syncStatus.label === 'local' || syncStatus.label === 'offline'}
-              <HardDrive size={15} strokeWidth={1.9} class="opacity-65 shrink-0" />
+              <HardDrive size={18} strokeWidth={1.9} class="opacity-65 shrink-0" />
             {:else}
-              <Cloud size={15} strokeWidth={1.9} style="color: var(--warn);" class="shrink-0" />
+              <Cloud size={18} strokeWidth={1.9} style="color: var(--warn);" class="shrink-0" />
             {/if}
             {syncDisplayLabel(syncStatus.label)}
           </button>
@@ -370,10 +370,10 @@
           {#if check}
             <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
               {#if check.ok}
-                <CheckCircle2 size={14} strokeWidth={2} class="shrink-0" />
+                <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
                 Check OK
               {:else}
-                <AlertCircle size={14} strokeWidth={2} class="shrink-0" />
+                <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
                 {`${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
               {/if}
             </span>
@@ -399,10 +399,10 @@
 
         <div class="flex items-center gap-2 min-w-0">
           <div class="relative flex-1 min-w-0">
-            <Search size={15} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+            <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
             <input
               type="search"
-              class="h-[var(--h-control)] !pl-10 {search ? '!pr-9' : '!pr-4'} w-full min-w-0"
+              class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full min-w-0"
               placeholder="Filter entries"
               bind:value={search}
               aria-label="Filter context entries"
@@ -410,11 +410,11 @@
             {#if search}
               <button
                 type="button"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+                class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
                 aria-label="Clear search"
                 onclick={() => (search = '')}
               >
-                <X size={13} strokeWidth={2.2} />
+                <X size={15} strokeWidth={2.1} />
               </button>
             {/if}
           </div>
@@ -423,7 +423,7 @@
             onclick={() => (confirmReset = true)}
             disabled={agentFilter === 'all' && search === ''}
           >
-            <RotateCcw size={15} strokeWidth={1.9} />
+            <RotateCcw size={17} strokeWidth={1.9} />
             Reset
           </button>
         </div>
@@ -445,7 +445,7 @@
           onclick={() => (confirmReset = true)}
           disabled={agentFilter === 'all' && search === ''}
         >
-          <RotateCcw size={15} strokeWidth={1.9} />
+          <RotateCcw size={17} strokeWidth={1.9} />
           Reset
         </button>
       </div>

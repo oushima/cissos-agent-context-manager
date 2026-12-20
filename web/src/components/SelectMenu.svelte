@@ -121,10 +121,10 @@
     onclick={toggle}
   >
     <span class="flex items-center gap-2 min-w-0">
-      <FolderGit2 size={15} strokeWidth={1.9} class="shrink-0 opacity-65" />
+      <FolderGit2 size={17} strokeWidth={1.9} class="shrink-0 opacity-70" />
       <span class="text-[15px] truncate text-left">{selectedLabel}</span>
     </span>
-    <ChevronDown size={16} class="shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
+    <ChevronDown size={16} strokeWidth={1.9} class="shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 
   {#if rendered}
@@ -155,7 +155,7 @@
               {/if}
             </div>
             {#if active}
-              <Check size={16} style="color: var(--accent);" class="shrink-0" />
+              <Check size={17} strokeWidth={2.2} style="color: var(--accent);" class="shrink-0" />
             {/if}
           </button>
         {/each}

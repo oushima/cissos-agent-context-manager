@@ -248,7 +248,7 @@
               {@const wPct = Math.max(8, Math.round((ag.count / data.maxAgentCount) * 100))}
               <div class="h-8 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2 min-w-0">
-                  <AgentIcon agent={ag.id} size={15} />
+                  <AgentIcon agent={ag.id} size={18} />
                   <span class="text-[14px] font-semibold whitespace-nowrap">{ag.label}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -396,10 +396,10 @@
         {/if}
       </div>
       <div class="relative w-full sm:w-64">
-        <Search size={15} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+        <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
         <input
           type="search"
-          class="h-[var(--h-control)] !pl-10 {search ? '!pr-9' : '!pr-4'} w-full"
+          class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full"
           placeholder="Filter entries"
           bind:value={search}
           aria-label="Filter intersection entries"
@@ -407,11 +407,11 @@
         {#if search}
           <button
             type="button"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+            class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
             aria-label="Clear search"
             onclick={() => (search = '')}
           >
-            <X size={13} strokeWidth={2.2} />
+            <X size={15} strokeWidth={2.1} />
           </button>
         {/if}
       </div>
@@ -436,12 +436,12 @@
                   {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
                 </div>
               </div>
-              <FilePenLine size={15} class="shrink-0 opacity-55 mt-0.5" />
+              <FilePenLine size={17} strokeWidth={1.9} class="shrink-0 opacity-60 mt-0.5" />
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               {#each entry.agents as agId (agId)}
                 <span class="pill pill-neutral !px-2.5 !text-[12px]">
-                  <AgentIcon agent={agId} size={13} />
+                  <AgentIcon agent={agId} size={15} />
                   {agentName(agId)}
                 </span>
               {/each}

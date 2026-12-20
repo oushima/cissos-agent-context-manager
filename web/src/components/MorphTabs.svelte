@@ -97,13 +97,13 @@
       {#if opt.agent}
         <AgentIcon
           agent={opt.agent}
-          size={15}
+          size={18}
           colored={!(active && variant === 'accent')}
           className="pointer-events-none"
         />
       {:else if opt.icon}
         {@const TabIcon = opt.icon}
-        <TabIcon size={15} strokeWidth={1.9} class="shrink-0 opacity-85 pointer-events-none" />
+        <TabIcon size={17} strokeWidth={1.9} class="shrink-0 opacity-85 pointer-events-none" />
       {:else if opt.dotColor}
         <span
           class="swatch-dot pointer-events-none"

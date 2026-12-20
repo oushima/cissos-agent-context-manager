@@ -142,9 +142,9 @@
     title="Switch or create rule profiles"
     onclick={toggleTrigger}
   >
-    <Layers size={15} strokeWidth={1.9} class="opacity-65 shrink-0" />
+    <Layers size={17} strokeWidth={1.9} class="opacity-70 shrink-0" />
     <span class="truncate max-w-[92px] sm:max-w-none">{currentLabel}</span>
-    <ChevronDown size={15} class="opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}" />
+    <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}" />
   </button>
 
   <!-- Tablet & Desktop custom animated dropdown -->
@@ -173,7 +173,7 @@
             </div>
           </div>
           {#if active}
-            <Check size={16} style="color: var(--accent);" class="shrink-0" />
+            <Check size={17} strokeWidth={2.2} style="color: var(--accent);" class="shrink-0" />
           {/if}
         </button>
       {/each}
@@ -186,8 +186,8 @@
           style="color: var(--accent);"
           onclick={openCreate}
         >
-          <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-soft);">
-            <Plus size={13} strokeWidth={2.5} />
+          <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-soft);">
+            <Plus size={15} strokeWidth={2.3} />
           </span>
           New profile
         </button>

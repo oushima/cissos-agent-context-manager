@@ -137,7 +137,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
-                <AgentIcon agent={a.agent} size={22} />
+                <AgentIcon agent={a.agent} size={25} />
               </span>
               <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral num">{a.entry_count} entries</span>
@@ -476,15 +476,15 @@
               class="btn btn-primary w-full"
               onclick={() => onOpenFile?.(selected.entry.path, selected.entry.skill?.name ?? fileName(selected.entry.path))}
             >
-              <FilePenLine size={16} />
+              <FilePenLine size={17} strokeWidth={1.9} />
               Read &amp; Edit File
             </button>
           {/if}
         </div>
       {:else}
-        <div class="surface-soft p-5 text-center space-y-2.5">
-          <div class="w-10 h-10 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft); color: var(--ht-cyan);">
-            <MousePointerClick size={18} strokeWidth={1.9} />
+        <div class="surface-soft p-5 text-center space-y-3">
+          <div class="w-12 h-12 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft); color: var(--ht-cyan);">
+            <MousePointerClick size={24} strokeWidth={1.9} />
           </div>
           <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
             Tap any capsule node to inspect its origin, load mode, sync state, and byte accounting.
