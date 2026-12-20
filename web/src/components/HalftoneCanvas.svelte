@@ -40,82 +40,29 @@
     wineTint: boolean;
   }
 
+  interface BerryPoint {
+    x: number;
+    y: number;
+    r: number;
+    wine: boolean;
+  }
+
   interface SpiralGeom {
     cx: number;
     cy: number;
     scale: number;
     rot: number;
     handed: number;
-    berries: Array<{ x: number; y: number; r: number; wine: boolean }>;
+    berries: BerryPoint[];
   }
-
-  interface LeafSpec {
-    u: number;
-    side: number;
-    scale: number;
-    tilt: number;
-    /** Integer phase multiplier is kept constant; offset shifts position only. */
-    phaseOffset: number;
-    wineTint: boolean;
-  }
-
-  // Three-layer botanical composition: primary rising vine, crossing tendril vine, lower corner garland.
-  const VINE_SPECS: Array<{
-    baseY: (u: number, h: number) => number;
-    amp: number;
-    freq: number;
-    dir: number;
-    leaves: LeafSpec[];
-  }> = [
-    {
-      baseY: (u, h) => h * (0.94 - u * 0.84),
-      amp: 0.085,
-      freq: 2.1,
-      dir: 1,
-      leaves: [
-        { u: 0.08, side: -1, scale: 0.14, tilt: -0.62, phaseOffset: 0.2, wineTint: false },
-        { u: 0.2, side: 1, scale: 0.165, tilt: 0.56, phaseOffset: 1.4, wineTint: true },
-        { u: 0.34, side: -1, scale: 0.185, tilt: -0.44, phaseOffset: 2.5, wineTint: false },
-        { u: 0.49, side: 1, scale: 0.17, tilt: 0.64, phaseOffset: 3.7, wineTint: true },
-        { u: 0.64, side: -1, scale: 0.155, tilt: -0.52, phaseOffset: 4.8, wineTint: false },
-        { u: 0.79, side: 1, scale: 0.14, tilt: 0.48, phaseOffset: 5.5, wineTint: true },
-        { u: 0.92, side: -1, scale: 0.115, tilt: -0.4, phaseOffset: 0.9, wineTint: false },
-      ],
-    },
-    {
-      baseY: (u, h) => h * (0.1 + u * 0.74),
-      amp: 0.072,
-      freq: 2.4,
-      dir: -1,
-      leaves: [
-        { u: 0.14, side: 1, scale: 0.13, tilt: 0.72, phaseOffset: 0.7, wineTint: true },
-        { u: 0.31, side: -1, scale: 0.15, tilt: -0.68, phaseOffset: 2.1, wineTint: false },
-        { u: 0.46, side: 1, scale: 0.135, tilt: 0.55, phaseOffset: 3.2, wineTint: false },
-        { u: 0.62, side: -1, scale: 0.145, tilt: -0.58, phaseOffset: 4.4, wineTint: true },
-        { u: 0.77, side: 1, scale: 0.13, tilt: 0.52, phaseOffset: 5.2, wineTint: false },
-        { u: 0.9, side: -1, scale: 0.115, tilt: -0.6, phaseOffset: 1.8, wineTint: true },
-      ],
-    },
-    {
-      baseY: (u, h) => h * (0.52 + Math.sin(u * Math.PI * 1.4) * 0.24),
-      amp: 0.055,
-      freq: 3.0,
-      dir: 1,
-      leaves: [
-        { u: 0.22, side: -1, scale: 0.11, tilt: -0.5, phaseOffset: 1.1, wineTint: true },
-        { u: 0.52, side: 1, scale: 0.125, tilt: 0.46, phaseOffset: 2.9, wineTint: false },
-        { u: 0.83, side: -1, scale: 0.115, tilt: -0.54, phaseOffset: 4.6, wineTint: true },
-      ],
-    },
-  ];
 
   // Precomputed rotated print-screen grids (rebuilt only on resize for 60fps efficiency).
   let baseGrid: GridPoint[] = [];
   let primaryGrid: GridPoint[] = [];
   let overprintGrid: GridPoint[] = [];
   let baseSpacing = 18;
-  let primarySpacing = 12;
-  let overprintSpacing = 15;
+  let primarySpacing = 11.5;
+  let overprintSpacing = 14.5;
 
   function buildRotatedGrid(angleDeg: number, spacing: number, pad: number): GridPoint[] {
     const rad = (angleDeg * Math.PI) / 180;
@@ -144,8 +91,8 @@
   function rebuildGrids() {
     const narrow = width < 640;
     baseSpacing = narrow ? 17 : 20;
-    primarySpacing = background ? (narrow ? 11.5 : 12.5) : 9.5;
-    overprintSpacing = narrow ? 14 : 15.5;
+    primarySpacing = background ? (narrow ? 10.5 : 11.5) : 9.5;
+    overprintSpacing = narrow ? 13 : 14.5;
 
     // Classic multi-angle risograph screen separation: 45° / 15° / 75°.
     baseGrid = buildRotatedGrid(45, baseSpacing, baseSpacing);
@@ -161,14 +108,12 @@
   }
 
   /**
-   * Five-lobed Hedera helix (Greek κισσός) silhouette with central & lateral veins.
-   * Returns 0..1 sculpted ink density.
+   * Five-lobed Hedera helix (Greek κισσός) leaf with palmate midrib + lateral venation.
    */
   function ivyLeafDensity(px: number, py: number, leaf: LeafGeom): number {
     const dx = px - leaf.cx;
     const dy = py - leaf.cy;
-    const d2 = dx * dx + dy * dy;
-    if (d2 > leaf.rBound2) return 0;
+    if (dx * dx + dy * dy > leaf.rBound2) return 0;
 
     const inv = 1 / leaf.size;
     const cos = Math.cos(-leaf.angle);
@@ -178,30 +123,28 @@
     const r = Math.hypot(lx, ly);
     const theta = Math.atan2(ly, lx);
 
-    const apical = 0.46 * Math.pow(Math.max(0, Math.cos(theta)), 3.1);
+    const apical = 0.48 * Math.pow(Math.max(0, Math.cos(theta)), 3.0);
     const lateral =
-      0.34 * Math.pow(Math.max(0, Math.cos((theta - Math.PI * 0.37) * 1.42)), 3.8) +
-      0.34 * Math.pow(Math.max(0, Math.cos((theta + Math.PI * 0.37) * 1.42)), 3.8);
+      0.35 * Math.pow(Math.max(0, Math.cos((theta - Math.PI * 0.37) * 1.42)), 3.6) +
+      0.35 * Math.pow(Math.max(0, Math.cos((theta + Math.PI * 0.37) * 1.42)), 3.6);
     const basal =
-      0.18 * Math.pow(Math.max(0, Math.cos(theta - Math.PI * 0.8)), 2.8) +
-      0.18 * Math.pow(Math.max(0, Math.cos(theta + Math.PI * 0.8)), 2.8);
-    const boundary = 0.36 + apical + lateral + basal;
+      0.19 * Math.pow(Math.max(0, Math.cos(theta - Math.PI * 0.8)), 2.7) +
+      0.19 * Math.pow(Math.max(0, Math.cos(theta + Math.PI * 0.8)), 2.7);
+    const boundary = 0.35 + apical + lateral + basal;
 
     const inside = boundary - r;
     if (inside <= 0) return 0;
 
-    // Fine palmate venation (midrib + two lateral veins) carved into the halftone dots.
     const midrib = Math.min(1, Math.abs(ly) / 0.055);
     const latVein1 = Math.min(1, Math.abs(ly - lx * 0.62) / 0.048);
     const latVein2 = Math.min(1, Math.abs(ly + lx * 0.62) / 0.048);
     const vein = Math.min(midrib, lx > -0.1 ? Math.min(latVein1, latVein2) : 1);
-    const rim = Math.min(1, inside / 0.44);
-    return rim * (0.64 + 0.36 * vein);
+    const rim = Math.min(1, inside / 0.42);
+    return rim * (0.62 + 0.38 * vein);
   }
 
   /**
-   * Sculpted Cissos spiral tendril (echoes the C-shaped coiled app emblem) cradling 3 berries.
-   * Returns [tendrilDensity, berryDensity, isWineBerry].
+   * Sculpted Cissos spiral tendril (echoes the C-shaped coiled emblem) cradling Dionysian berries.
    */
   function spiralMotifDensity(px: number, py: number, s: SpiralGeom): [number, number, boolean] {
     const dx = px - s.cx;
@@ -209,13 +152,12 @@
     const maxR = s.scale * 1.38;
     if (dx * dx + dy * dy > maxR * maxR) return [0, 0, false];
 
-    // Berry cluster (3 Dionysian ivy berries nestled inside the coil).
     let berryD = 0;
     let wineHit = false;
     for (const b of s.berries) {
       const bd = Math.hypot(px - b.x, py - b.y);
       if (bd < b.r) {
-        const d = Math.pow(1 - bd / b.r, 0.55);
+        const d = Math.pow(1 - bd / b.r, 0.52);
         if (d > berryD) {
           berryD = d;
           wineHit = b.wine;
@@ -223,7 +165,6 @@
       }
     }
 
-    // Rotate into local tendril coordinates.
     const cos = Math.cos(-s.rot);
     const sin = Math.sin(-s.rot);
     const lx = (dx * cos - dy * sin) / s.scale;
@@ -232,31 +173,41 @@
     if (r < 0.04 || r > 1.24) return [0, berryD, wineHit];
 
     const theta = Math.atan2(ly, lx);
-    // Evaluate logarithmic coil distance across two turns (1.85π..0.08π).
     let minStroke = 99;
     for (let turn = 0; turn < 2; turn++) {
       const a = theta + turn * Math.PI * 2;
       if (a < -0.4 || a > Math.PI * 3.1) continue;
-      // Tight inward spiral curve tapering gracefully like an engraving stroke.
       const sr = 0.98 * Math.exp(-a * 0.215);
-      const thickness = 0.145 * Math.max(0.28, 1 - a / (Math.PI * 3.4));
+      const thickness = 0.16 * Math.max(0.3, 1 - a / (Math.PI * 3.3));
       const d = Math.abs(r - sr) / thickness;
       if (d < minStroke) minStroke = d;
     }
 
-    const tendrilD = minStroke < 1 ? Math.pow(1 - minStroke, 0.7) : 0;
+    const tendrilD = minStroke < 1 ? Math.pow(1 - minStroke, 0.65) : 0;
     return [tendrilD, berryD, wineHit];
   }
 
-  function vineYAt(spec: (typeof VINE_SPECS)[number], u: number, t: number): number {
-    // Strictly integer harmonics of t (1*t and -2*t) so frame(0) === frame(1) seamlessly.
-    const wave1 = Math.sin(u * Math.PI * spec.freq + spec.dir * t);
-    const wave2 = Math.cos(u * Math.PI * (spec.freq * 1.7) - spec.dir * 2 * t) * 0.34;
-    return spec.baseY(u, height) + (wave1 + wave2) * (height * spec.amp);
+  /**
+   * Frame vine equations — positioned specifically in the open left, right, top & bottom margins
+   * so the Dionysian ivy wreath stays unmistakably visible around the workspace cards.
+   */
+  function sideVineX(side: -1 | 1, v: number, t: number, margin: number): number {
+    const wave =
+      Math.sin(v * Math.PI * 3.4 + side * t) * margin * 0.42 +
+      Math.cos(v * Math.PI * 5.2 - side * 2 * t) * margin * 0.16;
+    return side < 0 ? margin * 0.72 + wave : width - margin * 0.72 + wave;
+  }
+
+  function horizVineY(edge: -1 | 1, u: number, t: number, vMargin: number): number {
+    const arch = Math.sin(u * Math.PI) * vMargin * 0.28;
+    const wave =
+      Math.sin(u * Math.PI * 4.2 + edge * t) * vMargin * 0.24 +
+      Math.cos(u * Math.PI * 6.0 - edge * 2 * t) * vMargin * 0.1;
+    return edge < 0 ? vMargin * 0.8 + arch + wave : height - vMargin * 0.8 - arch + wave;
   }
 
   /**
-   * Multi-screen procedural halftone print of Dionysian κισσός (Cissos / ivy).
+   * Classical Dionysian Kissos (Κισσός) perimeter ivy wreath halftone print.
    * ZERO gradients — draws only crisp solid circles across 45° / 15° / 75° print screens.
    */
   function drawFrame(phase: number) {
@@ -267,155 +218,198 @@
     const dark = isDarkMode();
     const t = phase * Math.PI * 2;
     const minDim = Math.min(width, height);
-    const invW = 1 / (width + 120);
+    const narrow = width < 640;
+
+    // Frame margins hug the open gutters around the rounded UI cards.
+    const margin = narrow ? Math.max(22, width * 0.065) : Math.max(38, Math.min(92, width * 0.058));
+    const vMargin = narrow ? Math.max(28, height * 0.055) : Math.max(42, Math.min(78, height * 0.075));
 
     // Flat pure-neutral canvas backdrop (zero gradients).
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = dark ? '#0A0A0B' : '#FAFAFB';
     ctx.fillRect(0, 0, width, height);
 
-    // ─── Layer 0: Architectural 45° ambient wave screen (seamless drifting moiré) ───
-    const baseMaxR = baseSpacing * 0.23;
-    const driftX = Math.cos(t) * 0.9;
-    const driftY = Math.sin(t) * 0.9;
+    // ─── Layer 0: Subtle 45° architectural screen (quiet center, richer near perimeter wreath) ───
+    const baseMaxR = baseSpacing * 0.22;
     ctx.fillStyle = dark ? '#18181D' : '#ECECF1';
     ctx.beginPath();
     for (let i = 0; i < baseGrid.length; i++) {
       const p = baseGrid[i];
-      const nx = (p.x / width) * Math.PI * 2;
-      const ny = (p.y / height) * Math.PI * 2;
-      const w =
+      const nx = (p.x / width - 0.5) * 2;
+      const ny = (p.y / height - 0.5) * 2;
+      // Radial edge vignette in dot size — frames the cards like a classical folio sheet.
+      const edgeWeight = Math.min(1, Math.pow(Math.max(Math.abs(nx), Math.abs(ny)), 1.6) * 1.15);
+      const wave =
         0.5 +
-        0.26 * Math.sin(nx * 1.5 + ny + t + driftX) +
-        0.24 * Math.cos(nx - ny * 1.5 - 2 * t + driftY);
-      const rad = baseMaxR * (0.3 + 0.7 * w);
-      if (rad < 0.7) continue;
+        0.28 * Math.sin(p.x * 0.008 + p.y * 0.006 + t) +
+        0.22 * Math.cos(p.x * 0.006 - p.y * 0.009 - 2 * t);
+      const rad = baseMaxR * (0.24 + 0.76 * wave) * (0.35 + 0.65 * edgeWeight);
+      if (rad < 0.65) continue;
       ctx.moveTo(p.x + rad, p.y);
       ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
     }
     ctx.fill();
 
-    // ─── Precompute vine leaves & Cissos emblem spirals for this frame ───
+    // ─── Precompute perimeter ivy wreath leaves & 4 corner Cissos spirals ───
     const leaves: LeafGeom[] = [];
-    for (const spec of VINE_SPECS) {
-      for (const l of spec.leaves) {
-        const vx = l.u * (width + 120) - 60;
-        const vy = vineYAt(spec, l.u, t);
-        const vx2 = (l.u + 0.015) * (width + 120) - 60;
-        const vy2 = vineYAt(spec, l.u + 0.015, t);
+    const berries: BerryPoint[] = [];
+    const pushLeaf = (
+      vx: number,
+      vy: number,
+      tang: number,
+      side: number,
+      scaleFactor: number,
+      tilt: number,
+      phaseOff: number,
+      wineTint: boolean
+    ) => {
+      const sway =
+        Math.sin(t + phaseOff) * 0.09 +
+        Math.cos(2 * t - phaseOff) * 0.025;
+      const size = Math.max(narrow ? 30 : 42, Math.min(82, minDim * scaleFactor));
+      const normAngle = tang + side * (Math.PI * 0.44);
+      const dist = size * 0.58;
+      const cx = vx + Math.cos(normAngle) * dist;
+      const cy = vy + Math.sin(normAngle) * dist;
+      const rBound = size * 1.16;
+      leaves.push({
+        cx,
+        cy,
+        size,
+        angle: tang + tilt + sway,
+        vx,
+        vy,
+        rBound2: rBound * rBound,
+        wineTint,
+      });
+    };
+
+    // Left & right vertical climbing garland vines.
+    const sideCount = narrow ? 5 : 7;
+    for (const side of [-1, 1] as const) {
+      for (let k = 0; k < sideCount; k++) {
+        const v = (k + 0.5) / sideCount;
+        const vx = sideVineX(side, v, t, margin);
+        const vy = v * height;
+        const vx2 = sideVineX(side, v + 0.02, t, margin);
+        const vy2 = (v + 0.02) * height;
         const tang = Math.atan2(vy2 - vy, vx2 - vx);
-        // Integer harmonics only (1*t, 2*t) for seamless continuous motion.
-        const sway =
-          Math.sin(t + l.phaseOffset) * 0.085 +
-          Math.cos(2 * t - l.phaseOffset) * 0.025;
-        const size = Math.max(52, minDim * l.scale);
-        const normAngle = tang + l.side * (Math.PI * 0.44);
-        const dist = size * 0.62;
-        const cx = vx + Math.cos(normAngle) * dist;
-        const cy = vy + Math.sin(normAngle) * dist;
-        const rBound = size * 1.15;
-        leaves.push({
-          cx,
-          cy,
-          size,
-          angle: tang + l.tilt + sway,
-          vx,
-          vy,
-          rBound2: rBound * rBound,
-          wineTint: l.wineTint,
-        });
+        // Alternate outward and inward leaves so the silhouette reads cleanly along every gutter.
+        const leafSide = k % 2 === 0 ? -side : side;
+        pushLeaf(vx, vy, tang, leafSide, 0.088 + (k % 3) * 0.01, leafSide * 0.52, k * 1.1 + side, k % 2 === 1);
+        // Add a berry umbel pair on alternating nodes.
+        if (k % 2 === 1 && !narrow) {
+          const bx = vx + (k % 4 === 1 ? -side : side) * 18;
+          const by = vy + Math.sin(t + k) * 4;
+          berries.push({ x: bx, y: by, r: 9.5, wine: k % 4 === 1 });
+          berries.push({ x: bx + side * 9, y: by + 7, r: 7.5, wine: false });
+          berries.push({ x: bx - side * 5, y: by + 10, r: 7.0, wine: k % 4 !== 1 });
+        }
       }
     }
 
-    // Two grand sculpted Cissos spirals echoing the app icon (top-right & bottom-left corners)
-    // drifting smoothly along tiny closed circles (cos t, sin t) so the loop is seamless.
-    const spiralScale = Math.max(105, Math.min(255, minDim * 0.27));
-    const spiralSpecs: Array<{
-      bx: number;
-      by: number;
-      scale: number;
-      rot: number;
-      handed: number;
-      dir: number;
-    }> = [
-      {
-        bx: width * 0.82 + Math.cos(t) * 18,
-        by: height * 0.28 + Math.sin(t) * 14,
-        scale: spiralScale,
-        rot: -0.35 + Math.sin(t) * 0.14,
-        handed: 1,
-        dir: 1,
-      },
-      {
-        bx: width * 0.17 + Math.cos(-t + 1.2) * 16,
-        by: height * 0.72 + Math.sin(-t + 1.2) * 14,
-        scale: spiralScale * 0.88,
-        rot: 2.55 + Math.cos(t) * 0.16,
-        handed: -1,
-        dir: -1,
-      },
+    // Top & bottom sweeping garland arches.
+    const horizCount = narrow ? 4 : 8;
+    for (const edge of [-1, 1] as const) {
+      for (let k = 0; k < horizCount; k++) {
+        const u = 0.1 + (0.8 * (k + 0.5)) / horizCount;
+        const vx = u * width;
+        const vy = horizVineY(edge, u, t, vMargin);
+        const vx2 = (u + 0.015) * width;
+        const vy2 = horizVineY(edge, u + 0.015, t, vMargin);
+        const tang = Math.atan2(vy2 - vy, vx2 - vx);
+        const leafSide = k % 2 === 0 ? edge : -edge;
+        pushLeaf(vx, vy, tang, leafSide, 0.072 + (k % 2) * 0.014, leafSide * 0.45, k * 0.9 + edge * 2, k % 2 === 0);
+      }
+    }
+
+    // Four corner sculpted Cissos spirals curving inward toward the workspace — echoing the app icon!
+    const spScale = narrow
+      ? Math.max(58, Math.min(88, minDim * 0.19))
+      : Math.max(92, Math.min(168, minDim * 0.195));
+    const cornerSpecs = [
+      { bx: spScale * 0.72, by: spScale * 0.78, rot: 0.45, handed: 1, phaseOff: 0.0 },
+      { bx: width - spScale * 0.72, by: spScale * 0.78, rot: 2.68, handed: -1, phaseOff: 1.5 },
+      { bx: spScale * 0.72, by: height - spScale * 0.78, rot: -0.48, handed: -1, phaseOff: 3.1 },
+      { bx: width - spScale * 0.72, by: height - spScale * 0.78, rot: -2.65, handed: 1, phaseOff: 4.7 },
     ];
 
-    const spirals: SpiralGeom[] = spiralSpecs.map((sp) => {
-      const bR = sp.scale * 0.125;
-      const cosR = Math.cos(sp.rot);
-      const sinR = Math.sin(sp.rot);
-      const mkBerry = (lx: number, ly: number, wine: boolean) => {
+    const spirals: SpiralGeom[] = cornerSpecs.map((sp) => {
+      const cx = sp.bx + Math.cos(t + sp.phaseOff) * (narrow ? 6 : 11);
+      const cy = sp.by + Math.sin(t + sp.phaseOff) * (narrow ? 6 : 10);
+      const rot = sp.rot + Math.sin(t + sp.phaseOff) * 0.12;
+      const bR = spScale * 0.135;
+      const cosR = Math.cos(rot);
+      const sinR = Math.sin(rot);
+      const mkBerry = (lx: number, ly: number, wine: boolean): BerryPoint => {
         const pyLocal = ly * sp.handed;
-        const bx = sp.bx + (lx * cosR - pyLocal * sinR) * sp.scale;
-        const by = sp.by + (lx * sinR + pyLocal * cosR) * sp.scale;
-        return { x: bx, y: by, r: bR * (wine ? 1.12 : 0.96), wine };
+        return {
+          x: cx + (lx * cosR - pyLocal * sinR) * spScale,
+          y: cy + (lx * sinR + pyLocal * cosR) * spScale,
+          r: bR * (wine ? 1.12 : 0.94),
+          wine,
+        };
       };
       return {
-        cx: sp.bx,
-        cy: sp.by,
-        scale: sp.scale,
-        rot: sp.rot,
+        cx,
+        cy,
+        scale: spScale,
+        rot,
         handed: sp.handed,
         berries: [
-          mkBerry(-0.18, 0.08, false),
-          mkBerry(0.08, -0.1, false),
-          mkBerry(0.14, 0.18, true),
+          mkBerry(-0.17, 0.09, false),
+          mkBerry(0.08, -0.09, false),
+          mkBerry(0.13, 0.19, true),
         ],
       };
     });
 
-    // ─── Layer 1: Primary 15° botanical halftone screen (zero green!) ───
+    // ─── Layer 1: Primary 15° botanical ivy-wreath screen (zero green!) ───
     const primaryMaxR = primarySpacing * (background ? 0.45 : 0.49);
     const pBuckets: { color: string; dots: Array<[number, number, number]> }[] = dark
       ? [
-          { color: '#262830', dots: [] }, // neutral charcoal stone edge
-          { color: '#394B63', dots: [] }, // Aegean Slate outer wash
-          { color: '#56418A', dots: [] }, // Ivy Berry Plum midtone
-          { color: '#3A2A61', dots: [] }, // Deep Underworld Plum core
-          { color: '#993454', dots: [] }, // Dionysian Wine highlight
-          { color: '#8A73CC', dots: [] }, // Luminous lavender berry sheen
+          { color: '#282933', dots: [] }, // neutral graphite stone edge
+          { color: '#3E5570', dots: [] }, // Aegean Slate outer wash
+          { color: '#614A9B', dots: [] }, // Ivy Berry Plum midtone
+          { color: '#3D2C66', dots: [] }, // Deep Underworld Plum core
+          { color: '#AD395C', dots: [] }, // Dionysian Wine berry/highlight
+          { color: '#977FE0', dots: [] }, // Luminous berry sheen
         ]
       : [
-          { color: '#DCDBE3', dots: [] }, // soft mist stone edge
-          { color: '#B7C6D6', dots: [] }, // pale Aegean Slate wash
-          { color: '#6F55AA', dots: [] }, // Ivy Berry Plum midtone
-          { color: '#452D75', dots: [] }, // Deep Plum core
+          { color: '#D6D5DF', dots: [] }, // mist stone edge
+          { color: '#B4C5D7', dots: [] }, // pale Aegean Slate wash
+          { color: '#6A4EA8', dots: [] }, // Ivy Berry Plum midtone
+          { color: '#422B72', dots: [] }, // Deep Plum core
           { color: '#A4284B', dots: [] }, // Dionysian Wine accent
-          { color: '#886DC9', dots: [] }, // Luminous berry sheen
+          { color: '#876BC9', dots: [] }, // Luminous berry sheen
         ];
 
+    const vineThickness = narrow ? 8 : 11;
     for (let i = 0; i < primaryGrid.length; i++) {
       const p = primaryGrid[i];
-      const u = (p.x + 60) * invW;
 
-      // Distance to each undulating climbing vine.
+      // Distance to the 4 perimeter ivy garland vines.
       let vineD = 0;
-      for (const spec of VINE_SPECS) {
-        const vy = vineYAt(spec, u, t);
+      if (p.x < margin * 2.2) {
+        const vx = sideVineX(-1, p.y / height, t, margin);
+        const dv = Math.abs(p.x - vx);
+        if (dv < vineThickness) vineD = Math.max(vineD, (1 - dv / vineThickness) * 0.85);
+      } else if (p.x > width - margin * 2.2) {
+        const vx = sideVineX(1, p.y / height, t, margin);
+        const dv = Math.abs(p.x - vx);
+        if (dv < vineThickness) vineD = Math.max(vineD, (1 - dv / vineThickness) * 0.85);
+      }
+      if (p.y < vMargin * 2.2) {
+        const vy = horizVineY(-1, p.x / width, t, vMargin);
         const dv = Math.abs(p.y - vy);
-        if (dv < 12) {
-          const d = (1 - dv / 12) * 0.78;
-          if (d > vineD) vineD = d;
-        }
+        if (dv < vineThickness) vineD = Math.max(vineD, (1 - dv / vineThickness) * 0.82);
+      } else if (p.y > height - vMargin * 2.2) {
+        const vy = horizVineY(1, p.x / width, t, vMargin);
+        const dv = Math.abs(p.y - vy);
+        if (dv < vineThickness) vineD = Math.max(vineD, (1 - dv / vineThickness) * 0.82);
       }
 
-      // Sculpted ivy leaves + petiole stems.
+      // Ivy leaves + petiole stems.
       let leafD = 0;
       let wineLeaf = false;
       for (const leaf of leaves) {
@@ -431,18 +425,30 @@
           const proj = ((p.x - leaf.vx) * sdx + (p.y - leaf.vy) * sdy) / len2;
           if (proj >= 0 && proj <= 1) {
             const stemDist = Math.hypot(p.x - (leaf.vx + sdx * proj), p.y - (leaf.vy + sdy * proj));
-            if (stemDist < 5.2) {
-              const sd = (1 - stemDist / 5.2) * 0.68;
+            if (stemDist < 4.8) {
+              const sd = (1 - stemDist / 4.8) * 0.7;
               if (sd > leafD) leafD = sd;
             }
           }
         }
       }
 
-      // Sculpted Cissos spiral tendrils & Dionysian berry clusters.
-      let tendrilD = 0;
+      // Side-garland berry umbels.
       let berryD = 0;
       let wineBerry = false;
+      for (const b of berries) {
+        const bd = Math.hypot(p.x - b.x, p.y - b.y);
+        if (bd < b.r) {
+          const d = Math.pow(1 - bd / b.r, 0.52);
+          if (d > berryD) {
+            berryD = d;
+            wineBerry = b.wine;
+          }
+        }
+      }
+
+      // Corner Cissos spiral tendrils & berry clusters.
+      let tendrilD = 0;
       for (const s of spirals) {
         const [td, bd, wb] = spiralMotifDensity(p.x, p.y, s);
         if (td > tendrilD) tendrilD = td;
@@ -452,27 +458,23 @@
         }
       }
 
-      // Gentle silk-wave ink ribbon across open canvas so no corner feels flat.
-      const ribbonPhase = Math.sin(p.x * 0.0055 - p.y * 0.004 + t) * Math.cos(p.y * 0.006 + t);
-      const ribbonD = ribbonPhase > 0.42 ? (ribbonPhase - 0.42) * 0.65 : 0;
-
-      const combined = Math.max(leafD, vineD, tendrilD * 0.96, berryD, ribbonD);
+      const combined = Math.max(leafD, vineD, tendrilD * 0.98, berryD);
       if (combined < 0.06) continue;
 
       const rad = primaryMaxR * Math.min(1, combined);
-      if (rad < 0.9) continue;
+      if (rad < 0.85) continue;
 
-      if (berryD > 0.18) {
+      if (berryD > 0.16) {
         pBuckets[wineBerry ? 4 : 5].dots.push([p.x, p.y, rad]);
-      } else if (tendrilD > 0.35) {
-        pBuckets[tendrilD > 0.72 ? 5 : 2].dots.push([p.x, p.y, rad]);
-      } else if (wineLeaf && leafD > 0.24 && leafD < 0.62 && Math.sin(p.x * 0.032 + p.y * 0.028 + 2 * t) > 0.18) {
+      } else if (tendrilD > 0.32) {
+        pBuckets[tendrilD > 0.7 ? 5 : 2].dots.push([p.x, p.y, rad]);
+      } else if (wineLeaf && leafD > 0.24 && leafD < 0.65 && Math.sin(p.x * 0.036 + p.y * 0.03 + 2 * t) > 0.12) {
         pBuckets[4].dots.push([p.x, p.y, rad * 0.96]);
-      } else if (combined > 0.76) {
+      } else if (combined > 0.74) {
         pBuckets[3].dots.push([p.x, p.y, rad]);
       } else if (combined > 0.42) {
         pBuckets[2].dots.push([p.x, p.y, rad]);
-      } else if (ribbonD > 0.08 && leafD < 0.2 && vineD < 0.2) {
+      } else if (vineD > 0.35 && leafD < 0.2) {
         pBuckets[1].dots.push([p.x, p.y, rad * 0.9]);
       } else {
         pBuckets[0].dots.push([p.x, p.y, rad * 0.88]);
@@ -490,30 +492,36 @@
       ctx.fill();
     }
 
-    // ─── Layer 2: Counter-rotated 75° risograph overprint screen (wine & slate shimmer) ───
-    const overMaxR = overprintSpacing * 0.34;
+    // ─── Layer 2: Perimeter 75° risograph overprint shimmer (wine & slate around the wreath) ───
+    const overMaxR = overprintSpacing * 0.33;
     const oWine: Array<[number, number, number]> = [];
     const oSlate: Array<[number, number, number]> = [];
 
     for (let i = 0; i < overprintGrid.length; i++) {
       const p = overprintGrid[i];
-      // Seamless traveling diagonal overprint bands (strict integer harmonics).
-      const band1 = Math.sin(p.x * 0.0042 + p.y * 0.0068 - t);
-      const band2 = Math.cos(p.x * 0.0071 - p.y * 0.0038 + 2 * t);
-      const interfere = band1 * band2;
+      const nx = (p.x / width - 0.5) * 2;
+      const ny = (p.y / height - 0.5) * 2;
+      const borderBand = Math.max(Math.abs(nx), Math.abs(ny));
+      // Keep the overprint concentrated around the ivy wreath frame rather than arbitrary center stripes.
+      if (borderBand < 0.52) continue;
 
-      if (interfere > 0.46) {
-        const rad = overMaxR * Math.min(1, (interfere - 0.46) * 2.1);
-        if (rad >= 0.95) oWine.push([p.x, p.y, rad]);
-      } else if (interfere < -0.52) {
-        const rad = overMaxR * 0.82 * Math.min(1, (-interfere - 0.52) * 2.2);
-        if (rad >= 0.9) oSlate.push([p.x, p.y, rad]);
+      const fade = Math.min(1, (borderBand - 0.52) / 0.42);
+      const wave =
+        Math.sin(p.x * 0.008 + p.y * 0.009 - t) *
+        Math.cos(p.x * 0.007 - p.y * 0.006 + 2 * t);
+
+      if (wave > 0.38) {
+        const rad = overMaxR * fade * Math.min(1, (wave - 0.38) * 1.9);
+        if (rad >= 0.9) oWine.push([p.x, p.y, rad]);
+      } else if (wave < -0.44) {
+        const rad = overMaxR * 0.85 * fade * Math.min(1, (-wave - 0.44) * 2.0);
+        if (rad >= 0.85) oSlate.push([p.x, p.y, rad]);
       }
     }
 
-    ctx.globalAlpha = dark ? 0.52 : 0.34;
+    ctx.globalAlpha = dark ? 0.56 : 0.38;
     if (oWine.length > 0) {
-      ctx.fillStyle = dark ? '#B83F66' : '#A4284B';
+      ctx.fillStyle = dark ? '#BA426A' : '#A4284B';
       ctx.beginPath();
       for (const [x, y, rad] of oWine) {
         ctx.moveTo(x + rad, y);
@@ -522,7 +530,7 @@
       ctx.fill();
     }
     if (oSlate.length > 0) {
-      ctx.fillStyle = dark ? '#6E95BE' : '#3A5878';
+      ctx.fillStyle = dark ? '#6E96BF' : '#3A5878';
       ctx.beginPath();
       for (const [x, y, rad] of oSlate) {
         ctx.moveTo(x + rad, y);
