@@ -198,7 +198,7 @@
                 <div class="text-[13px] font-semibold truncate">{a.label}</div>
                 {#if entry}
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span class="pill !h-6 !px-2.5 !text-[12px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
+                    <span class="pill !px-2.5 !text-[12px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
                     <span class="text-[13px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                   </div>
                 {:else}

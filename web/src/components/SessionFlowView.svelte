@@ -202,8 +202,8 @@
                       <span class="font-semibold mono text-[14px] truncate">{fileName(entry.path)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="pill !h-6 !px-2.5 !text-[11px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
-                      <span class="pill !h-6 !px-2.5 !text-[11px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
+                      <span class="pill !px-2.5 !text-[12px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
+                      <span class="pill !px-2.5 !text-[12px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
                     </div>
                   </div>
                   <div class="text-right shrink-0">
