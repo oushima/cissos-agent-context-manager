@@ -29,16 +29,18 @@ export interface PillGlideController {
 
 const SNAP_EASE = '260ms cubic-bezier(0.22, 1, 0.36, 1)';
 const WIDTH_EASE = '180ms cubic-bezier(0.22, 1, 0.36, 1)';
+const DRAG_THRESHOLD_PX = 5;
 
 /**
  * Shared compositor-locked pill-glide & pointer-scrub controller.
- * Works identically for fixed-width mobile bottom tabs and variable-width desktop morph tabs.
- * Never delegates transform interpolation to external animation caches, so mid-flight grabs
- * and releases never reset to 0px or flicker active label colors.
+ * - On normal click/tap: NEVER swaps active text color before the pill moves; slides smoothly in one frame.
+ * - On drag (> 5px): freezes the pill at its exact on-screen pixel and tracks 1:1 with finger/cursor.
  */
 export function createPillGlide(opts: PillGlideOptions): PillGlideController {
   let ready = false;
-  let dragging = false;
+  let pointerDown = false;
+  let isScrubbing = false;
+  let startClientX = 0;
   let hoverId: string | null = null;
   let pendingId: string | null = null;
   let activePointerId: number | null = null;
@@ -47,7 +49,7 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
   let currentW = 0;
 
   function emit() {
-    opts.onVisualChange({ dragging, hoverId, pendingId });
+    opts.onVisualChange({ dragging: isScrubbing, hoverId, pendingId });
   }
 
   function applyTransform(x: number, w: number, mode: 'instant' | 'drag' | 'snap') {
@@ -61,7 +63,6 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     if (mode === 'instant' || prefersReducedMotion()) {
       pill.style.transition = 'none';
     } else if (mode === 'drag') {
-      // Transform stays glued 1:1 to finger/cursor; width adapts smoothly across variable-width labels.
       pill.style.transition = `width ${WIDTH_EASE}`;
     } else {
       pill.style.transition = `transform ${SNAP_EASE}, width ${SNAP_EASE}`;
@@ -90,7 +91,6 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     const maxRight = last.offsetLeft + last.offsetWidth;
     const pointerLocal = clientX - trackRect.left - borderL + track.scrollLeft;
 
-    // Pick tab directly under the pointer first, otherwise nearest tab center.
     let bestId = ids[0];
     let bestBtn = first;
     let bestDist = Infinity;
@@ -111,54 +111,60 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     }
 
     const w = bestBtn.offsetWidth;
-    const rawX = pointerLocal - grabOffset;
-    const clampedX = Math.max(minX, Math.min(maxRight - w, rawX));
+    const clampedX = Math.max(minX, Math.min(maxRight - w, pointerLocal - grabOffset));
     return { id: bestId, x: clampedX, w };
   }
 
-  function onPointerDown(e: PointerEvent) {
+  function beginScrub(e: PointerEvent) {
     const track = opts.getTrack();
     const pill = opts.getPill();
     if (!track || !pill) return;
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-    // Let touch scroll normally if this track is actually overflowing horizontally.
-    if (e.pointerType === 'touch' && track.scrollWidth > track.clientWidth + 1) {
-      return;
-    }
 
     const trackRect = track.getBoundingClientRect();
     const pillRect = pill.getBoundingClientRect();
     const borderL = track.clientLeft || 0;
     const frozenX = pillRect.left - trackRect.left - borderL + track.scrollLeft;
-    const value = opts.getValue();
-    const activeBtn = opts.getButton(value);
+    const activeBtn = opts.getButton(opts.getValue());
     const frozenW = pillRect.width || activeBtn?.offsetWidth || currentW;
 
-    // Freeze at the exact on-screen padding-box pixel even if mid-transition.
     applyTransform(frozenX, frozenW, 'instant');
-
-    activePointerId = e.pointerId;
-    dragging = true;
+    isScrubbing = true;
     pendingId = null;
-    hoverId = value;
-    track.setPointerCapture?.(e.pointerId);
+    hoverId = opts.getValue();
 
-    const fingerLocal = e.clientX - trackRect.left - borderL + track.scrollLeft;
-    if (fingerLocal >= frozenX && fingerLocal <= frozenX + frozenW) {
-      grabOffset = fingerLocal - frozenX;
+    const startLocal = startClientX - trackRect.left - borderL + track.scrollLeft;
+    if (startLocal >= frozenX && startLocal <= frozenX + frozenW) {
+      grabOffset = startLocal - frozenX;
     } else {
-      const hit = measureHit(e.clientX);
-      if (hit) {
-        grabOffset = hit.w / 2;
-        hoverId = hit.id;
-      }
+      grabOffset = frozenW / 2;
     }
     emit();
   }
 
+  function onPointerDown(e: PointerEvent) {
+    const track = opts.getTrack();
+    if (!track) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    // Allow natural horizontal touch scrolling when the track actually overflows.
+    if (e.pointerType === 'touch' && track.scrollWidth > track.clientWidth + 1) {
+      return;
+    }
+
+    pointerDown = true;
+    isScrubbing = false;
+    startClientX = e.clientX;
+    activePointerId = e.pointerId;
+    track.setPointerCapture?.(e.pointerId);
+    // Intentionally DO NOT change hoverId or pill transform on pointerdown — zero premature flash!
+  }
+
   function onPointerMove(e: PointerEvent) {
-    if (!dragging || activePointerId !== e.pointerId) return;
+    if (!pointerDown || activePointerId !== e.pointerId) return;
+    if (!isScrubbing) {
+      if (Math.abs(e.clientX - startClientX) < DRAG_THRESHOLD_PX) return;
+      beginScrub(e);
+    }
     const hit = measureHit(e.clientX);
     if (!hit) return;
     applyTransform(hit.x, hit.w, 'drag');
@@ -169,29 +175,32 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
   }
 
   function finish(e: PointerEvent, commit: boolean) {
-    if (activePointerId !== e.pointerId) return;
+    if (!pointerDown || activePointerId !== e.pointerId) return;
     const track = opts.getTrack();
     const pill = opts.getPill();
     track?.releasePointerCapture?.(e.pointerId);
 
     const value = opts.getValue();
+    const wasScrubbing = isScrubbing;
     const hit = measureHit(e.clientX);
     const target = commit ? (hit?.id ?? hoverId ?? value) : value;
 
-    // Lock visual active state onto target synchronously before clearing drag flags (zero flash).
-    pendingId = target !== value ? target : null;
+    pointerDown = false;
     activePointerId = null;
-    dragging = false;
+    isScrubbing = false;
     hoverId = null;
+    pendingId = target !== value ? target : null;
     emit();
 
-    // Flush exact release position before turning on the compositor snap transition.
-    if (pill) {
+    if (wasScrubbing && pill) {
+      // Flush exact drag-release pixel before starting compositor snap transition.
       pill.style.transition = 'none';
       pill.style.transform = `translate3d(${currentX}px, 0, 0)`;
       pill.style.width = `${currentW}px`;
       void pill.offsetWidth;
     }
+
+    // Single smooth compositor glide straight to target (zero reflow on normal clicks!).
     snap(target, true);
 
     if (commit && target !== value) {
@@ -205,7 +214,7 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
       emit();
       return;
     }
-    if (ready && !dragging && pendingId === null) {
+    if (ready && !isScrubbing && pendingId === null) {
       snap(current, true);
     }
   }
@@ -215,7 +224,7 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     snap(pendingId ?? opts.getValue(), false);
     const track = opts.getTrack();
     const ro = new ResizeObserver(() => {
-      if (!dragging) snap(pendingId ?? opts.getValue(), false);
+      if (!isScrubbing) snap(pendingId ?? opts.getValue(), false);
     });
     if (track) ro.observe(track);
     return () => ro.disconnect();
