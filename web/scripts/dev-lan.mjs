@@ -174,6 +174,16 @@ function proxyRequest(req, res, targetPort, extraHeaders = {}) {
   req.pipe(upstream);
 }
 
+function isLoopbackAddress(addr) {
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function isLoopbackHostHeader(host) {
+  if (!host) return false;
+  const hostname = host.replace(/:\d+$/, '').toLowerCase();
+  return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+}
+
 async function main() {
   const listenPort = await findFreePort(preferredPort, listenHost);
   const vitePort = await findFreePort(preferredVitePort, '127.0.0.1');
@@ -183,15 +193,17 @@ async function main() {
 
   const lanToken = crypto.randomBytes(16).toString('hex');
   const lanSession = crypto.randomBytes(24).toString('hex');
-  let tokenUsed = false;
 
   const server = http.createServer((req, res) => {
     const reqUrl = new URL(req.url || '/', `http://127.0.0.1:${listenPort}`);
+    const isLocalClient =
+      isLoopbackAddress(req.socket?.remoteAddress || '') &&
+      isLoopbackHostHeader(req.headers.host || '');
 
     if (reqUrl.pathname === '/auth') {
       const provided = reqUrl.searchParams.get('token') || '';
-      if (!tokenUsed && safeEqual(provided, lanToken)) {
-        tokenUsed = true;
+      const existing = readCookie(req.headers.cookie, LAN_COOKIE);
+      if (isLocalClient || safeEqual(provided, lanToken) || safeEqual(existing, lanSession)) {
         res.writeHead(302, {
           Location: '/',
           'Set-Cookie': `${LAN_COOKIE}=${lanSession}; HttpOnly; SameSite=Lax; Path=/`,
@@ -199,21 +211,20 @@ async function main() {
         res.end();
         return;
       }
-      // Allow reloading if this device already holds a valid LAN session cookie.
-      const existing = readCookie(req.headers.cookie, LAN_COOKIE);
-      if (safeEqual(existing, lanSession)) {
-        res.writeHead(302, { Location: '/' });
-        res.end();
-        return;
-      }
       res.writeHead(403, { 'Content-Type': 'text/plain' });
-      res.end('Invalid or already-used dev LAN token. Check the terminal for a fresh link.');
+      res.end('Invalid dev LAN token. Check the terminal for the current link.');
       return;
     }
 
     if (reqUrl.pathname.startsWith('/api/')) {
       const originHeader = req.headers.origin || '';
       const host = req.headers.host || '';
+      const fetchSite = req.headers['sec-fetch-site'] || '';
+      if (fetchSite === 'cross-site') {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Cross-site request blocked by dev:lan proxy.' }));
+        return;
+      }
       if (originHeader) {
         let originHost = '';
         try {
@@ -228,9 +239,9 @@ async function main() {
         }
       }
       const cookie = readCookie(req.headers.cookie, LAN_COOKIE);
-      if (!safeEqual(cookie, lanSession)) {
+      if (!isLocalClient && !safeEqual(cookie, lanSession)) {
         res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Open the /auth?token=... URL from your terminal first.' }));
+        res.end(JSON.stringify({ error: 'Open the LAN /auth?token=... URL from your terminal first.' }));
         return;
       }
       proxyRequest(req, res, backendPort, {
@@ -241,7 +252,13 @@ async function main() {
       return;
     }
 
-    // Serve Vite UI assets.
+    // Serve Vite UI assets (on localhost, automatically mint the session cookie so no token is ever needed).
+    if (isLocalClient && (reqUrl.pathname === '/' || reqUrl.pathname === '/index.html')) {
+      const existing = readCookie(req.headers.cookie, LAN_COOKIE);
+      if (!safeEqual(existing, lanSession)) {
+        res.setHeader('Set-Cookie', `${LAN_COOKIE}=${lanSession}; HttpOnly; SameSite=Lax; Path=/`);
+      }
+    }
     proxyRequest(req, res, vitePort);
   });
 
@@ -290,10 +307,10 @@ async function main() {
     const ip = findLanIp();
     console.log('');
     console.log('  Cissos dev:lan (DEV ONLY — same Wi-Fi only, do not use on public networks)');
+    console.log(`  Local:  http://127.0.0.1:${listenPort}/`);
     console.log(`  Phone:  http://${ip}:${listenPort}/auth?token=${lanToken}`);
-    console.log(`  Local:  http://127.0.0.1:${listenPort}/auth?token=${lanToken}`);
     console.log('');
-    console.log(`  (Backend stays locked to 127.0.0.1:${backendPort}; token is single-use per device.)`);
+    console.log(`  (Backend stays locked to 127.0.0.1:${backendPort}. No token needed on localhost; LAN token is reusable across your devices.)`);
     console.log('');
   });
 }
