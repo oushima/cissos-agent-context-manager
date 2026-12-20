@@ -532,6 +532,18 @@ impl Session {
             .unwrap_or_else(|| self.config.manifest.defaults.profile.clone())
     }
 
+    /// List all known profiles (declared `[profiles.<id>]` plus default/active),
+    /// sorted deterministically with duplicates removed.
+    pub fn list_profiles(&self) -> Vec<ProfileId> {
+        let mut set = std::collections::BTreeSet::new();
+        set.insert(self.config.manifest.defaults.profile.clone());
+        set.insert(self.active_profile(None));
+        for id in self.config.manifest.profiles.keys() {
+            set.insert(id.clone());
+        }
+        set.into_iter().collect()
+    }
+
     /// Compute a deterministic render/prune plan without touching disk.
     ///
     /// # Errors

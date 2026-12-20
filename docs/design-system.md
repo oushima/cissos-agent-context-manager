@@ -18,11 +18,11 @@ Zero green is used anywhere: pure neutral black/charcoal and pure white/mist car
 | `--antigravity` | `#3A5878` | `#7BA0C7` | Aegean Slate — Antigravity |
 | `--warn` | `#9E6B24` | `#DFB160` | Amphora Ochre — warnings |
 
-## Typography (Self-Hosted Variable Fonts & Strict 5-Step Scale)
+## Typography (Self-Hosted Google Variable Fonts & Strict 5-Step Scale)
 
-- **Display / Headings / Brand:** `Plus Jakarta Sans Variable`
-- **UI, Controls, Numbers (`tabular-nums` via `.num`):** `Inter Variable`
-- **File Names, Paths & Code (`.mono`, optically matched via `font-size-adjust: 0.545`):** `JetBrains Mono Variable`
+- **Display / Headings / Brand:** `Bricolage Grotesque Variable`
+- **UI, Controls, Numbers (`tabular-nums` via `.num`):** `Instrument Sans Variable`
+- **File Names, Paths & Code (`.mono`, optically matched via `font-size-adjust: 0.52`):** `Geist Mono Variable`
 
 Strict 5-step scale (zero arbitrary in-between jumps):
 

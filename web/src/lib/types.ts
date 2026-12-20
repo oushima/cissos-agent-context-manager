@@ -134,5 +134,6 @@ export interface WorkspacePrefs {
   view: ViewId;
   agentFilter: string;
   selectedProject: string;
+  selectedProfile?: string;
   search: string;
 }

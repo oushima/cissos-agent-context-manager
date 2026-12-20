@@ -56,13 +56,13 @@
       const tokensLabel = formatTokens(agent.total_est_tokens);
       const nameW = measureTextWidth(
         agent.display_name,
-        '700 13px "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, sans-serif',
-        7.8
+        '700 13px "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, sans-serif',
+        7.6
       );
       const subW = measureTextWidth(
         tokensLabel,
-        '400 11px "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
-        6.7
+        '400 11px "Geist Mono Variable", "Geist Mono", ui-monospace, monospace',
+        6.5
       );
       // Concentric capsule sizing: height=60, r=30, dot centered at x+30 (dot r=7),
       // 11px gap to text at x+48, mirrored ~28px right clearance — zero empty trailing void.

@@ -184,6 +184,24 @@ pub mod tools {
     pub fn list_adapters() -> Result<String, CoreError> {
         to_json(&session()?.list_adapters())
     }
+
+    /// `list_profiles`.
+    ///
+    /// # Errors
+    /// Returns config load or serialization errors.
+    pub fn list_profiles() -> Result<String, CoreError> {
+        let s = session()?;
+        let active_profile = s.active_profile(None).to_string();
+        let profiles: Vec<String> = s
+            .list_profiles()
+            .into_iter()
+            .map(|p| p.to_string())
+            .collect();
+        to_json(&serde_json::json!({
+            "active_profile": active_profile,
+            "profiles": profiles,
+        }))
+    }
 }
 
 fn error_text(err: &CoreError) -> String {
@@ -306,6 +324,21 @@ impl CissosMcp {
     async fn list_adapters(&self) -> Result<CallToolResult, McpError> {
         run_blocking(tools::list_adapters).await
     }
+
+    /// List configured Cissos rule profiles and the active default profile.
+    #[tool(
+        name = "list_profiles",
+        annotations(
+            title = "List profiles",
+            read_only_hint = true,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
+    )]
+    async fn list_profiles(&self) -> Result<CallToolResult, McpError> {
+        run_blocking(tools::list_profiles).await
+    }
 }
 
 // `#[tool_handler]` expands to `async fn`s without `.await` (third-party macro).
@@ -378,7 +411,8 @@ mod tests {
                 "check_context",
                 "explain_entry",
                 "inspect_context",
-                "list_adapters"
+                "list_adapters",
+                "list_profiles"
             ]
         );
         for t in &tools {

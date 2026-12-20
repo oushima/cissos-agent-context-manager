@@ -1,7 +1,14 @@
 <script lang="ts">
   import type { SyncStatus } from '../lib/types';
   import MorphTabs from './MorphTabs.svelte';
-  import { getStoreFile, postSync, previewMarkdown, putStoreFile } from '../lib/api';
+  import {
+    getStoreFile,
+    postSync,
+    previewMarkdown,
+    putStoreFile,
+    syncDisplayLabel,
+    syncTooltip,
+  } from '../lib/api';
 
   interface Props {
     files: string[];
@@ -27,7 +34,7 @@
   ];
 
   const syncPillClass = $derived.by(() => {
-    if (!syncStatus || syncStatus.label === 'offline') return 'pill-neutral';
+    if (!syncStatus || syncStatus.label === 'local' || syncStatus.label === 'offline') return 'pill-neutral';
     if (syncStatus.label === 'synced') return 'pill-ok';
     if (syncStatus.label === 'conflict') return 'pill-err';
     return 'pill-warn';
@@ -73,7 +80,7 @@
     notice = null;
     try {
       await putStoreFile(activePath.trim(), content);
-      notice = { kind: 'ok', text: `Saved ${activePath} locally (offline-safe).` };
+      notice = { kind: 'ok', text: `Saved ${activePath} on this computer.` };
       onSaved();
     } catch (e) {
       notice = { kind: 'err', text: e instanceof Error ? e.message : 'Save failed' };
@@ -153,9 +160,9 @@
           placeholder="rules/example.md"
           aria-label="Store file path"
         />
-        <span class="pill {syncPillClass}">
+        <span class="pill {syncPillClass}" title={syncTooltip(syncStatus?.label)}>
           <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
-          {syncStatus?.label ?? 'offline'}
+          {syncDisplayLabel(syncStatus?.label)}
         </span>
       </div>
       <div class="flex items-center gap-2 shrink-0">

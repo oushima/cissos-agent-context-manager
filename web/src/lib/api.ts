@@ -30,8 +30,31 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function getProjects(): Promise<{ projects: ProjectReport[]; store_files: string[]; active_profile: string }> {
+export function getProjects(): Promise<{
+  projects: ProjectReport[];
+  store_files: string[];
+  active_profile: string;
+  profiles?: string[];
+}> {
   return request('/api/projects');
+}
+
+export function syncDisplayLabel(label?: string): string {
+  if (!label || label === 'local' || label === 'offline') return 'Local only';
+  if (label === 'synced') return 'Synced';
+  if (label === 'conflict') return 'Sync conflict';
+  if (label === 'dirty') return 'Unsaved changes';
+  return label;
+}
+
+export function syncTooltip(label?: string): string {
+  if (!label || label === 'local' || label === 'offline') {
+    return 'Stored on this computer. Connect a Git remote to sync across machines.';
+  }
+  if (label === 'synced') return 'Central store matches your remote Git repository.';
+  if (label === 'conflict') return 'Git sync conflict needs attention before pushing.';
+  if (label === 'dirty') return 'Local changes have not been committed to Git yet.';
+  return 'Central store sync status.';
 }
 
 export function getInspect(project: string, agent = 'all'): Promise<InspectReport> {

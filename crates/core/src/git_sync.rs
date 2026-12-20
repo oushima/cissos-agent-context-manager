@@ -44,7 +44,7 @@ pub struct SyncStatus {
     pub behind_count: usize,
     /// True if a rebase is currently in progress.
     pub rebase_in_progress: bool,
-    /// One-word label (`synced`, `unpushed`, `dirty`, `offline`, `conflict`).
+    /// One-word label (`synced`, `unpushed`, `dirty`, `local`, `conflict`).
     pub label: String,
 }
 
@@ -179,7 +179,7 @@ pub fn status(store_path: &Path, settings: &GitSettings) -> SyncStatus {
             unpushed_count: 0,
             behind_count: 0,
             rebase_in_progress: false,
-            label: "offline".to_owned(),
+            label: "local".to_owned(),
         };
     }
     let rebasing = rebase_in_progress(store_path);
@@ -225,7 +225,7 @@ pub fn status(store_path: &Path, settings: &GitSettings) -> SyncStatus {
     let label = if rebasing {
         "conflict".to_owned()
     } else if remote.is_none() {
-        "offline".to_owned()
+        "local".to_owned()
     } else if unpushed_count > 0 {
         format!("{unpushed_count} unpushed")
     } else if dirty_count > 0 {

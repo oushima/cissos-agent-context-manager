@@ -5,6 +5,7 @@
   import MorphTabs from './components/MorphTabs.svelte';
   import MobileTabBar from './components/MobileTabBar.svelte';
   import SelectMenu from './components/SelectMenu.svelte';
+  import ProfileMenu from './components/ProfileMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
@@ -21,6 +22,8 @@
     getProjects,
     getSyncStatus,
     prefersReducedMotion,
+    syncDisplayLabel,
+    syncTooltip,
   } from './lib/api';
   import type {
     CheckReport,
@@ -47,6 +50,7 @@
   let search = $state<string>('');
   let projects = $state<ProjectReport[]>([]);
   let storeFiles = $state<string[]>([]);
+  let profiles = $state<string[]>(['personal']);
   let activeProfile = $state<string>('personal');
   let report = $state<InspectReport | null>(null);
   let check = $state<CheckReport | null>(null);
@@ -125,6 +129,7 @@
       view,
       agentFilter,
       selectedProject,
+      selectedProfile: activeProfile,
       search,
     });
   }
@@ -134,6 +139,7 @@
     void view;
     void agentFilter;
     void selectedProject;
+    void activeProfile;
     void search;
     persistPrefs();
   });
@@ -183,7 +189,10 @@
       const res = await getProjects();
       projects = res.projects;
       storeFiles = res.store_files;
-      activeProfile = res.active_profile;
+      profiles = res.profiles && res.profiles.length > 0 ? res.profiles : [res.active_profile];
+      if (!profiles.includes(activeProfile)) {
+        activeProfile = res.active_profile;
+      }
       const valid = projects.some((p) => p.path === selectedProject);
       if (!valid && projects.length > 0) {
         selectedProject = projects[0].path;
@@ -217,6 +226,7 @@
       view = prefs.view;
       agentFilter = prefs.agentFilter;
       selectedProject = prefs.selectedProject;
+      if (prefs.selectedProfile) activeProfile = prefs.selectedProfile;
       search = prefs.search;
       prefsReady = true;
       await reloadStoreAndProjects();
@@ -254,11 +264,18 @@
           height="32"
         />
         <span class="font-display font-bold text-[19px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
-        <span class="hidden lg:inline-flex stamp shrink-0">{activeProfile}</span>
+        <ProfileMenu
+          {profiles}
+          value={activeProfile}
+          onchange={(next) => (activeProfile = next)}
+        />
         {#if syncStatus}
-          <span class="hidden lg:inline-flex pill shrink-0 {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}">
+          <span
+            class="hidden lg:inline-flex pill shrink-0 {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}"
+            title={syncTooltip(syncStatus.label)}
+          >
             <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
-            {syncStatus.label}
+            {syncDisplayLabel(syncStatus.label)}
           </span>
         {/if}
       </div>
@@ -395,6 +412,7 @@
           {report}
           {check}
           {agentFilter}
+          {activeProfile}
           {search}
           onRefresh={() => void reloadStoreAndProjects()}
         />

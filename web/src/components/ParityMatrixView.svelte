@@ -17,11 +17,12 @@
     report: InspectReport | null;
     check: CheckReport | null;
     agentFilter: string;
+    activeProfile: string;
     search: string;
     onRefresh: () => void;
   }
 
-  let { report, check, agentFilter, search, onRefresh }: Props = $props();
+  let { report, check, agentFilter, activeProfile, search, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
   let diffEl = $state<HTMLElement | null>(null);
@@ -118,7 +119,7 @@
     busy = true;
     toast = null;
     try {
-      planModal = await postPlan(agentFilter);
+      planModal = await postPlan(agentFilter, activeProfile);
     } catch (e) {
       toast = { kind: 'err', text: e instanceof Error ? e.message : 'Plan failed' };
     } finally {
@@ -130,7 +131,7 @@
     busy = true;
     toast = null;
     try {
-      const res = await postApply(agentFilter, force);
+      const res = await postApply(agentFilter, force, activeProfile);
       toast = {
         kind: 'ok',
         text: `Applied: ${res.written.length} written, ${res.pruned.length} pruned, ${res.unchanged} unchanged.`,

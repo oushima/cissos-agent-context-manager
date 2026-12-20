@@ -282,10 +282,16 @@ async fn api_projects(State(state): State<AppState>) -> Response {
         let projects = session.list_projects_with_fallback(fallback.as_deref());
         let store_files = session.list_store_files();
         let active_profile = session.active_profile(None).to_string();
+        let profiles: Vec<String> = session
+            .list_profiles()
+            .into_iter()
+            .map(|p| p.to_string())
+            .collect();
         Ok(json!({
             "projects": projects,
             "store_files": store_files,
             "active_profile": active_profile,
+            "profiles": profiles,
         }))
     })
     .await;

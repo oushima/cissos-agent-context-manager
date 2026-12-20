@@ -246,7 +246,7 @@ pub(crate) fn apply(report: &ApplyReport) -> String {
 
 pub(crate) fn sync_status(status: &SyncStatus) -> String {
     if !status.is_repo {
-        return "Store sync: offline (not a git repository)\n".to_owned();
+        return "Store sync: local only (no git repository configured)\n".to_owned();
     }
     format!(
         "Store sync: {} (branch={}, remote={}, dirty={}, ahead={}, behind={})\n",

@@ -150,7 +150,8 @@ fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
             "check_context",
             "explain_entry",
             "inspect_context",
-            "list_adapters"
+            "list_adapters",
+            "list_profiles"
         ]
     );
     for t in tools {
