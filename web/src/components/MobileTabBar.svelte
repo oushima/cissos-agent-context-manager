@@ -132,7 +132,7 @@
             </svg>
           {/if}
         </span>
-        <span class="text-[11px] font-semibold leading-none pointer-events-none">{tab.label}</span>
+        <span class="text-[12px] font-semibold leading-none pointer-events-none">{tab.label}</span>
       </button>
     {/each}
   </div>

@@ -143,7 +143,7 @@
                 class="w-3.5 h-3.5 rounded-full shrink-0"
                 style="background: {agentColor(a.agent)}"
               ></span>
-              <h2 class="text-[18px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
+              <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral num">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
@@ -178,7 +178,7 @@
           </div>
 
           {#if lane.entries.length === 0}
-            <div class="px-5 py-8 text-[13px] text-[var(--text-muted)]">
+            <div class="px-5 py-8 text-[15px] text-[var(--text-muted)]">
               No matching context entries discovered for this agent.
             </div>
           {:else}
@@ -377,7 +377,7 @@
                 {/each}
               </svg>
               {#if lane.entries.length > 12}
-                <p class="mt-3 text-[12px] text-[var(--text-muted)] m-0">
+                <p class="mt-3 text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
                   Showing first 12 of {lane.entries.length} entries in the flow print. Switch to Parity &amp; Drift for the complete matrix.
                 </p>
               {/if}
@@ -385,7 +385,7 @@
           {/if}
 
           {#if a.warnings.length > 0}
-            <div class="px-5 py-3 border-t border-[var(--border)] bg-[var(--ht-pink-soft)] text-[12px] text-[var(--err)] space-y-1">
+            <div class="px-5 py-3.5 border-t border-[var(--border)] bg-[var(--ht-pink-soft)] text-[14px] text-[var(--err)] space-y-1">
               {#each a.warnings as w}
                 <div class="mono">{w}</div>
               {/each}
@@ -408,7 +408,7 @@
         <div bind:this={drawerContentEl} class="space-y-4">
           <div>
             <div class="text-[16px] font-bold mono break-all leading-snug">{fileName(selected.entry.path)}</div>
-            <div class="text-[12px] text-[var(--text-muted)] mono break-all mt-1">{shortPath(selected.entry.path)}</div>
+            <div class="text-[13px] text-[var(--text-muted)] mono break-all mt-1">{shortPath(selected.entry.path)}</div>
           </div>
 
           <div class="flex flex-wrap gap-1.5">
@@ -417,7 +417,7 @@
             <span class="pill pill-neutral">{selected.entry.origin}</span>
           </div>
 
-          <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[12px]">
+          <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[14px]">
             <div>
               <div class="print-label">Agent</div>
               <div class="font-semibold mt-1">{selected.agent.display_name}</div>
@@ -442,7 +442,7 @@
 
           <div>
             <div class="print-label mb-1">Reason</div>
-            <p class="text-[13px] text-[var(--text-secondary)] m-0">{selected.entry.reason}</p>
+            <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">{selected.entry.reason}</p>
           </div>
 
           {#if selected.entry.globs && selected.entry.globs.length > 0}
@@ -468,7 +468,7 @@
           <div class="w-10 h-10 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft);">
             <span class="swatch-dot" style="background: var(--ht-cyan);"></span>
           </div>
-          <p class="text-[13px] text-[var(--text-secondary)] m-0">
+          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
             Tap any capsule node to inspect its origin, load mode, sync state, and byte accounting.
           </p>
         </div>
@@ -507,7 +507,7 @@
           <span class="pill pill-neutral">{selected.entry.origin}</span>
         </div>
 
-        <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[12px]">
+        <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">
           <div>
             <div class="print-label">Disk</div>
             <div class="mono font-semibold mt-1">{formatBytes(selected.entry.bytes)}</div>
@@ -524,7 +524,7 @@
 
         <div>
           <div class="print-label mb-1">Reason</div>
-          <p class="text-[13px] text-[var(--text-secondary)] m-0">{selected.entry.reason}</p>
+          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">{selected.entry.reason}</p>
         </div>
 
         {#if selected.entry.globs && selected.entry.globs.length > 0}

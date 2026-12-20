@@ -156,7 +156,7 @@
 <div class="space-y-5">
   <div class="surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="text-[18px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
+      <h2 class="text-[20px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
       <span class="pill pill-neutral num">{rows.length} rows</span>
       {#if check}
         <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
@@ -174,7 +174,7 @@
   </div>
 
   {#if toast}
-    <div class="surface px-5 py-3 text-[13px] font-medium {toast.kind === 'ok' ? 'text-[var(--ok)] border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] border-[var(--ht-pink)] bg-[var(--ht-pink-soft)]'}">
+    <div class="surface px-5 py-3 text-[14px] font-medium {toast.kind === 'ok' ? 'text-[var(--ok)] border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] border-[var(--ht-pink)] bg-[var(--ht-pink-soft)]'}">
       {toast.text}
     </div>
   {/if}
@@ -317,7 +317,7 @@
         {#if diffModal.has_diff && diffModal.unified}
           <pre class="mono text-[12px] m-0 p-4 surface-soft overflow-x-auto">{diffModal.unified}</pre>
         {:else}
-          <p class="text-[13px] text-[var(--text-secondary)] m-0">
+          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
             No difference against the central store (this target is either in sync or unmanaged).
           </p>
         {/if}
@@ -338,7 +338,7 @@
       </div>
       <div class="p-5 overflow-auto space-y-2.5">
         {#if planModal.items.length === 0}
-          <p class="text-[13px] text-[var(--text-secondary)] m-0">No central rules or skills configured yet.</p>
+          <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">No central rules or skills configured yet.</p>
         {:else}
           {#each planModal.items as item}
             <div class="p-3.5 surface-soft space-y-1.5">
@@ -347,7 +347,7 @@
                 <span class="pill pill-neutral mono">{item.agent}</span>
                 <span class="mono truncate">{item.target}</span>
               </div>
-              <div class="text-[13px] text-[var(--text-secondary)]">{item.reason}</div>
+              <div class="text-[14px] text-[var(--text-secondary)] leading-relaxed">{item.reason}</div>
             </div>
           {/each}
         {/if}

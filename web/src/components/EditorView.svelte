@@ -133,7 +133,7 @@
     </div>
 
     {#if files.length === 0}
-      <div class="surface-soft p-4 text-[13px] text-[var(--text-secondary)]">
+      <div class="surface-soft p-4 text-[14px] text-[var(--text-secondary)] leading-relaxed">
         No files in central store yet. Tap New Rule or run <span class="mono">cissos adopt --apply</span>.
       </div>
     {:else}
@@ -176,7 +176,7 @@
     </div>
 
     {#if notice}
-      <div class="px-5 py-2.5 text-[13px] font-medium border-b border-[var(--border)] {notice.kind === 'ok' ? 'text-[var(--ok)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] bg-[var(--ht-pink-soft)]'}">
+      <div class="px-5 py-2.5 text-[14px] font-medium border-b border-[var(--border)] {notice.kind === 'ok' ? 'text-[var(--ok)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] bg-[var(--ht-pink-soft)]'}">
         {notice.text}
       </div>
     {/if}
@@ -203,7 +203,7 @@
             <!-- HTML is rendered server-side by pulldown-cmark and sanitized by ammonia::clean -->
             {@html previewHtml}
           {:else}
-            <p class="text-[13px] text-[var(--text-muted)] m-0">Preview appears here as you type.</p>
+            <p class="text-[15px] text-[var(--text-muted)] m-0">Preview appears here as you type.</p>
           {/if}
         </div>
       </div>

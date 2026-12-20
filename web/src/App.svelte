@@ -263,7 +263,7 @@
           width="32"
           height="32"
         />
-        <span class="font-display font-bold text-[19px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+        <span class="font-display font-bold text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
         <ProfileMenu
           {profiles}
           value={activeProfile}
@@ -298,7 +298,7 @@
   >
     {#if updateReady}
       <div class="surface px-4 py-3 flex items-center justify-between gap-3 border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]">
-        <span class="text-[13px] font-semibold">Fresh update available</span>
+        <span class="text-[14px] font-semibold">Fresh update available</span>
         <button class="btn btn-sm btn-primary" onclick={() => void applyPwaUpdate()}>Reload</button>
       </div>
     {/if}
@@ -399,7 +399,7 @@
     </section>
 
     {#if error}
-      <div class="surface px-4 py-3 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[13px] font-medium">
+      <div class="surface px-4 py-3 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[14px] font-medium">
         {error}
       </div>
     {/if}
@@ -443,8 +443,8 @@
       <div class="flex items-center justify-between">
         <span class="stamp">Confirm</span>
       </div>
-      <h3 class="text-[18px] font-bold tracking-tight m-0">Reset filters?</h3>
-      <p class="text-[13px] text-[var(--text-secondary)] m-0">
+      <h3 class="text-[20px] font-bold tracking-tight m-0">Reset filters?</h3>
+      <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
         This clears your search query and switches the agent filter back to All.
       </p>
       <div class="flex items-center justify-end gap-2 pt-1">
