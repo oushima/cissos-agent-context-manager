@@ -1,7 +1,17 @@
 <script lang="ts">
+  import { animate } from 'motion';
   import { flip } from 'svelte/animate';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
-  import { fileName, formatBytes, formatTokens, getDiff, postApply, postPlan, postPull } from '../lib/api';
+  import {
+    fileName,
+    formatBytes,
+    formatTokens,
+    getDiff,
+    postApply,
+    postPlan,
+    postPull,
+    prefersReducedMotion,
+  } from '../lib/api';
 
   interface Props {
     report: InspectReport | null;
@@ -14,6 +24,8 @@
   let { report, check, agentFilter, search, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
+  let diffEl = $state<HTMLElement | null>(null);
+  let planEl = $state<HTMLElement | null>(null);
   let busy = $state(false);
   let toast = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
@@ -55,6 +67,26 @@
           .map((a) => ({ id: a.agent, label: a.display_name }))
       : []
   );
+
+  $effect(() => {
+    if (diffModal && diffEl && !prefersReducedMotion()) {
+      animate(
+        diffEl,
+        { opacity: [0, 1], transform: ['scale(0.95) translateY(8px)', 'scale(1) translateY(0px)'] },
+        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
+      );
+    }
+  });
+
+  $effect(() => {
+    if (planModal && planEl && !prefersReducedMotion()) {
+      animate(
+        planEl,
+        { opacity: [0, 1], transform: ['scale(0.95) translateY(8px)', 'scale(1) translateY(0px)'] },
+        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
+      );
+    }
+  });
 
   async function openDiff(entry: ContextEntry) {
     busy = true;
@@ -120,11 +152,11 @@
   }
 </script>
 
-<div class="space-y-4">
-  <div class="surface p-4 flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-2">
-      <h2 class="text-[15px] font-semibold m-0">Agent Parity &amp; Drift Matrix</h2>
-      <span class="pill pill-neutral">{rows.length} rows</span>
+<div class="space-y-5">
+  <div class="surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2.5">
+      <h2 class="text-[16px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
+      <span class="pill pill-neutral mono">{rows.length} rows</span>
       {#if check}
         <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
           {check.summary.errors} errors
@@ -134,65 +166,65 @@
         </span>
       {/if}
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <button class="btn" disabled={busy} onclick={runPlan}>Plan Changes</button>
       <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>Apply Central</button>
     </div>
   </div>
 
   {#if toast}
-    <div class="surface px-4 py-2.5 text-[13px] {toast.kind === 'ok' ? 'text-[var(--ok)] border-[var(--ok)]' : 'text-[var(--err)] border-[var(--err)]'}">
+    <div class="surface px-5 py-3 text-[13px] font-medium {toast.kind === 'ok' ? 'text-[var(--ok)] border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] border-[var(--ht-pink)] bg-[var(--ht-pink-soft)]'}">
       {toast.text}
     </div>
   {/if}
 
   <div class="surface overflow-x-auto">
-    <table class="w-full border-collapse text-[13px] min-w-[680px]">
+    <table class="w-full border-collapse text-[13px] min-w-[720px]">
       <thead>
-        <tr class="border-b border-[var(--border)] bg-[var(--bg-subtle)] text-left text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
-          <th class="px-4 py-2.5 font-semibold">Entry</th>
-          <th class="px-3 py-2.5 font-semibold">Scope</th>
+        <tr class="border-b border-[var(--border)] bg-[var(--bg-card-tint)] text-left">
+          <th class="px-5 py-3.5 print-label">Entry</th>
+          <th class="px-4 py-3.5 print-label w-32">Scope</th>
           {#each agentIds as a (a.id)}
-            <th class="px-3 py-2.5 font-semibold">{a.label}</th>
+            <th class="px-4 py-3.5 print-label">{a.label}</th>
           {/each}
         </tr>
       </thead>
       <tbody>
         {#each rows as row (row.key)}
           <tr
-            animate:flip={{ duration: 200 }}
-            class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-subtle)] transition-colors"
+            animate:flip={{ duration: 220 }}
+            class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-card-tint)] transition-colors"
           >
-            <td class="px-4 py-2.5">
-              <div class="font-medium mono">{row.name}</div>
-              <div class="text-[11px] text-[var(--text-muted)]">{row.kind}</div>
+            <td class="px-5 py-3.5 align-middle">
+              <div class="font-semibold mono text-[13px]">{row.name}</div>
+              <div class="text-[12px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
             </td>
-            <td class="px-3 py-2.5">
+            <td class="px-4 py-3.5 align-middle">
               <span class="pill pill-neutral mono">{row.scope}</span>
             </td>
             {#each agentIds as a (a.id)}
               {@const entry = row.byAgent[a.id]}
-              <td class="px-3 py-2.5 align-top">
+              <td class="px-4 py-3.5 align-middle">
                 {#if entry}
-                  <div class="space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-1.5">
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-2">
                       <span class="pill {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                      <span class="text-[11px] mono text-[var(--text-muted)]">{formatBytes(entry.loaded_bytes)}</span>
-                      <span class="text-[11px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                      <span class="text-[12px] mono text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
+                      <span class="text-[12px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <button class="btn !h-7 !px-2 !text-[11px]" disabled={busy} onclick={() => openDiff(entry)}>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <button class="btn btn-sm" disabled={busy} onclick={() => openDiff(entry)}>
                         Diff
                       </button>
                       {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
-                        <button class="btn !h-7 !px-2 !text-[11px]" disabled={busy} onclick={() => runPull(entry)}>
+                        <button class="btn btn-sm btn-pink" disabled={busy} onclick={() => runPull(entry)}>
                           Pull
                         </button>
                       {/if}
                     </div>
                   </div>
                 {:else}
-                  <span class="text-[12px] text-[var(--text-muted)]">—</span>
+                  <span class="text-[13px] text-[var(--text-muted)]">—</span>
                 {/if}
               </td>
             {/each}
@@ -203,18 +235,21 @@
   </div>
 
   {#if check && check.findings.length > 0}
-    <section class="surface p-4 space-y-2">
-      <h3 class="text-[13px] font-semibold m-0">Check Findings</h3>
-      <div class="space-y-1.5">
+    <section class="surface p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[15px] font-bold tracking-tight m-0">Check Findings</h3>
+        <span class="stamp">{check.findings.length} total</span>
+      </div>
+      <div class="space-y-2">
         {#each check.findings as f}
-          <div class="flex flex-wrap items-start gap-2 text-[12px] p-2 rounded border border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div class="flex flex-wrap items-center gap-2.5 text-[13px] p-3 surface-soft">
             <span class="pill {f.severity === 'error' ? 'pill-err' : 'pill-warn'}">{f.code}</span>
             {#if f.agent}
               <span class="pill pill-neutral mono">{f.agent}</span>
             {/if}
             <span class="text-[var(--text-primary)]">{f.message}</span>
             {#if f.path}
-              <span class="mono text-[var(--text-muted)] break-all">{fileName(f.path)}{f.line ? `:${f.line}` : ''}</span>
+              <span class="mono text-[12px] text-[var(--text-muted)] break-all">{fileName(f.path)}{f.line ? `:${f.line}` : ''}</span>
             {/if}
           </div>
         {/each}
@@ -224,15 +259,15 @@
 </div>
 
 {#if diffModal}
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
-    <div class="surface w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
+  <div class="modal-backdrop" role="dialog" aria-modal="true">
+    <div bind:this={diffEl} class="surface w-full max-w-[min(42rem,calc(100vw-24px))] max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
         <div class="mono text-[13px] font-semibold truncate">{diffModal.target}</div>
-        <button class="btn !h-8" onclick={() => (diffModal = null)}>Close</button>
+        <button class="btn btn-sm" onclick={() => (diffModal = null)}>Close</button>
       </div>
-      <div class="p-4 overflow-auto">
+      <div class="p-5 overflow-auto">
         {#if diffModal.has_diff && diffModal.unified}
-          <pre class="mono text-[12px] m-0 p-3 rounded border border-[var(--border)] bg-[var(--bg-subtle)] overflow-x-auto">{diffModal.unified}</pre>
+          <pre class="mono text-[12px] m-0 p-4 surface-soft overflow-x-auto">{diffModal.unified}</pre>
         {:else}
           <p class="text-[13px] text-[var(--text-secondary)] m-0">
             No difference against the central store (this target is either in sync or unmanaged).
@@ -244,32 +279,35 @@
 {/if}
 
 {#if planModal}
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" role="dialog" aria-modal="true">
-    <div class="surface w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2">
-        <div class="text-[14px] font-semibold">Render Plan · profile <span class="mono">{planModal.profile}</span></div>
-        <button class="btn !h-8" onclick={() => (planModal = null)}>Close</button>
+  <div class="modal-backdrop" role="dialog" aria-modal="true">
+    <div bind:this={planEl} class="surface w-full max-w-[min(42rem,calc(100vw-24px))] max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <h3 class="text-[16px] font-bold m-0">Render Plan</h3>
+          <span class="stamp">{planModal.profile}</span>
+        </div>
+        <button class="btn btn-sm" onclick={() => (planModal = null)}>Close</button>
       </div>
-      <div class="p-4 overflow-auto space-y-2">
+      <div class="p-5 overflow-auto space-y-2.5">
         {#if planModal.items.length === 0}
           <p class="text-[13px] text-[var(--text-secondary)] m-0">No central rules or skills configured yet.</p>
         {:else}
           {#each planModal.items as item}
-            <div class="p-2.5 rounded border border-[var(--border)] bg-[var(--bg-subtle)] space-y-1">
+            <div class="p-3.5 surface-soft space-y-1.5">
               <div class="flex flex-wrap items-center gap-2 text-[12px]">
                 <span class="pill {item.action === 'blocked' ? 'pill-err' : item.action === 'unchanged' ? 'pill-neutral' : 'pill-ok'}">{item.action}</span>
                 <span class="pill pill-neutral mono">{item.agent}</span>
                 <span class="mono truncate">{item.target}</span>
               </div>
-              <div class="text-[12px] text-[var(--text-secondary)]">{item.reason}</div>
+              <div class="text-[13px] text-[var(--text-secondary)]">{item.reason}</div>
             </div>
           {/each}
         {/if}
       </div>
-      <div class="px-4 py-3 border-t border-[var(--border)] flex items-center justify-end gap-2">
+      <div class="px-5 py-4 border-t border-[var(--border)] flex items-center justify-end gap-2">
         <button class="btn" onclick={() => (planModal = null)}>Cancel</button>
         {#if planModal.has_blocked}
-          <button class="btn btn-primary" disabled={busy} onclick={() => runApply(true)}>Force Apply</button>
+          <button class="btn btn-pink" disabled={busy} onclick={() => runApply(true)}>Force Apply</button>
         {:else}
           <button class="btn btn-primary" disabled={busy || planModal.change_count === 0} onclick={() => runApply(false)}>Apply Now</button>
         {/if}

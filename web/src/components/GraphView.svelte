@@ -31,9 +31,9 @@
     if (!report) return { nodes, links };
 
     const cx = 380;
-    const cy = 220;
-    const agentRadius = 78;
-    const entryRadius = 172;
+    const cy = 230;
+    const agentRadius = 82;
+    const entryRadius = 178;
 
     const agents = report.agents;
     agents.forEach((a, i) => {
@@ -45,7 +45,7 @@
         color: agentColor(a.agent),
         x: cx + Math.cos(angle) * agentRadius,
         y: cy + Math.sin(angle) * agentRadius,
-        r: 22,
+        r: 24,
       });
     });
 
@@ -71,10 +71,10 @@
         id: nodeId,
         label: rec.label,
         kind: 'entry',
-        color: shared ? 'var(--accent)' : 'var(--border-strong)',
+        color: shared ? 'var(--ht-pink)' : 'var(--ht-cyan)',
         x: cx + Math.cos(angle) * entryRadius,
         y: cy + Math.sin(angle) * entryRadius,
-        r: shared ? 11 : 8,
+        r: shared ? 12 : 8.5,
       });
       for (const ag of rec.agents) {
         links.push({
@@ -93,28 +93,46 @@
   }
 </script>
 
-<section class="surface p-4 space-y-3">
-  <div class="flex flex-wrap items-center justify-between gap-2">
+<section class="surface p-5 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h2 class="text-[15px] font-semibold m-0">Shared Relationship Graph</h2>
-      <p class="text-[12px] text-[var(--text-muted)] m-0">
-        Flat geometric radial map showing shared rules and skills across agents (no gradients or blur halos).
+      <h2 class="text-[16px] font-bold tracking-tight m-0">Shared Relationship Graph</h2>
+      <p class="text-[13px] text-[var(--text-secondary)] m-0 mt-0.5">
+        Tap any node to isolate shared rules and skills linking across agents.
       </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2 text-[11px] mono text-[var(--text-secondary)]">
-      <span class="pill pill-accent">Shared entry</span>
-      <span class="pill pill-neutral">Single agent</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="pill pill-err">
+        <span class="swatch-dot" style="background: var(--ht-pink);"></span>
+        Shared entry
+      </span>
+      <span class="pill pill-ok">
+        <span class="swatch-dot" style="background: var(--ht-cyan);"></span>
+        Single agent
+      </span>
+      {#if focusedId}
+        <button class="btn btn-sm" onclick={() => (focusedId = null)}>Clear Focus</button>
+      {/if}
     </div>
   </div>
 
   {#if graph.nodes.length === 0}
-    <p class="text-[13px] text-[var(--text-muted)] m-0">No graph data yet.</p>
+    <div class="surface-soft p-8 text-center text-[13px] text-[var(--text-muted)]">
+      No graph data yet.
+    </div>
   {:else}
-    <div class="overflow-x-auto">
-      <svg class="block w-full max-w-[760px] mx-auto" viewBox="0 0 760 440" role="img" aria-label="Shared relationship graph">
+    <div class="surface-soft p-3 sm:p-5 overflow-x-auto">
+      <svg class="block w-full max-w-[760px] mx-auto min-w-[540px]" viewBox="0 0 760 460" role="img" aria-label="Shared relationship graph">
+        <defs>
+          <pattern id="ht-graph-dots" width="14" height="14" patternUnits="userSpaceOnUse">
+            <circle cx="7" cy="7" r="1.1" fill="var(--border-strong)" opacity="0.55" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="760" height="460" rx="20" fill="url(#ht-graph-dots)" />
+
         <!-- Concentric hairline rings -->
-        <circle cx="380" cy="220" r="78" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" />
-        <circle cx="380" cy="220" r="172" fill="none" stroke="var(--border)" stroke-width="1" />
+        <circle cx="380" cy="230" r="82" fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />
+        <circle cx="380" cy="230" r="178" fill="none" stroke="var(--border-strong)" stroke-width="1" />
 
         {#each graph.links as link (`${link.from}->${link.to}`)}
           {@const a = nodeById(link.from)}
@@ -127,9 +145,10 @@
               x2={b.x}
               y2={b.y}
               stroke={active ? link.color : 'var(--border)'}
-              stroke-width={active && focusedId ? '2' : '1.2'}
-              opacity={active ? '0.9' : '0.25'}
-              style="transition: opacity 180ms ease, stroke 180ms ease;"
+              stroke-width={active && focusedId ? '2.4' : '1.4'}
+              stroke-linecap="round"
+              opacity={active ? '0.92' : '0.2'}
+              style="transition: opacity 200ms ease, stroke 200ms ease, stroke-width 200ms ease;"
             />
           {/if}
         {/each}
@@ -151,19 +170,22 @@
             <circle
               cx={node.x}
               cy={node.y}
-              r={active ? node.r + 3 : node.r}
+              r={active ? node.r + 4 : node.r}
               fill="var(--bg-surface)"
               stroke={node.color}
-              stroke-width={node.kind === 'agent' || active ? '2' : '1.5'}
-              style="transition: r 180ms cubic-bezier(0.22, 1, 0.36, 1);"
+              stroke-width={node.kind === 'agent' || active ? '2.6' : '1.8'}
+              style="transition: r 220ms cubic-bezier(0.22, 1, 0.36, 1), stroke-width 180ms ease;"
             />
+            {#if node.kind === 'agent'}
+              <circle cx={node.x} cy={node.y} r="7" fill={node.color} />
+            {/if}
             <text
               x={node.x}
-              y={node.y + node.r + 14}
+              y={node.y + node.r + 16}
               text-anchor="middle"
               fill={active ? 'var(--text-primary)' : 'var(--text-secondary)'}
-              font-size={node.kind === 'agent' ? '11' : '10'}
-              font-weight={node.kind === 'agent' || active ? '600' : '400'}
+              font-size={node.kind === 'agent' ? '12' : '10.5'}
+              font-weight={node.kind === 'agent' || active ? '700' : '500'}
               font-family={node.kind === 'entry' ? 'var(--mono)' : 'var(--sans)'}
             >{node.label}</text>
           </g>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { onMount } from 'svelte';
+  import { tick } from 'svelte';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
 
@@ -13,15 +13,13 @@
 
   let { report, agentFilter, search, onInspectEntry }: Props = $props();
   let selectedKey = $state<string | null>(null);
-  let drawerEl = $state<HTMLElement | null>(null);
+  let drawerContentEl = $state<HTMLElement | null>(null);
 
   const visibleAgents = $derived.by(() => {
     if (!report) return [];
-    const filtered =
-      agentFilter === 'all'
-        ? report.agents
-        : report.agents.filter((a) => a.agent === agentFilter);
-    return filtered;
+    return agentFilter === 'all'
+      ? report.agents
+      : report.agents.filter((a) => a.agent === agentFilter);
   });
 
   const lanes = $derived.by(() => {
@@ -37,7 +35,7 @@
         );
       });
       const shown = entries.slice(0, 12);
-      const midY = (shown.length * 46 + 24) / 2;
+      const midY = (shown.length * 52 + 28) / 2;
       return { agent, entries, shown, midY };
     });
   });
@@ -58,7 +56,7 @@
     if (mode === 'always_on') return 'pill-ok';
     if (mode === 'truncated' || mode === 'demoted_to_pointer') return 'pill-err';
     if (mode === 'shadowed') return 'pill-neutral';
-    if (mode === 'metadata_only') return 'pill-accent';
+    if (mode === 'metadata_only') return 'pill-cobalt';
     return 'pill-warn';
   }
 
@@ -74,44 +72,39 @@
     return Math.min(100, Math.round((used / budget) * 100));
   }
 
-  function selectNode(agent: AgentReport, entry: ContextEntry) {
+  async function selectNode(agent: AgentReport, entry: ContextEntry) {
     selectedKey = `${agent.agent}:${entry.path}`;
     onInspectEntry?.(entry, agent);
-    if (drawerEl && !prefersReducedMotion()) {
+    await tick();
+    if (drawerContentEl && !prefersReducedMotion()) {
       animate(
-        drawerEl,
-        { opacity: [0.6, 1], transform: ['translateY(6px)', 'translateY(0px)'] },
-        { type: 'spring', visualDuration: 0.22, bounce: 0 }
+        drawerContentEl,
+        { opacity: [0.4, 1], transform: ['translateY(8px) scale(0.98)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 380, damping: 39, mass: 1 }
       );
     }
   }
-
-  onMount(() => {
-    if (drawerEl && !prefersReducedMotion()) {
-      animate(drawerEl, { opacity: [0, 1] }, { duration: 0.2 });
-    }
-  });
 </script>
 
 {#if !report}
-  <div class="surface p-8 text-center text-[var(--text-secondary)]">
-    Loading live context resolution...
+  <div class="surface p-10 text-center text-[var(--text-secondary)]">
+    Loading live context resolution
   </div>
 {:else}
-  <div class="grid gap-4 lg:grid-cols-[1fr_320px]">
-    <div class="space-y-4 min-w-0">
+  <div class="grid gap-5 lg:grid-cols-[1fr_336px]">
+    <div class="space-y-5 min-w-0">
       {#each lanes as lane (lane.agent.agent)}
         {@const a = lane.agent}
         {@const bPct = pct(a.total_bytes, a.budget_bytes)}
         {@const tPct = pct(a.total_est_tokens, a.budget_est_tokens)}
         <section class="surface overflow-hidden">
-          <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)]">
+          <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
             <div class="flex items-center gap-2.5 min-w-0">
               <span
-                class="w-2.5 h-2.5 rounded-sm shrink-0"
+                class="w-3.5 h-3.5 rounded-full shrink-0"
                 style="background: {agentColor(a.agent)}"
               ></span>
-              <h2 class="text-[14px] font-semibold truncate">{a.display_name}</h2>
+              <h2 class="text-[15px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral mono">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
@@ -122,21 +115,21 @@
               <span>·</span>
               <span>{formatTokens(a.total_est_tokens)}</span>
               {#if a.budget_bytes}
-                <div class="flex items-center gap-1.5">
-                  <div class="w-20 h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div class="flex items-center gap-2">
+                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
                     <div
-                      class="h-full transition-[width] duration-200"
-                      style="width: {bPct}%; background: {bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                      class="h-full rounded-full transition-[width] duration-300"
+                      style="width: {bPct}%; background: {bPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
                     ></div>
                   </div>
                   <span>{formatBytes(a.budget_bytes)}</span>
                 </div>
               {:else if a.budget_est_tokens}
-                <div class="flex items-center gap-1.5">
-                  <div class="w-20 h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div class="flex items-center gap-2">
+                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
                     <div
-                      class="h-full transition-[width] duration-200"
-                      style="width: {tPct}%; background: {tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                      class="h-full rounded-full transition-[width] duration-300"
+                      style="width: {tPct}%; background: {tPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
                     ></div>
                   </div>
                   <span>{formatTokens(a.budget_est_tokens)}</span>
@@ -146,148 +139,179 @@
           </div>
 
           {#if lane.entries.length === 0}
-            <div class="px-4 py-6 text-[13px] text-[var(--text-muted)]">
+            <div class="px-5 py-8 text-[13px] text-[var(--text-muted)]">
               No matching context entries discovered for this agent.
             </div>
           {:else}
-            <div class="p-4 overflow-x-auto">
-              <!-- Crisp flat left-to-right vector pipeline -->
+            <div class="p-4 sm:p-5 overflow-x-auto">
+              <!-- Rounded capsule vector pipeline with halftone dot pattern background (zero gradients) -->
               <svg
                 class="block w-full min-w-[680px]"
-                viewBox="0 0 760 {Math.max(88, lane.shown.length * 46 + 24)}"
+                viewBox="0 0 760 {Math.max(100, lane.shown.length * 52 + 28)}"
                 role="img"
                 aria-label="{a.display_name} context loading pipeline"
               >
-                <!-- Target agent box on the right -->
+                <defs>
+                  <pattern
+                    id="ht-dots-{a.agent}"
+                    width="12"
+                    height="12"
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <circle cx="6" cy="6" r="1.05" fill="var(--border-strong)" opacity="0.55" />
+                  </pattern>
+                </defs>
                 <rect
-                  x="600"
-                  y={lane.midY - 26}
-                  width="148"
-                  height="52"
-                  rx="8"
-                  fill="var(--bg-subtle)"
-                  stroke={agentColor(a.agent)}
-                  stroke-width="1.5"
+                  x="0"
+                  y="0"
+                  width="760"
+                  height={Math.max(100, lane.shown.length * 52 + 28)}
+                  rx="18"
+                  fill="url(#ht-dots-{a.agent})"
                 />
+
+                <!-- Target agent pill capsule -->
+                <rect
+                  x="592"
+                  y={lane.midY - 30}
+                  width="156"
+                  height="60"
+                  rx="30"
+                  fill="var(--bg-surface)"
+                  stroke={agentColor(a.agent)}
+                  stroke-width="2"
+                />
+                <circle cx="614" cy={lane.midY} r="6" fill={agentColor(a.agent)} />
                 <text
-                  x="674"
-                  y={lane.midY - 4}
-                  text-anchor="middle"
+                  x="628"
+                  y={lane.midY - 3}
                   fill="var(--text-primary)"
                   font-size="12"
-                  font-weight="600"
+                  font-weight="700"
                 >{a.display_name}</text>
                 <text
-                  x="674"
-                  y={lane.midY + 13}
-                  text-anchor="middle"
+                  x="628"
+                  y={lane.midY + 14}
                   fill="var(--text-muted)"
                   font-size="10"
                   font-family="var(--mono)"
                 >{formatTokens(a.total_est_tokens)}</text>
 
                 {#each lane.shown as entry, i (`${a.agent}:${entry.path}`)}
-                  {@const y = 12 + i * 46}
-                  {@const cy = y + 19}
+                  {@const y = 14 + i * 52}
+                  {@const cy = y + 21}
                   {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                   {@const muted = entry.load_mode === 'shadowed' || entry.load_mode === 'demoted_to_pointer'}
-                  {@const strokeCol = isSelected ? 'var(--accent)' : muted ? 'var(--border)' : agentColor(a.agent)}
-                  <!-- Scope column node -->
+                  {@const strokeCol = isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
+
+                  <!-- Scope pill -->
                   <rect
-                    x="8"
-                    y={y + 6}
-                    width="96"
-                    height="26"
-                    rx="5"
-                    fill="var(--bg-subtle)"
-                    stroke="var(--border)"
+                    x="12"
+                    y={y + 7}
+                    width="102"
+                    height="28"
+                    rx="14"
+                    fill="var(--bg-surface)"
+                    stroke="var(--border-strong)"
                     stroke-width="1"
                   />
                   <text
-                    x="56"
-                    y={y + 23}
+                    x="63"
+                    y={y + 25}
                     text-anchor="middle"
                     fill="var(--text-secondary)"
                     font-size="10"
+                    font-weight="600"
                     font-family="var(--mono)"
                   >{entry.scope}</text>
 
                   <!-- Connector: Scope -> Entry -->
                   <path
-                    d="M 104 {cy} L 146 {cy}"
+                    d="M 114 {cy} L 148 {cy}"
                     stroke="var(--border-strong)"
-                    stroke-width="1.2"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
                     fill="none"
                   />
 
                   <!-- Connector: Entry -> Agent -->
                   <path
-                    d="M 520 {cy} C 556 {cy}, 564 {lane.midY}, 600 {lane.midY}"
+                    d="M 520 {cy} C 556 {cy}, 556 {lane.midY}, 592 {lane.midY}"
                     stroke={strokeCol}
-                    stroke-width={isSelected ? '2' : '1.2'}
-                    stroke-dasharray={muted ? '4 3' : undefined}
+                    stroke-width={isSelected ? '2.5' : '1.5'}
+                    stroke-dasharray={muted ? '4 4' : undefined}
+                    stroke-linecap="round"
                     fill="none"
+                    style="transition: stroke 180ms ease, stroke-width 180ms ease;"
                   />
 
-                  <!-- Entry node -->
+                  <!-- Entry pill capsule -->
                   <g
                     class="cursor-pointer"
                     role="button"
                     tabindex="0"
-                    onclick={() => selectNode(a, entry)}
+                    onclick={() => void selectNode(a, entry)}
                     onkeydown={(ev) => {
                       if (ev.key === 'Enter' || ev.key === ' ') {
                         ev.preventDefault();
-                        selectNode(a, entry);
+                        void selectNode(a, entry);
                       }
                     }}
                   >
                     <rect
-                      x="146"
+                      x="148"
                       y={y}
-                      width="374"
-                      height="38"
-                      rx="6"
-                      fill={isSelected ? 'var(--accent-soft)' : 'var(--bg-surface)'}
-                      stroke={isSelected ? 'var(--accent)' : 'var(--border-strong)'}
-                      stroke-width={isSelected ? '1.5' : '1'}
+                      width="372"
+                      height="42"
+                      rx="21"
+                      fill={isSelected ? 'var(--ht-pink-soft)' : 'var(--bg-surface)'}
+                      stroke={isSelected ? 'var(--ht-pink)' : 'var(--border-strong)'}
+                      stroke-width={isSelected ? '1.8' : '1.1'}
+                      style="transition: fill 160ms ease, stroke 160ms ease;"
+                    />
+                    <circle
+                      cx="168"
+                      cy={cy}
+                      r="4.5"
+                      fill={isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
                     />
                     <text
-                      x="158"
-                      y={y + 16}
+                      x="182"
+                      y={y + 18}
                       fill="var(--text-primary)"
                       font-size="12"
-                      font-weight="600"
+                      font-weight="650"
                       font-family="var(--mono)"
                     >{fileName(entry.path)}</text>
                     <text
-                      x="158"
-                      y={y + 30}
+                      x="182"
+                      y={y + 32}
                       fill="var(--text-muted)"
                       font-size="10"
                       font-family="var(--mono)"
                     >{entry.load_mode} · {entry.sync_state} · {formatBytes(entry.loaded_bytes)}</text>
                     <text
-                      x="508"
-                      y={y + 23}
+                      x="502"
+                      y={y + 25}
                       text-anchor="end"
                       fill="var(--text-secondary)"
                       font-size="10"
+                      font-weight="600"
                       font-family="var(--mono)"
                     >{formatTokens(entry.est_tokens)}</text>
                   </g>
                 {/each}
               </svg>
               {#if lane.entries.length > 12}
-                <p class="mt-2 text-[12px] text-[var(--text-muted)]">
-                  Showing first 12 of {lane.entries.length} entries in flow diagram. Switch to Parity Matrix for the full list.
+                <p class="mt-3 text-[12px] text-[var(--text-muted)] m-0">
+                  Showing first 12 of {lane.entries.length} entries in the flow print. Switch to Parity &amp; Drift for the complete matrix.
                 </p>
               {/if}
             </div>
           {/if}
 
           {#if a.warnings.length > 0}
-            <div class="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--warn-soft)] text-[12px] text-[var(--warn)] space-y-1">
+            <div class="px-5 py-3 border-t border-[var(--border)] bg-[var(--ht-pink-soft)] text-[12px] text-[var(--err)] space-y-1">
               {#each a.warnings as w}
                 <div class="mono">{w}</div>
               {/each}
@@ -297,73 +321,83 @@
       {/each}
     </div>
 
-    <!-- Inspector drawer -->
-    <aside class="surface p-4 h-fit lg:sticky lg:top-[72px]" bind:this={drawerEl}>
-      <h3 class="text-[12px] font-semibold uppercase tracking-wide text-[var(--text-muted)] mb-3">
-        Entry Inspector
-      </h3>
+    <!-- Rounded Inspector Drawer -->
+    <aside class="surface p-5 h-fit lg:sticky lg:top-[76px]">
+      <div class="flex items-center justify-between mb-4">
+        <span class="print-label">Inspector</span>
+        {#if selected}
+          <span class="pill pill-accent mono">{selected.entry.scope}</span>
+        {/if}
+      </div>
+
       {#if selected}
-        <div class="space-y-3">
+        <div bind:this={drawerContentEl} class="space-y-4">
           <div>
-            <div class="text-[14px] font-semibold mono break-all">{fileName(selected.entry.path)}</div>
-            <div class="text-[12px] text-[var(--text-muted)] mono break-all mt-0.5">{shortPath(selected.entry.path)}</div>
+            <div class="text-[16px] font-bold mono break-all leading-snug">{fileName(selected.entry.path)}</div>
+            <div class="text-[12px] text-[var(--text-muted)] mono break-all mt-1">{shortPath(selected.entry.path)}</div>
           </div>
+
           <div class="flex flex-wrap gap-1.5">
             <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
             <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
             <span class="pill pill-neutral">{selected.entry.origin}</span>
           </div>
-          <dl class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-[12px]">
+
+          <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[12px]">
             <div>
-              <dt class="text-[var(--text-muted)]">Agent</dt>
-              <dd class="font-medium mt-0.5">{selected.agent.display_name}</dd>
+              <div class="print-label">Agent</div>
+              <div class="font-semibold mt-1">{selected.agent.display_name}</div>
             </div>
             <div>
-              <dt class="text-[var(--text-muted)]">Scope</dt>
-              <dd class="mono mt-0.5">{selected.entry.scope}</dd>
+              <div class="print-label">Kind</div>
+              <div class="mono mt-1">{selected.entry.kind}</div>
             </div>
             <div>
-              <dt class="text-[var(--text-muted)]">On Disk</dt>
-              <dd class="mono mt-0.5">{formatBytes(selected.entry.bytes)}</dd>
+              <div class="print-label">On Disk</div>
+              <div class="mono mt-1">{formatBytes(selected.entry.bytes)}</div>
             </div>
             <div>
-              <dt class="text-[var(--text-muted)]">Loaded</dt>
-              <dd class="mono mt-0.5">{formatBytes(selected.entry.loaded_bytes)}</dd>
+              <div class="print-label">Loaded</div>
+              <div class="mono mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
             </div>
-            <div>
-              <dt class="text-[var(--text-muted)]">Estimate</dt>
-              <dd class="mono mt-0.5">{formatTokens(selected.entry.est_tokens)}</dd>
+            <div class="col-span-2">
+              <div class="print-label">Estimate</div>
+              <div class="mono font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
             </div>
-            <div>
-              <dt class="text-[var(--text-muted)]">Kind</dt>
-              <dd class="mono mt-0.5">{selected.entry.kind}</dd>
-            </div>
-          </dl>
-          <div class="pt-2 border-t border-[var(--border)]">
-            <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] mb-1">Reason</div>
-            <p class="text-[12px] text-[var(--text-secondary)] m-0">{selected.entry.reason}</p>
           </div>
+
+          <div>
+            <div class="print-label mb-1">Reason</div>
+            <p class="text-[13px] text-[var(--text-secondary)] m-0">{selected.entry.reason}</p>
+          </div>
+
           {#if selected.entry.globs && selected.entry.globs.length > 0}
-            <div class="pt-2 border-t border-[var(--border)]">
-              <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] mb-1">Globs</div>
-              <div class="flex flex-wrap gap-1">
+            <div>
+              <div class="print-label mb-1.5">Globs</div>
+              <div class="flex flex-wrap gap-1.5">
                 {#each selected.entry.globs as g}
                   <span class="pill pill-neutral mono">{g}</span>
                 {/each}
               </div>
             </div>
           {/if}
+
           {#if selected.entry.symlink_target}
-            <div class="pt-2 border-t border-[var(--border)]">
-              <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)] mb-1">Symlink Target</div>
-              <div class="text-[11px] mono break-all text-[var(--text-secondary)]">{selected.entry.symlink_target}</div>
+            <div>
+              <div class="print-label mb-1">Symlink Target</div>
+              <div class="text-[11px] mono break-all text-[var(--text-secondary)] surface-soft p-2.5">{selected.entry.symlink_target}</div>
             </div>
           {/if}
         </div>
       {:else}
-        <p class="text-[13px] text-[var(--text-muted)] m-0">
-          Select any node in the flow pipeline to inspect its origin, load mode, sync state, and byte/token accounting.
-        </p>
+        <div class="surface-soft p-5 text-center space-y-2">
+          <div class="w-10 h-10 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft);">
+            <span class="swatch-dot" style="background: var(--ht-cyan);"></span>
+          </div>
+          <p class="text-[13px] text-[var(--text-secondary)] m-0">
+            Tap any capsule node to inspect its origin, load mode, sync state, and byte accounting.
+          </p>
+        </div>
       {/if}
     </aside>
   </div>
