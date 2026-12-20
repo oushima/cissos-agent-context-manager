@@ -15,6 +15,10 @@
   let pillEl = $state<HTMLElement | null>(null);
   let btnEls: Record<string, HTMLButtonElement | undefined> = {};
   let ready = false;
+  let dragging = $state(false);
+  let hoverId = $state<ViewId | null>(null);
+  let activePointerId: number | null = null;
+  let handledByPointer = false;
 
   const tabs: { id: ViewId; label: string }[] = [
     { id: 'flow', label: 'Flow' },
@@ -23,14 +27,16 @@
     { id: 'graph', label: 'Graph' },
   ];
 
-  async function syncPill(immediate = false) {
+  const visualActive = $derived(dragging && hoverId ? hoverId : value);
+
+  async function syncPill(targetId: ViewId, immediate = false) {
     await tick();
-    const active = btnEls[value];
+    const active = btnEls[targetId];
     if (!active || !pillEl || !trackEl) return;
     const x = active.offsetLeft;
     const w = active.offsetWidth;
     if (immediate || prefersReducedMotion()) {
-      pillEl.style.transform = `translateX(${x}px)`;
+      pillEl.style.transform = `translateX(${x}px) scale(1)`;
       pillEl.style.width = `${w}px`;
       pillEl.style.opacity = '1';
       return;
@@ -38,26 +44,88 @@
     pillEl.style.opacity = '1';
     animate(
       pillEl,
-      { transform: `translateX(${x}px)`, width: `${w}px` },
+      { transform: `translateX(${x}px) scale(1)`, width: `${w}px` },
       { type: 'spring', stiffness: 400, damping: 40, mass: 1 }
     );
   }
 
+  function tabAtClientX(clientX: number): { id: ViewId; pillX: number; pillW: number } | null {
+    if (!trackEl) return null;
+    const rect = trackEl.getBoundingClientRect();
+    const pad = 6; // matches p-1.5
+    const innerW = Math.max(1, rect.width - pad * 2);
+    const pillW = innerW / tabs.length;
+    const rawRel = clientX - rect.left - pillW / 2;
+    const clampedX = Math.max(pad, Math.min(rect.width - pad - pillW, rawRel));
+    const idx = Math.max(
+      0,
+      Math.min(tabs.length - 1, Math.floor((clientX - rect.left - pad) / pillW))
+    );
+    return { id: tabs[idx].id, pillX: clampedX, pillW };
+  }
+
+  function onPointerDown(e: PointerEvent) {
+    if (!trackEl || !pillEl) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointerId = e.pointerId;
+    handledByPointer = true;
+    dragging = true;
+    hoverId = value;
+    trackEl.setPointerCapture?.(e.pointerId);
+    const hit = tabAtClientX(e.clientX);
+    if (hit) {
+      hoverId = hit.id;
+      pillEl.style.width = `${hit.pillW}px`;
+      pillEl.style.opacity = '1';
+      pillEl.style.transform = `translateX(${hit.pillX}px) scale(1.03)`;
+    }
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    if (!dragging || activePointerId !== e.pointerId || !pillEl) return;
+    const hit = tabAtClientX(e.clientX);
+    if (!hit) return;
+    pillEl.style.width = `${hit.pillW}px`;
+    pillEl.style.transform = `translateX(${hit.pillX}px) scale(1.04)`;
+    if (hit.id !== hoverId) {
+      hoverId = hit.id;
+    }
+  }
+
+  function finishDrag(e: PointerEvent, commit: boolean) {
+    if (activePointerId !== e.pointerId) return;
+    trackEl?.releasePointerCapture?.(e.pointerId);
+    const hit = tabAtClientX(e.clientX);
+    const target = commit ? (hit?.id ?? hoverId ?? value) : value;
+    activePointerId = null;
+    dragging = false;
+    hoverId = null;
+    setTimeout(() => {
+      handledByPointer = false;
+    }, 0);
+    if (commit && target !== value) {
+      onchange(target);
+    }
+    void syncPill(target, false);
+  }
+
   $effect(() => {
     void value;
-    if (ready) void syncPill(false);
+    if (ready && !dragging) void syncPill(value, false);
   });
 
   onMount(() => {
     ready = true;
-    void syncPill(true);
-    const ro = new ResizeObserver(() => void syncPill(true));
+    void syncPill(value, true);
+    const ro = new ResizeObserver(() => {
+      if (!dragging) void syncPill(value, true);
+    });
     if (trackEl) ro.observe(trackEl);
     return () => ro.disconnect();
   });
 </script>
 
-<!-- Native mobile-only bottom floating tab bar (hidden on md+ tablet/desktop) -->
+<!-- Native mobile-only bottom floating tab bar with 1:1 finger-glide scrubbing -->
 <nav
   class="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pointer-events-none"
   style="padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
@@ -65,26 +133,37 @@
 >
   <div
     bind:this={trackEl}
-    class="mobile-tab-bar pointer-events-auto relative mx-auto max-w-[420px] grid grid-cols-4 items-center p-1.5"
+    role="tablist"
+    tabindex="-1"
+    class="mobile-tab-bar pointer-events-auto relative mx-auto max-w-[420px] grid grid-cols-4 items-center p-1.5 select-none"
+    style="touch-action: none;"
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={(e) => finishDrag(e, true)}
+    onpointercancel={(e) => finishDrag(e, false)}
   >
     <span
       bind:this={pillEl}
       class="absolute top-1.5 bottom-1.5 left-0 rounded-full pointer-events-none"
-      style="background: var(--ht-cyan); opacity: 0; z-index: 0;"
+      style="background: var(--ht-cyan); opacity: 0; z-index: 0; transform-origin: center;"
       aria-hidden="true"
     ></span>
 
     {#each tabs as tab (tab.id)}
-      {@const active = tab.id === value}
+      {@const active = tab.id === visualActive}
       <button
         bind:this={btnEls[tab.id]}
         type="button"
-        class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full"
+        role="tab"
+        aria-selected={active}
+        class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full pointer-events-auto"
         data-active={active}
         aria-current={active ? 'page' : undefined}
-        onclick={() => onchange(tab.id)}
+        onclick={() => {
+          if (!handledByPointer) onchange(tab.id);
+        }}
       >
-        <span class="relative inline-flex items-center justify-center">
+        <span class="relative inline-flex items-center justify-center pointer-events-none">
           {#if tab.id === 'flow'}
             <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="6" cy="6" r="3" />
@@ -99,7 +178,7 @@
             </svg>
             {#if errorCount > 0 && !active}
               <span
-                class="absolute -top-1 -right-1.5 w-2 h-2 rounded-full"
+                class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full"
                 style="background: var(--ht-pink);"
                 aria-hidden="true"
               ></span>
@@ -119,7 +198,7 @@
             </svg>
           {/if}
         </span>
-        <span class="text-[11px] font-semibold leading-none">{tab.label}</span>
+        <span class="text-[11px] font-semibold leading-none pointer-events-none">{tab.label}</span>
       </button>
     {/each}
   </div>

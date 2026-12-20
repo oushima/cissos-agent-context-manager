@@ -227,6 +227,7 @@ html[data-keyboard="true"] *:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+@layer components {
 /* Theme dropdown menu panel — concentric: 20px outer - 6px pad = 14px item */
 .theme-menu {
   background: var(--bg-surface);
@@ -674,4 +675,5 @@ textarea {
   background: rgba(10, 10, 11, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
 }

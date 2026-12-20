@@ -245,11 +245,11 @@
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
     >
       <div class="flex items-center gap-3 min-w-0 shrink">
-        <!-- Cissos sculpted ivy app icon -->
+        <!-- Cissos sculpted halftone ivy app icon -->
         <img
           src="/cissos-icon-192.png"
           alt="Cissos"
-          class="w-8 h-8 rounded-[9px] shrink-0 block"
+          class="w-8 h-8 rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
           width="32"
           height="32"
         />
@@ -296,7 +296,7 @@
       </div>
       {#if check}
         <span class="pill shrink-0 {check.ok ? 'pill-ok' : 'pill-err'}">
-          {check.ok ? 'OK' : `${check.summary.errors} err`}
+          {check.ok ? 'OK' : `${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
         </span>
       {/if}
     </div>
@@ -324,7 +324,7 @@
           <span>{formatTokens(summary.tokens)}</span>
           {#if check}
             <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
-              {check.ok ? 'Check OK' : `${check.summary.errors} errors`}
+              {check.ok ? 'Check OK' : `${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
             </span>
           {/if}
         </div>

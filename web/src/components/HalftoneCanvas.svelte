@@ -229,9 +229,9 @@
     ctx.fillStyle = dark ? '#0A0A0B' : '#FAFAFB';
     ctx.fillRect(0, 0, width, height);
 
-    // ─── Layer 0: Subtle 45° architectural screen (quiet center, richer near perimeter wreath) ───
-    const baseMaxR = baseSpacing * 0.22;
-    ctx.fillStyle = dark ? '#18181D' : '#ECECF1';
+    // ─── Layer 0: Subtle 45° architectural screen (quiet center, gentle perimeter vignette) ───
+    const baseMaxR = baseSpacing * 0.19;
+    ctx.fillStyle = dark ? '#131317' : '#EFEFF4';
     ctx.beginPath();
     for (let i = 0; i < baseGrid.length; i++) {
       const p = baseGrid[i];
@@ -481,6 +481,7 @@
       }
     }
 
+    ctx.globalAlpha = dark ? 0.42 : 0.34;
     for (const bucket of pBuckets) {
       if (bucket.dots.length === 0) continue;
       ctx.fillStyle = bucket.color;
@@ -491,6 +492,7 @@
       }
       ctx.fill();
     }
+    ctx.globalAlpha = 1;
 
     // ─── Layer 2: Perimeter 75° risograph overprint shimmer (wine & slate around the wreath) ───
     const overMaxR = overprintSpacing * 0.33;
@@ -519,7 +521,7 @@
       }
     }
 
-    ctx.globalAlpha = dark ? 0.56 : 0.38;
+    ctx.globalAlpha = dark ? 0.22 : 0.16;
     if (oWine.length > 0) {
       ctx.fillStyle = dark ? '#BA426A' : '#A4284B';
       ctx.beginPath();
