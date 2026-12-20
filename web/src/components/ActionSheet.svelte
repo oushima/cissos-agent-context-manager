@@ -1,5 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import { X } from '@lucide/svelte';
   import { onMount, tick, type Snippet } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
 
@@ -137,7 +138,10 @@
             <p class="text-[14px] text-[var(--text-secondary)] m-0 mt-1 leading-snug">{subtitle}</p>
           {/if}
         </div>
-        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>Close</button>
+        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
+          <X size={15} strokeWidth={2} />
+          Close
+        </button>
       </div>
 
       <div class="p-[var(--sheet-pad)] overflow-y-auto space-y-4">

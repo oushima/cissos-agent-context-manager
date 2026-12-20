@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, type Component } from 'svelte';
   import AgentIcon from './AgentIcon.svelte';
   import { createPillGlide } from '../lib/pillGlide';
 
@@ -7,6 +7,7 @@
     id: string;
     label: string;
     agent?: string;
+    icon?: Component<{ size?: number; strokeWidth?: number; class?: string }>;
     dotColor?: string;
     count?: number;
   }
@@ -100,6 +101,9 @@
           colored={!(active && variant === 'accent')}
           className="pointer-events-none"
         />
+      {:else if opt.icon}
+        {@const TabIcon = opt.icon}
+        <TabIcon size={15} strokeWidth={1.9} class="shrink-0 opacity-85 pointer-events-none" />
       {:else if opt.dotColor}
         <span
           class="swatch-dot pointer-events-none"

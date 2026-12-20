@@ -1,6 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { Check, ChevronDown } from '@lucide/svelte';
+  import { Check, ChevronDown, FolderGit2 } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
 
@@ -120,7 +120,10 @@
     aria-label={ariaLabel}
     onclick={toggle}
   >
-    <span class="text-[15px] truncate text-left">{selectedLabel}</span>
+    <span class="flex items-center gap-2 min-w-0">
+      <FolderGit2 size={15} strokeWidth={1.9} class="shrink-0 opacity-65" />
+      <span class="text-[15px] truncate text-left">{selectedLabel}</span>
+    </span>
     <ChevronDown size={16} class="shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 

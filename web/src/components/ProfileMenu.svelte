@@ -1,6 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { Check, ChevronDown, Plus } from '@lucide/svelte';
+  import { Check, ChevronDown, Layers, Plus } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postCreateProfile, prefersReducedMotion } from '../lib/api';
@@ -142,6 +142,7 @@
     title="Switch or create rule profiles"
     onclick={toggleTrigger}
   >
+    <Layers size={15} strokeWidth={1.9} class="opacity-65 shrink-0" />
     <span class="truncate max-w-[92px] sm:max-w-none">{currentLabel}</span>
     <ChevronDown size={15} class="opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}" />
   </button>

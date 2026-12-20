@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Link2, RefreshCw } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postConfigureRemote, postSync, syncDisplayLabel, syncTooltip } from '../lib/api';
   import type { SyncStatus } from '../lib/types';
@@ -110,10 +111,12 @@
   {#snippet footer()}
     {#if status?.has_remote}
       <button type="button" class="btn" disabled={busy} onclick={() => void runSync()}>
+        <RefreshCw size={15} strokeWidth={1.9} />
         {busy ? 'Syncing' : 'Sync Now'}
       </button>
     {/if}
     <button type="button" class="btn btn-primary" disabled={busy} onclick={() => void saveRemote()}>
+      <Link2 size={15} strokeWidth={1.9} />
       {busy ? 'Saving' : status?.has_remote ? 'Update Remote' : 'Connect Remote'}
     </button>
   {/snippet}

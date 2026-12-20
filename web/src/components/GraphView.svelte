@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FilePenLine } from '@lucide/svelte';
+  import { ChartBar, CircleDot, FilePenLine, Search, X } from '@lucide/svelte';
   import AgentIcon from './AgentIcon.svelte';
   import MorphTabs from './MorphTabs.svelte';
   import type { ContextEntry, InspectReport } from '../lib/types';
@@ -36,8 +36,8 @@
   let search = $state('');
 
   const modeOptions = [
-    { id: 'upset', label: 'UpSet Plot' },
-    { id: 'venn', label: 'Venn Diagram' },
+    { id: 'upset', label: 'UpSet Plot', icon: ChartBar },
+    { id: 'venn', label: 'Venn Diagram', icon: CircleDot },
   ];
 
   const data = $derived.by(() => {
@@ -395,13 +395,26 @@
           <button type="button" class="btn btn-sm !min-w-0 !px-3" onclick={() => (selectedMask = null)}>Show All</button>
         {/if}
       </div>
-      <input
-        type="search"
-        class="h-[var(--h-control)] px-4 w-full sm:w-64"
-        placeholder="Filter entries"
-        bind:value={search}
-        aria-label="Filter intersection entries"
-      />
+      <div class="relative w-full sm:w-64">
+        <Search size={15} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+        <input
+          type="search"
+          class="h-[var(--h-control)] !pl-10 {search ? '!pr-9' : '!pr-4'} w-full"
+          placeholder="Filter entries"
+          bind:value={search}
+          aria-label="Filter intersection entries"
+        />
+        {#if search}
+          <button
+            type="button"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+            aria-label="Clear search"
+            onclick={() => (search = '')}
+          >
+            <X size={13} strokeWidth={2.2} />
+          </button>
+        {/if}
+      </div>
     </div>
 
     {#if visibleEntries.length === 0}

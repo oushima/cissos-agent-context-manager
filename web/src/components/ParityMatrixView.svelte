@@ -1,6 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
-  import { FilePenLine, GitCompareArrows } from '@lucide/svelte';
+  import { Download, FilePenLine, GitCompareArrows, ListChecks, ShieldAlert, Upload } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
@@ -148,8 +148,14 @@
       {/if}
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <button class="btn" disabled={busy} onclick={runPlan}>Plan Changes</button>
-      <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>Apply Central</button>
+      <button class="btn" disabled={busy} onclick={runPlan}>
+        <ListChecks size={15} strokeWidth={1.9} />
+        Plan Changes
+      </button>
+      <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>
+        <Upload size={15} strokeWidth={1.9} />
+        Apply Central
+      </button>
     </div>
   </div>
 
@@ -203,6 +209,7 @@
                   </button>
                   {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
                     <button class="btn btn-sm btn-pink !min-w-0 !px-3" disabled={busy} onclick={() => runPull(entry)}>
+                      <Download size={14} strokeWidth={1.9} />
                       Pull
                     </button>
                   {/if}
@@ -268,6 +275,7 @@
                       </button>
                       {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
                         <button class="btn btn-sm btn-pink" disabled={busy} onclick={() => runPull(entry)}>
+                          <Download size={14} strokeWidth={1.9} />
                           Pull
                         </button>
                       {/if}
@@ -287,7 +295,10 @@
   {#if check && check.findings.length > 0}
     <section class="surface p-4 sm:p-5 space-y-3">
       <div class="flex items-center justify-between">
-        <h3 class="text-[15px] font-bold tracking-tight m-0">Check Findings</h3>
+        <h3 class="text-[15px] font-bold tracking-tight m-0 flex items-center gap-2">
+          <ShieldAlert size={16} strokeWidth={1.9} style="color: var(--err);" />
+          Check Findings
+        </h3>
         <span class="stamp">{check.findings.length} total</span>
       </div>
       <div class="space-y-2">

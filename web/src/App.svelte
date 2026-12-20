@@ -1,5 +1,19 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import {
+    AlertCircle,
+    CheckCircle2,
+    Cloud,
+    CloudAlert,
+    FileCode2,
+    GitCompareArrows,
+    HardDrive,
+    Network,
+    RotateCcw,
+    Search,
+    Workflow,
+    X,
+  } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import HalftoneCanvas from './components/HalftoneCanvas.svelte';
   import MorphTabs from './components/MorphTabs.svelte';
@@ -76,10 +90,10 @@
   let viewContainer = $state<HTMLElement | null>(null);
 
   const viewOptions = [
-    { id: 'flow', label: 'Session Flow' },
-    { id: 'parity', label: 'Parity & Drift' },
-    { id: 'editor', label: 'Store Editor' },
-    { id: 'graph', label: 'Graph' },
+    { id: 'flow', label: 'Session Flow', icon: Workflow },
+    { id: 'parity', label: 'Parity & Drift', icon: GitCompareArrows },
+    { id: 'editor', label: 'Store Editor', icon: FileCode2 },
+    { id: 'graph', label: 'Graph', icon: Network },
   ];
 
   const viewIndex = $derived(
@@ -280,10 +294,15 @@
             title="Manage Git sync and backups"
             onclick={() => (syncSheetOpen = true)}
           >
-            <span
-              class="swatch-dot !w-2 !h-2"
-              style="background: {syncStatus.label === 'synced' ? 'var(--ok)' : syncStatus.label === 'conflict' ? 'var(--err)' : syncStatus.label === 'local' || syncStatus.label === 'offline' ? 'var(--text-muted)' : 'var(--warn)'};"
-            ></span>
+            {#if syncStatus.label === 'synced'}
+              <Cloud size={15} strokeWidth={1.9} style="color: var(--ok);" class="shrink-0" />
+            {:else if syncStatus.label === 'conflict'}
+              <CloudAlert size={15} strokeWidth={1.9} style="color: var(--err);" class="shrink-0" />
+            {:else if syncStatus.label === 'local' || syncStatus.label === 'offline'}
+              <HardDrive size={15} strokeWidth={1.9} class="opacity-65 shrink-0" />
+            {:else}
+              <Cloud size={15} strokeWidth={1.9} style="color: var(--warn);" class="shrink-0" />
+            {/if}
             {syncDisplayLabel(syncStatus.label)}
           </button>
         {/if}
@@ -350,7 +369,13 @@
           <span>{formatTokens(summary.tokens)}</span>
           {#if check}
             <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
-              {check.ok ? 'Check OK' : `${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
+              {#if check.ok}
+                <CheckCircle2 size={14} strokeWidth={2} class="shrink-0" />
+                Check OK
+              {:else}
+                <AlertCircle size={14} strokeWidth={2} class="shrink-0" />
+                {`${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
+              {/if}
             </span>
           {/if}
         </div>
@@ -373,18 +398,34 @@
         />
 
         <div class="flex items-center gap-2 min-w-0">
-          <input
-            type="search"
-            class="h-[var(--h-control)] px-4 w-full min-w-0"
-            placeholder="Filter entries"
-            bind:value={search}
-            aria-label="Filter context entries"
-          />
+          <div class="relative flex-1 min-w-0">
+            <Search size={15} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+            <input
+              type="search"
+              class="h-[var(--h-control)] !pl-10 {search ? '!pr-9' : '!pr-4'} w-full min-w-0"
+              placeholder="Filter entries"
+              bind:value={search}
+              aria-label="Filter context entries"
+            />
+            {#if search}
+              <button
+                type="button"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+                aria-label="Clear search"
+                onclick={() => (search = '')}
+              >
+                <X size={13} strokeWidth={2.2} />
+              </button>
+            {/if}
+          </div>
           <button
             class="btn lg:hidden shrink-0 !min-w-0 !px-3.5"
             onclick={() => (confirmReset = true)}
             disabled={agentFilter === 'all' && search === ''}
-          >Reset</button>
+          >
+            <RotateCcw size={15} strokeWidth={1.9} />
+            Reset
+          </button>
         </div>
 
         <!-- Horizontal scroll-snap safe margin pair on narrow phones (prevents chip #1 touching x=0) -->
@@ -403,7 +444,10 @@
           class="hidden lg:inline-flex btn"
           onclick={() => (confirmReset = true)}
           disabled={agentFilter === 'all' && search === ''}
-        >Reset</button>
+        >
+          <RotateCcw size={15} strokeWidth={1.9} />
+          Reset
+        </button>
       </div>
     </section>
 

@@ -1,10 +1,9 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { FilePenLine } from '@lucide/svelte';
+  import { FilePenLine, MousePointerClick } from '@lucide/svelte';
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
-  import { AGENT_SVG_SPECS } from '../lib/agentIcons';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
 
@@ -136,8 +135,10 @@
         {@const tPct = pct(a.total_est_tokens, a.budget_est_tokens)}
         <section class="surface-pill-card overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <AgentIcon agent={a.agent} size={20} />
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
+                <AgentIcon agent={a.agent} size={22} />
+              </span>
               <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral num">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
@@ -248,11 +249,16 @@
                   stroke={agentColor(a.agent)}
                   stroke-width="2"
                 />
-                {#if AGENT_SVG_SPECS[a.agent]}
-                  {@const spec = AGENT_SVG_SPECS[a.agent]}
-                  <g transform="translate({lane.agentX + 22}, {lane.midY - 10}) scale(0.8333)">
-                    <path d={spec.path} fill={agentColor(a.agent)} fill-rule={spec.fillRule} clip-rule={spec.clipRule} />
-                  </g>
+                {#if a.agent === 'claude' || a.agent === 'codex' || a.agent === 'antigravity'}
+                  {@const icoSize = a.agent === 'claude' ? 17 : a.agent === 'codex' ? 19.5 : 23}
+                  <image
+                    href="/icons/{a.agent}.svg"
+                    x={lane.agentX + 32 - icoSize / 2}
+                    y={lane.midY - icoSize / 2}
+                    width={icoSize}
+                    height={icoSize}
+                    preserveAspectRatio="xMidYMid meet"
+                  />
                 {:else}
                   <circle cx={lane.agentX + 32} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
                 {/if}
@@ -476,9 +482,9 @@
           {/if}
         </div>
       {:else}
-        <div class="surface-soft p-5 text-center space-y-2">
-          <div class="w-10 h-10 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft);">
-            <span class="swatch-dot" style="background: var(--ht-cyan);"></span>
+        <div class="surface-soft p-5 text-center space-y-2.5">
+          <div class="w-10 h-10 rounded-full mx-auto flex items-center justify-center" style="background: var(--ht-cyan-soft); color: var(--ht-cyan);">
+            <MousePointerClick size={18} strokeWidth={1.9} />
           </div>
           <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
             Tap any capsule node to inspect its origin, load mode, sync state, and byte accounting.

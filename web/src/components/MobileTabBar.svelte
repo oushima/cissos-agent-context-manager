@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { FilePenLine, GitCompare, Share2, Workflow } from '@lucide/svelte';
+  import { FileCode2, GitCompareArrows, Network, Workflow } from '@lucide/svelte';
   import { createPillGlide } from '../lib/pillGlide';
   import type { ViewId } from '../lib/types';
 
@@ -102,7 +102,7 @@
           {#if tab.id === 'flow'}
             <Workflow size={19} strokeWidth={1.9} />
           {:else if tab.id === 'parity'}
-            <GitCompare size={19} strokeWidth={1.9} />
+            <GitCompareArrows size={19} strokeWidth={1.9} />
             {#if errorCount > 0 && !active}
               <span
                 class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full"
@@ -111,9 +111,9 @@
               ></span>
             {/if}
           {:else if tab.id === 'editor'}
-            <FilePenLine size={19} strokeWidth={1.9} />
+            <FileCode2 size={19} strokeWidth={1.9} />
           {:else}
-            <Share2 size={19} strokeWidth={1.9} />
+            <Network size={19} strokeWidth={1.9} />
           {/if}
         </span>
         <span class="text-[12px] font-semibold leading-none pointer-events-none">{tab.label}</span>
