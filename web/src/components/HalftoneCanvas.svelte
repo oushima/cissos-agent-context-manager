@@ -9,9 +9,11 @@
     onPhase?: (phase: number) => void;
     /** Height CSS class. */
     heightClass?: string;
+    /** Full-viewport subtle ambient background mode. */
+    background?: boolean;
   }
 
-  let { paused = false, onPhase, heightClass = 'h-40 sm:h-48 md:h-52' }: Props = $props();
+  let { paused = false, onPhase, heightClass = 'h-full', background = false }: Props = $props();
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let width = 0;
   let height = 0;
@@ -44,11 +46,11 @@
 
     // Solid flat backdrop — zero gradients.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = dark ? '#0D0E11' : '#FFFFFF';
+    ctx.fillStyle = dark ? '#0D0E11' : '#F8F9FB';
     ctx.fillRect(0, 0, width, height);
 
-    const spacing = width < 520 ? 9.5 : 10.5;
-    const maxR = spacing * 0.49;
+    const spacing = background ? (width < 640 ? 13 : 15) : width < 520 ? 9.5 : 10.5;
+    const maxR = spacing * (background ? 0.42 : 0.49);
     const angle = (15 * Math.PI) / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -60,12 +62,21 @@
     const cy = height * 0.5;
 
     // Color buckets so we batch fill calls (fast, crisp 60fps).
-    const buckets: { color: string; dots: Array<[number, number, number]> }[] = [
-      { color: dark ? '#0E3552' : '#CFE9FA', dots: [] },
-      { color: '#00A3D9', dots: [] },
-      { color: dark ? '#2E6AD6' : '#0B3D91', dots: [] },
-      { color: '#FF5CAE', dots: [] },
-    ];
+    // In dark background mode, keep base dots neutral graphite so obsidian never turns blue,
+    // using Halftone Cyan / Pink strictly for sparse wave accents.
+    const buckets: { color: string; dots: Array<[number, number, number]> }[] = background
+      ? [
+          { color: dark ? '#1B1C20' : '#DCEEFB', dots: [] },
+          { color: dark ? '#25272C' : '#8FD8F0', dots: [] },
+          { color: dark ? '#1B495E' : '#B0C8EE', dots: [] },
+          { color: dark ? '#5A2240' : '#FBB2D6', dots: [] },
+        ]
+      : [
+          { color: dark ? '#222429' : '#CFE9FA', dots: [] },
+          { color: '#00A3D9', dots: [] },
+          { color: dark ? '#2E6AD6' : '#0B3D91', dots: [] },
+          { color: '#FF5CAE', dots: [] },
+        ];
 
     for (let r = -Math.floor(rows / 2); r < Math.floor(rows / 2); r++) {
       for (let c = -Math.floor(cols / 2); c < Math.floor(cols / 2); c++) {
@@ -89,11 +100,11 @@
 
         // Carve a soft diagonal highlight slash reminiscent of the Halftone Cyan print.
         const riftDist = Math.abs(ny - (0.38 + (nx - 0.5) * 0.42 + Math.sin(t) * 0.08));
-        const rift = Math.min(1, Math.pow(riftDist / 0.17, 1.8));
-        const density = Math.max(0, Math.min(1, band * rift));
+        const rift = Math.min(1, Math.pow(riftDist / (background ? 0.24 : 0.17), 1.8));
+        const density = Math.max(0, Math.min(1, band * rift * (background ? 0.88 : 1)));
 
         const radius = maxR * density;
-        if (radius < 0.75) continue;
+        if (radius < (background ? 0.9 : 0.75)) continue;
 
         // Select ink color by wave phase + subtle corner pink overprint.
         const pinkWave = Math.sin(nx * 5.2 - ny * 3.1 - t + 1.2) * (1 - nx * 0.45);

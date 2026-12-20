@@ -51,10 +51,8 @@
   let confirmReset = $state(false);
   let prefsReady = $state(false);
 
-  // Halftone print animation state
+  // Halftone print background animation state
   let printPaused = $state(false);
-  let printPhase = $state(0.38);
-  let halftoneRef = $state<{ scrubTo: (phase: number) => void } | null>(null);
   let viewContainer = $state<HTMLElement | null>(null);
   let resetDialogEl = $state<HTMLElement | null>(null);
 
@@ -95,13 +93,6 @@
       }),
       { entries: 0, bytes: 0, tokens: 0, truncated: 0 }
     );
-  });
-
-  const formattedClock = $derived.by(() => {
-    const total = printPhase * 20;
-    const secs = Math.floor(total);
-    const tenths = Math.floor((total - secs) * 10);
-    return `0:${String(secs).padStart(2, '0')}.${tenths}`;
   });
 
   function applyTheme(next: ThemeMode) {
@@ -221,7 +212,16 @@
   });
 </script>
 
-<div class="min-h-screen flex flex-col">
+<div class="relative min-h-screen flex flex-col">
+  <!-- Ambient animated Halftone Cyan print behind the workspace (starts below safe area) -->
+  <div
+    class="fixed inset-x-0 bottom-0 pointer-events-none z-0 overflow-hidden"
+    style="top: env(safe-area-inset-top, 0px);"
+    aria-hidden="true"
+  >
+    <HalftoneCanvas background={true} paused={printPaused} heightClass="w-full h-full" />
+  </div>
+
   <header class="cissos-header">
     <div class="cissos-header-inner max-w-[1440px] mx-auto w-full">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -245,6 +245,17 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <button
+          class="hidden sm:inline-flex btn btn-sm md:!h-9 md:!px-4"
+          onclick={() => (printPaused = !printPaused)}
+          aria-label={printPaused ? 'Resume background halftone print' : 'Pause background halftone print'}
+        >
+          <span
+            class="swatch-dot !w-2 !h-2"
+            style="background: {printPaused ? 'var(--ht-pink)' : 'var(--ht-cyan)'};"
+          ></span>
+          <span>{printPaused ? 'Print Paused' : 'Halftone'}</span>
+        </button>
         <button class="btn btn-sm md:!h-9 md:!px-4" disabled={refreshing} onclick={() => void refreshProject(selectedProject)}>
           {refreshing ? 'Syncing' : 'Refresh'}
         </button>
@@ -257,147 +268,36 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-[1440px] mx-auto w-full px-4 md:px-7 py-5 space-y-5">
-    <!-- Editorial Halftone Print Hero Card -->
-    <section class="surface overflow-hidden">
-      <div class="px-5 pt-4 pb-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
+  <main class="relative z-10 flex-1 max-w-[1440px] mx-auto w-full px-4 md:px-7 py-5 space-y-5">
+    <!-- Rounded Navigation, Compact Summary & Morphing Controls -->
+    <section class="surface p-4 md:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
           <span class="print-label">{viewIndex}/04</span>
-          <span class="text-[12px] mono text-[var(--text-muted)] truncate hidden sm:inline">
-            &lt;ContextManager /&gt;
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            class="stamp cursor-pointer hover:border-[var(--ht-cyan)] transition-colors"
-            onclick={() => (printPaused = !printPaused)}
-            aria-label={printPaused ? 'Resume halftone print animation' : 'Pause halftone print animation'}
-          >
-            <span
-              class="swatch-dot !w-1.5 !h-1.5"
-              style="background: {printPaused ? 'var(--ht-pink)' : 'var(--ht-cyan)'};"
-            ></span>
-            <span>{printPaused ? 'Paused' : 'Halftone'}</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="px-5 pb-3 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="text-[28px] sm:text-[34px] font-bold tracking-[-0.035em] leading-[1.06] m-0">
-            Halftone <span style="color: var(--ht-cyan);">Context</span>
-          </h1>
-          <p class="text-[13px] mono text-[var(--text-muted)] mt-1 m-0">
-            {summary.entries} entries · {formatBytes(summary.bytes)} loaded · {formatTokens(summary.tokens)}
-          </p>
+          <MorphTabs
+            options={viewOptions}
+            value={view}
+            onchange={(id) => void switchView(id)}
+            variant="accent"
+            ariaLabel="Workspace views"
+          />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2.5 text-[12px] mono text-[var(--text-secondary)]">
+          <span>{summary.entries} entries</span>
+          <span>·</span>
+          <span>{formatBytes(summary.bytes)}</span>
+          <span>·</span>
+          <span>{formatTokens(summary.tokens)}</span>
           {#if check}
             <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
               {check.ok ? 'Check OK' : `${check.summary.errors} errors`}
             </span>
           {/if}
-          <span class="pill pill-neutral hidden sm:inline-flex">
-            <span class="swatch-dot" style="background: var(--ht-pink);"></span>
-            Claude
-          </span>
-          <span class="pill pill-neutral hidden sm:inline-flex">
-            <span class="swatch-dot" style="background: var(--ht-cyan);"></span>
-            Codex
-          </span>
-          <span class="pill pill-neutral hidden sm:inline-flex">
-            <span class="swatch-dot" style="background: var(--antigravity);"></span>
-            Antigravity
-          </span>
         </div>
       </div>
 
-      <!-- Animated procedural halftone dot print (ZERO gradients) -->
-      <div class="relative border-y border-[var(--border)] overflow-hidden">
-        <HalftoneCanvas
-          bind:this={halftoneRef}
-          paused={printPaused}
-          onPhase={(p) => (printPhase = p)}
-          heightClass="h-28 sm:h-36 md:h-40"
-        />
-      </div>
-
-      <!-- Editorial scrubber & palette metadata bar -->
-      <div class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-card-tint)]">
-        <div class="flex items-center gap-3 flex-1 min-w-[200px] max-w-md">
-          <span class="mono text-[11px] text-[var(--text-muted)] w-11 shrink-0">{formattedClock}</span>
-          <div class="relative flex-1 h-5 flex items-center">
-            <div class="w-full h-[2px] rounded-full bg-[var(--border-strong)]"></div>
-            <div
-              class="absolute left-0 h-[2px] rounded-full"
-              style="width: {Math.round(printPhase * 100)}%; background: var(--ht-cyan);"
-            ></div>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.005"
-              value={printPhase}
-              oninput={(e) => {
-                const v = Number((e.currentTarget as HTMLInputElement).value);
-                halftoneRef?.scrubTo(v);
-              }}
-              aria-label="Scrub halftone print animation"
-              class="absolute inset-0 w-full opacity-0 cursor-pointer"
-            />
-            <span
-              class="absolute w-3 h-3 rounded-full pointer-events-none border-2 border-[var(--bg-surface)]"
-              style="left: calc({printPhase * 100}% - 6px); background: var(--text-primary);"
-            ></span>
-          </div>
-          <span class="mono text-[11px] text-[var(--text-muted)] shrink-0">0:20</span>
-        </div>
-
-        <div class="flex items-center gap-2 text-[11px] mono text-[var(--text-secondary)]">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="swatch-dot" style="background: #EEF6FF; border: 1px solid var(--border-strong);"></span>
-            <span class="hidden md:inline">#EEF6FF</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="swatch-dot" style="background: #FF5CAE;"></span>
-            <span class="hidden md:inline">#FF5CAE</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="swatch-dot" style="background: #00A3D9;"></span>
-            <span class="hidden md:inline">#00A3D9</span>
-          </span>
-          <span class="inline-flex items-center gap-1.5">
-            <span class="swatch-dot" style="background: #0B3D91;"></span>
-            <span class="hidden md:inline">#0B3D91</span>
-          </span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Rounded Navigation & Morphing Controls -->
-    <div class="surface p-3 md:p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <MorphTabs
-          options={viewOptions}
-          value={view}
-          onchange={(id) => void switchView(id)}
-          variant="accent"
-          ariaLabel="Workspace views"
-        />
-
-        <div class="flex items-center gap-2">
-          <button
-            class="btn btn-sm md:!h-9 md:!px-4"
-            onclick={() => (confirmReset = true)}
-            disabled={agentFilter === 'all' && search === ''}
-          >
-            Reset Filters
-          </button>
-        </div>
-      </div>
-
-      <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto] items-center">
+      <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
         <select
           class="h-[var(--h-control)] px-4 w-full mono truncate"
           aria-label="Project directory"
@@ -424,8 +324,16 @@
           variant="surface"
           ariaLabel="Agent filter"
         />
+
+        <button
+          class="btn"
+          onclick={() => (confirmReset = true)}
+          disabled={agentFilter === 'all' && search === ''}
+        >
+          Reset
+        </button>
       </div>
-    </div>
+    </section>
 
     {#if error}
       <div class="surface px-5 py-3.5 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[13px] font-medium">
