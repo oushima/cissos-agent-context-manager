@@ -80,6 +80,15 @@
     }
   }
 
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
+
   $effect(() => {
     if (open) {
       void runEnter();
@@ -100,8 +109,9 @@
 {#if rendered}
   <!-- Mobile: native slide-up bottom sheet; Tablet & Desktop: centered rounded modal with motion enter & exit -->
   <div
+    use:portal
     bind:this={backdropEl}
-    class="fixed inset-0 z-60 flex items-end md:items-center justify-center md:p-4"
+    class="fixed inset-0 z-[100] flex items-end md:items-center justify-center md:p-4"
     style="background: rgba(10, 10, 11, 0.54); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);"
     role="dialog"
     aria-modal="true"

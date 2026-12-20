@@ -144,6 +144,20 @@ export interface AdoptReport {
   adopted_count?: number;
 }
 
+export interface HistorySnapshot {
+  id: string;
+  timestamp_ms: number;
+  bytes: number;
+  preview: string;
+}
+
+export interface ContextFileResponse {
+  path: string;
+  content: string;
+  html: string;
+  writable: boolean;
+}
+
 export interface WorkspacePrefs {
   theme: ThemeMode;
   view: ViewId;

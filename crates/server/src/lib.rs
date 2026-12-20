@@ -450,6 +450,166 @@ async fn api_sync_status(State(state): State<AppState>) -> Response {
 }
 
 #[derive(Debug, Deserialize)]
+struct ContextFileQuery {
+    project: String,
+    path: String,
+}
+
+async fn api_get_context_file(
+    State(state): State<AppState>,
+    Query(q): Query<ContextFileQuery>,
+) -> Response {
+    let project = match ProjectPath::from_untrusted_absolute(&q.project) {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let target = PathBuf::from(&q.path);
+    if !target.is_absolute() {
+        return json_error(StatusCode::BAD_REQUEST, "path must be absolute");
+    }
+    let env = state.env;
+    let res = run_core(move || {
+        let (path, content, writable) = Session::load(env)?.read_context_file(&project, &target)?;
+        let html = render_safe_markdown(&content);
+        Ok(json!({
+            "path": path,
+            "content": content,
+            "html": html,
+            "writable": writable,
+        }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct PutContextFileBody {
+    project: String,
+    path: String,
+    content: String,
+}
+
+async fn api_put_context_file(
+    State(state): State<AppState>,
+    Json(body): Json<PutContextFileBody>,
+) -> Response {
+    let project = match ProjectPath::from_untrusted_absolute(&body.project) {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let target = PathBuf::from(&body.path);
+    if !target.is_absolute() {
+        return json_error(StatusCode::BAD_REQUEST, "path must be absolute");
+    }
+    let env = state.env;
+    let content = body.content;
+    let res = run_core(move || {
+        let saved = Session::load(env)?.write_context_file(&project, &target, &content)?;
+        let html = render_safe_markdown(&content);
+        Ok(json!({ "path": saved, "html": html }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+async fn api_context_history(
+    State(state): State<AppState>,
+    Query(q): Query<ContextFileQuery>,
+) -> Response {
+    let project = match ProjectPath::from_untrusted_absolute(&q.project) {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let target = PathBuf::from(&q.path);
+    if !target.is_absolute() {
+        return json_error(StatusCode::BAD_REQUEST, "path must be absolute");
+    }
+    let env = state.env;
+    let res = run_core(move || {
+        let snapshots = Session::load(env)?.list_context_history(&project, &target)?;
+        Ok(json!({ "snapshots": snapshots }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct SnapshotQuery {
+    project: String,
+    path: String,
+    id: String,
+}
+
+async fn api_context_snapshot(
+    State(state): State<AppState>,
+    Query(q): Query<SnapshotQuery>,
+) -> Response {
+    let project = match ProjectPath::from_untrusted_absolute(&q.project) {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let target = PathBuf::from(&q.path);
+    if !target.is_absolute() {
+        return json_error(StatusCode::BAD_REQUEST, "path must be absolute");
+    }
+    let env = state.env;
+    let id = q.id;
+    let res = run_core(move || {
+        let content = Session::load(env)?.read_context_snapshot(&project, &target, &id)?;
+        let html = render_safe_markdown(&content);
+        Ok(json!({ "id": id, "content": content, "html": html }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct RestoreBody {
+    project: String,
+    path: String,
+    id: String,
+}
+
+async fn api_context_restore(
+    State(state): State<AppState>,
+    Json(body): Json<RestoreBody>,
+) -> Response {
+    let project = match ProjectPath::from_untrusted_absolute(&body.project) {
+        Ok(p) => p,
+        Err(e) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
+    };
+    let target = PathBuf::from(&body.path);
+    if !target.is_absolute() {
+        return json_error(StatusCode::BAD_REQUEST, "path must be absolute");
+    }
+    let env = state.env;
+    let id = body.id;
+    let res = run_core(move || {
+        let (path, content) =
+            Session::load(env)?.restore_context_snapshot(&project, &target, &id)?;
+        let html = render_safe_markdown(&content);
+        Ok(json!({ "path": path, "content": content, "html": html }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
 struct FileQuery {
     path: String,
 }
@@ -768,6 +928,13 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/sync/remote", post(api_sync_remote))
         .route("/api/adopt", post(api_adopt))
         .route("/api/file", get(api_get_file).put(api_put_file))
+        .route(
+            "/api/context-file",
+            get(api_get_context_file).put(api_put_context_file),
+        )
+        .route("/api/context-file/history", get(api_context_history))
+        .route("/api/context-file/snapshot", get(api_context_snapshot))
+        .route("/api/context-file/restore", post(api_context_restore))
         .route("/api/preview-markdown", post(api_preview_markdown))
         .route("/api/plan", post(api_plan))
         .route("/api/apply", post(api_apply))

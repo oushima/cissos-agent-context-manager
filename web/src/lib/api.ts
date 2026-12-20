@@ -1,7 +1,9 @@
 import type {
   ApplyReport,
   CheckReport,
+  ContextFileResponse,
   DiffReport,
+  HistorySnapshot,
   InspectReport,
   PlanReport,
   ProjectReport,
@@ -113,6 +115,50 @@ export function postPull(target: string): Promise<{ central_path: string }> {
   return request('/api/pull', {
     method: 'POST',
     body: JSON.stringify({ target }),
+  });
+}
+
+export function getContextFile(project: string, path: string): Promise<ContextFileResponse> {
+  const qs = new URLSearchParams({ project, path });
+  return request(`/api/context-file?${qs.toString()}`);
+}
+
+export function putContextFile(
+  project: string,
+  path: string,
+  content: string
+): Promise<{ path: string; html: string }> {
+  return request('/api/context-file', {
+    method: 'PUT',
+    body: JSON.stringify({ project, path, content }),
+  });
+}
+
+export function getContextHistory(
+  project: string,
+  path: string
+): Promise<{ snapshots: HistorySnapshot[] }> {
+  const qs = new URLSearchParams({ project, path });
+  return request(`/api/context-file/history?${qs.toString()}`);
+}
+
+export function getContextSnapshot(
+  project: string,
+  path: string,
+  id: string
+): Promise<{ id: string; content: string; html: string }> {
+  const qs = new URLSearchParams({ project, path, id });
+  return request(`/api/context-file/snapshot?${qs.toString()}`);
+}
+
+export function postRestoreSnapshot(
+  project: string,
+  path: string,
+  id: string
+): Promise<{ path: string; content: string; html: string }> {
+  return request('/api/context-file/restore', {
+    method: 'POST',
+    body: JSON.stringify({ project, path, id }),
   });
 }
 

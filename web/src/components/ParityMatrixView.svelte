@@ -1,6 +1,8 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
+  import { FilePenLine, GitCompareArrows } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import AgentIcon from './AgentIcon.svelte';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
   import {
     fileName,
@@ -18,10 +20,11 @@
     agentFilter: string;
     activeProfile: string;
     search: string;
+    onOpenFile?: (path: string, title?: string) => void;
     onRefresh: () => void;
   }
 
-  let { report, check, agentFilter, activeProfile, search, onRefresh }: Props = $props();
+  let { report, check, agentFilter, activeProfile, search, onOpenFile, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
   let busy = $state(false);
@@ -173,7 +176,10 @@
             {@const entry = row.byAgent[a.id]}
             <div class="surface-soft p-3 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-[13px] font-semibold truncate">{a.label}</div>
+                <div class="flex items-center gap-1.5 text-[14px] font-semibold truncate">
+                  <AgentIcon agent={a.id} size={14} />
+                  <span class="truncate">{a.label}</span>
+                </div>
                 {#if entry}
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     <span class="pill !px-2.5 !text-[12px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
@@ -185,7 +191,14 @@
               </div>
               {#if entry}
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button class="btn btn-sm !min-w-0 !px-3" disabled={busy} onclick={() => openDiff(entry)}>
+                  {#if onOpenFile}
+                    <button class="btn btn-sm !min-w-0 !px-2.5" onclick={() => onOpenFile?.(entry.path, row.name)} aria-label="Open {row.name}">
+                      <FilePenLine size={14} />
+                      Open
+                    </button>
+                  {/if}
+                  <button class="btn btn-sm !min-w-0 !px-2.5" disabled={busy} onclick={() => openDiff(entry)}>
+                    <GitCompareArrows size={14} />
                     Diff
                   </button>
                   {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
@@ -210,7 +223,12 @@
           <th class="px-5 py-3.5 print-label">Entry</th>
           <th class="px-4 py-3.5 print-label w-32">Scope</th>
           {#each agentIds as a (a.id)}
-            <th class="px-4 py-3.5 print-label">{a.label}</th>
+            <th class="px-4 py-3.5 print-label">
+              <span class="inline-flex items-center gap-1.5">
+                <AgentIcon agent={a.id} size={14} />
+                {a.label}
+              </span>
+            </th>
           {/each}
         </tr>
       </thead>
@@ -238,7 +256,14 @@
                       <span class="text-[14px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                      {#if onOpenFile}
+                        <button class="btn btn-sm" onclick={() => onOpenFile?.(entry.path, row.name)}>
+                          <FilePenLine size={14} />
+                          Open
+                        </button>
+                      {/if}
                       <button class="btn btn-sm" disabled={busy} onclick={() => openDiff(entry)}>
+                        <GitCompareArrows size={14} />
                         Diff
                       </button>
                       {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}

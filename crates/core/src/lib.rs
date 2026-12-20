@@ -21,6 +21,7 @@ pub mod fence;
 pub mod frontmatter;
 pub mod git_sync;
 pub mod hash;
+pub mod history;
 pub mod lockfile;
 pub mod render;
 pub mod repo_id;
@@ -43,6 +44,7 @@ pub use engine::{
 pub use env::{Env, HostOs, OsProbe, PlaceholderProbe};
 pub use error::{CoreError, ErrorKind, exit};
 pub use git_sync::{SyncResult, SyncStatus};
+pub use history::HistorySnapshot;
 pub use lockfile::StateLock;
 pub use render::{
     AdoptItem, AdoptReport, ApplyOptions, ApplyReport, DiffReport, PlanAction, PlanItem, PlanReport,

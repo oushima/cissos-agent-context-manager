@@ -765,6 +765,209 @@ impl Session {
         out
     }
 
+    /// Read a discovered agent context file strictly allowlisted by the active
+    /// project's resolved context entries (prevents arbitrary file reads).
+    ///
+    /// # Errors
+    /// Rejects paths not present in the active project's context, cloud
+    /// placeholders, or unreadable files.
+    pub fn read_context_file(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+    ) -> Result<(String, String, bool), CoreError> {
+        let req = InspectRequest::new(project.clone());
+        let report = self.inspect(&req)?;
+        let requested = fsio::path_string(target);
+        let req_canon = std::fs::canonicalize(target).ok();
+
+        for agent in &report.agents {
+            for entry in &agent.entries {
+                let matches = entry.path == requested
+                    || entry.canonical_path.as_deref() == Some(requested.as_str())
+                    || req_canon.as_ref().is_some_and(|c| {
+                        let cs = fsio::path_string(c);
+                        entry.canonical_path.as_deref() == Some(cs.as_str()) || entry.path == cs
+                    });
+                if !matches {
+                    continue;
+                }
+                if entry.sync_state == SyncState::CloudPlaceholder {
+                    return Err(CoreError::Safety(
+                        "Cannot read a cloud-only placeholder file without downloading it first."
+                            .to_owned(),
+                    ));
+                }
+                let actual = entry
+                    .canonical_path
+                    .as_deref()
+                    .map_or_else(|| PathBuf::from(&entry.path), PathBuf::from);
+                let ReadOutcome::Text { text, bytes: _ } =
+                    fsio::read_text(self.probe.as_ref(), &actual)
+                else {
+                    return Err(CoreError::Safety(
+                        "File is missing, binary, or unavailable locally.".to_owned(),
+                    ));
+                };
+                let writable = entry.scope != crate::types::Scope::ManagedPolicy
+                    && std::fs::metadata(&actual).is_ok_and(|m| !m.permissions().readonly());
+                return Ok((entry.path.clone(), text, writable));
+            }
+        }
+        Err(CoreError::Safety(
+            "File is not part of the active project's discovered agent context.".to_owned(),
+        ))
+    }
+
+    /// Atomically write an edited agent context file strictly allowlisted by
+    /// the active project's resolved context entries.
+    ///
+    /// # Errors
+    /// Rejects non-allowlisted paths, read-only managed policies, cloud
+    /// placeholders, or lock contention.
+    pub fn write_context_file(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+        content: &str,
+    ) -> Result<String, CoreError> {
+        let req = InspectRequest::new(project.clone());
+        let report = self.inspect(&req)?;
+        let requested = fsio::path_string(target);
+        let req_canon = std::fs::canonicalize(target).ok();
+
+        for agent in &report.agents {
+            for entry in &agent.entries {
+                let matches = entry.path == requested
+                    || entry.canonical_path.as_deref() == Some(requested.as_str())
+                    || req_canon.as_ref().is_some_and(|c| {
+                        let cs = fsio::path_string(c);
+                        entry.canonical_path.as_deref() == Some(cs.as_str()) || entry.path == cs
+                    });
+                if !matches {
+                    continue;
+                }
+                if entry.scope == crate::types::Scope::ManagedPolicy {
+                    return Err(CoreError::Safety(
+                        "Managed policy files are read-only.".to_owned(),
+                    ));
+                }
+                if entry.sync_state == SyncState::CloudPlaceholder {
+                    return Err(CoreError::Safety(
+                        "Cannot edit a cloud-only placeholder file.".to_owned(),
+                    ));
+                }
+                let actual = entry
+                    .canonical_path
+                    .as_deref()
+                    .map_or_else(|| PathBuf::from(&entry.path), PathBuf::from);
+                let _guard = StateLock::exclusive(self.env.config_dir())?;
+                if let Ok(prev_bytes) = std::fs::read(&actual) {
+                    let _ = crate::history::record_snapshot(
+                        self.env.config_dir(),
+                        &actual,
+                        &prev_bytes,
+                    );
+                }
+                let normalized = crate::hash::normalize_lf(content);
+                lockfile::atomic_write_bytes(&actual, normalized.as_bytes(), false)?;
+                return Ok(fsio::path_string(&actual));
+            }
+        }
+        Err(CoreError::Safety(
+            "File is not part of the active project's discovered agent context.".to_owned(),
+        ))
+    }
+
+    fn resolve_allowlisted_actual(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+    ) -> Result<(String, PathBuf, bool), CoreError> {
+        let req = InspectRequest::new(project.clone());
+        let report = self.inspect(&req)?;
+        let requested = fsio::path_string(target);
+        let req_canon = std::fs::canonicalize(target).ok();
+        for agent in &report.agents {
+            for entry in &agent.entries {
+                let matches = entry.path == requested
+                    || entry.canonical_path.as_deref() == Some(requested.as_str())
+                    || req_canon.as_ref().is_some_and(|c| {
+                        let cs = fsio::path_string(c);
+                        entry.canonical_path.as_deref() == Some(cs.as_str()) || entry.path == cs
+                    });
+                if !matches {
+                    continue;
+                }
+                let actual = entry
+                    .canonical_path
+                    .as_deref()
+                    .map_or_else(|| PathBuf::from(&entry.path), PathBuf::from);
+                let writable = entry.scope != crate::types::Scope::ManagedPolicy
+                    && entry.sync_state != SyncState::CloudPlaceholder;
+                return Ok((entry.path.clone(), actual, writable));
+            }
+        }
+        Err(CoreError::Safety(
+            "File is not part of the active project's discovered agent context.".to_owned(),
+        ))
+    }
+
+    /// List 30-day Time Machine snapshots for an allowlisted context file.
+    ///
+    /// # Errors
+    /// Rejects paths not in the active project's discovered context.
+    pub fn list_context_history(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+    ) -> Result<Vec<crate::history::HistorySnapshot>, CoreError> {
+        let (_, actual, _) = self.resolve_allowlisted_actual(project, target)?;
+        crate::history::list_snapshots(self.env.config_dir(), &actual)
+    }
+
+    /// Read a specific Time Machine snapshot for an allowlisted context file.
+    ///
+    /// # Errors
+    /// Rejects non-allowlisted paths or invalid/expired snapshot IDs.
+    pub fn read_context_snapshot(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+        snapshot_id: &str,
+    ) -> Result<String, CoreError> {
+        let (_, actual, _) = self.resolve_allowlisted_actual(project, target)?;
+        crate::history::read_snapshot(self.env.config_dir(), &actual, snapshot_id)
+    }
+
+    /// Restore a 30-day Time Machine snapshot to disk atomically (first
+    /// snapshotting the current file so even a restore can be undone).
+    ///
+    /// # Errors
+    /// Rejects non-allowlisted/read-only paths, missing snapshots, or lock errors.
+    pub fn restore_context_snapshot(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+        snapshot_id: &str,
+    ) -> Result<(String, String), CoreError> {
+        let (display_path, actual, writable) = self.resolve_allowlisted_actual(project, target)?;
+        if !writable {
+            return Err(CoreError::Safety(
+                "This file is read-only and cannot be restored.".to_owned(),
+            ));
+        }
+        let _guard = StateLock::exclusive(self.env.config_dir())?;
+        let restored = crate::history::read_snapshot(self.env.config_dir(), &actual, snapshot_id)?;
+        if let Ok(prev_bytes) = std::fs::read(&actual) {
+            let _ =
+                crate::history::record_snapshot(self.env.config_dir(), &actual, &prev_bytes);
+        }
+        let normalized = crate::hash::normalize_lf(&restored);
+        lockfile::atomic_write_bytes(&actual, normalized.as_bytes(), false)?;
+        Ok((display_path, normalized.into_owned()))
+    }
+
     /// Read a text file strictly inside the central store.
     ///
     /// # Errors

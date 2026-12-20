@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { FilePenLine, GitCompare, Share2, Workflow } from '@lucide/svelte';
   import { createPillGlide } from '../lib/pillGlide';
   import type { ViewId } from '../lib/types';
 
@@ -99,17 +100,9 @@
       >
         <span class="relative inline-flex items-center justify-center pointer-events-none">
           {#if tab.id === 'flow'}
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="6" cy="6" r="3" />
-              <circle cx="18" cy="12" r="3" />
-              <circle cx="6" cy="18" r="3" />
-              <path d="M9 6h2a4 4 0 0 1 4 4v0M9 18h2a4 4 0 0 0 4-4v0" />
-            </svg>
+            <Workflow size={19} strokeWidth={1.9} />
           {:else if tab.id === 'parity'}
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="4" y="4" width="6" height="16" rx="2" />
-              <rect x="14" y="4" width="6" height="16" rx="2" />
-            </svg>
+            <GitCompare size={19} strokeWidth={1.9} />
             {#if errorCount > 0 && !active}
               <span
                 class="absolute -top-0.5 -right-1 w-2 h-2 rounded-full"
@@ -118,18 +111,9 @@
               ></span>
             {/if}
           {:else if tab.id === 'editor'}
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
+            <FilePenLine size={19} strokeWidth={1.9} />
           {:else}
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <circle cx="5" cy="6" r="2" />
-              <circle cx="19" cy="6" r="2" />
-              <circle cx="12" cy="20" r="2" />
-              <path d="m7 7 3 3m7-3-3 3m-2 5v3" />
-            </svg>
+            <Share2 size={19} strokeWidth={1.9} />
           {/if}
         </span>
         <span class="text-[12px] font-semibold leading-none pointer-events-none">{tab.label}</span>

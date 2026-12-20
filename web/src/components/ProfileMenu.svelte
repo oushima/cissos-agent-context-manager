@@ -1,5 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import { Check, ChevronDown, Plus } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postCreateProfile, prefersReducedMotion } from '../lib/api';
@@ -142,18 +143,7 @@
     onclick={toggleTrigger}
   >
     <span class="truncate max-w-[92px] sm:max-w-none">{currentLabel}</span>
-    <svg
-      class="w-3.5 h-3.5 opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
+    <ChevronDown size={15} class="opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}" />
   </button>
 
   <!-- Tablet & Desktop custom animated dropdown -->
@@ -162,7 +152,7 @@
       bind:this={menuEl}
       role="menu"
       aria-label="Rule profiles"
-      class="hidden md:block theme-menu absolute left-0 mt-2 w-60 max-w-[calc(100vw-24px)] p-1.5 z-50"
+      class="hidden md:block theme-menu absolute left-0 mt-2 w-60 max-w-[calc(100vw-24px)] p-1.5 space-y-1 z-50"
       style="transform-origin: top left;"
     >
       {#each normalizedProfiles as prof (prof)}
@@ -182,9 +172,7 @@
             </div>
           </div>
           {#if active}
-            <svg class="w-4 h-4 shrink-0" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <Check size={16} style="color: var(--accent);" class="shrink-0" />
           {/if}
         </button>
       {/each}
@@ -197,7 +185,9 @@
           style="color: var(--accent);"
           onclick={openCreate}
         >
-          <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-soft);">+</span>
+          <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-soft);">
+            <Plus size={13} strokeWidth={2.5} />
+          </span>
           New profile
         </button>
       </div>

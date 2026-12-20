@@ -1,7 +1,9 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import { FilePenLine } from '@lucide/svelte';
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import AgentIcon from './AgentIcon.svelte';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
 
@@ -10,9 +12,10 @@
     agentFilter: string;
     search: string;
     onInspectEntry?: (entry: ContextEntry, agent: AgentReport) => void;
+    onOpenFile?: (path: string, title?: string) => void;
   }
 
-  let { report, agentFilter, search, onInspectEntry }: Props = $props();
+  let { report, agentFilter, search, onInspectEntry, onOpenFile }: Props = $props();
   let selectedKey = $state<string | null>(null);
   let drawerContentEl = $state<HTMLElement | null>(null);
   let sheetOpen = $state(false);
@@ -133,10 +136,7 @@
         <section class="surface overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span
-                class="w-3.5 h-3.5 rounded-full shrink-0"
-                style="background: {agentColor(a.agent)}"
-              ></span>
+              <AgentIcon agent={a.agent} size={20} />
               <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
               <span class="pill pill-neutral num">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
@@ -456,6 +456,16 @@
               <div class="text-[11px] mono break-all text-[var(--text-secondary)] surface-soft p-2.5">{selected.entry.symlink_target}</div>
             </div>
           {/if}
+          {#if onOpenFile}
+            <button
+              type="button"
+              class="btn btn-primary w-full"
+              onclick={() => onOpenFile?.(selected.entry.path, selected.entry.skill?.name ?? fileName(selected.entry.path))}
+            >
+              <FilePenLine size={16} />
+              Read &amp; Edit File
+            </button>
+          {/if}
         </div>
       {:else}
         <div class="surface-soft p-5 text-center space-y-2">
@@ -514,5 +524,22 @@
         </div>
       {/if}
     {/if}
+    {#snippet footer()}
+      {#if selected && onOpenFile}
+        <button
+          type="button"
+          class="btn btn-primary w-full"
+          onclick={() => {
+            const p = selected.entry.path;
+            const t = selected.entry.skill?.name ?? fileName(p);
+            sheetOpen = false;
+            onOpenFile?.(p, t);
+          }}
+        >
+          <FilePenLine size={16} />
+          Read &amp; Edit File
+        </button>
+      {/if}
+    {/snippet}
   </ActionSheet>
 {/if}

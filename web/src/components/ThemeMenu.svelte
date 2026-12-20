@@ -1,5 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import { Check, ChevronDown, Monitor, Moon, Sun } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
   import type { ThemeMode } from '../lib/types';
@@ -101,24 +102,14 @@
     onclick={() => void toggle()}
   >
     {#if value === 'light'}
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-      </svg>
+      <Sun size={16} />
     {:else if value === 'dark'}
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-      </svg>
+      <Moon size={16} />
     {:else}
-      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="2" y="3" width="20" height="14" rx="2" />
-        <path d="M8 21h8m-4-4v4" />
-      </svg>
+      <Monitor size={16} />
     {/if}
     <span>{currentLabel}</span>
-    <svg class="w-3.5 h-3.5 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
+    <ChevronDown size={15} class="opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 
   {#if rendered}
@@ -126,7 +117,7 @@
       bind:this={menuEl}
       role="menu"
       aria-label="Choose color theme"
-      class="theme-menu absolute right-0 mt-2 w-52 max-w-[calc(100vw-24px)] p-1.5 z-50"
+      class="theme-menu absolute right-0 mt-2 w-56 max-w-[calc(100vw-24px)] p-1.5 space-y-1 z-50"
       style="transform-origin: top right;"
     >
       {#each items as item (item.id)}
@@ -142,19 +133,11 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
               {#if item.id === 'light'}
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </svg>
+                <Sun size={16} />
               {:else if item.id === 'dark'}
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
-                </svg>
+                <Moon size={16} />
               {:else}
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="3" width="20" height="14" rx="2" />
-                  <path d="M8 21h8m-4-4v4" />
-                </svg>
+                <Monitor size={16} />
               {/if}
             </span>
             <div class="min-w-0">
@@ -163,9 +146,7 @@
             </div>
           </div>
           {#if active}
-            <svg class="w-4 h-4 shrink-0" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20 6 9 17l-5-5" />
-            </svg>
+            <Check size={16} style="color: var(--accent);" class="shrink-0" />
           {/if}
         </button>
       {/each}

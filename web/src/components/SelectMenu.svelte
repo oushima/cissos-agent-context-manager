@@ -1,5 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
+  import { Check, ChevronDown } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
 
@@ -118,18 +119,7 @@
     onclick={toggle}
   >
     <span class="text-[15px] truncate text-left">{selectedLabel}</span>
-    <svg
-      class="w-4 h-4 shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
+    <ChevronDown size={16} class="shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 
   {#if rendered}
@@ -137,7 +127,7 @@
       bind:this={menuEl}
       role="listbox"
       aria-label={ariaLabel}
-      class="hidden md:block theme-menu absolute left-0 right-0 mt-2 max-w-[min(36rem,calc(100vw-24px))] max-h-72 overflow-y-auto p-1.5 z-50"
+      class="hidden md:block theme-menu absolute left-0 right-0 mt-2 max-w-[min(36rem,calc(100vw-24px))] max-h-72 overflow-y-auto p-1.5 space-y-1 z-50"
       style="transform-origin: top center;"
     >
       {#if options.length === 0}
@@ -160,19 +150,7 @@
               {/if}
             </div>
             {#if active}
-              <svg
-                class="w-4 h-4 shrink-0"
-                style="color: var(--accent);"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.6"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
+              <Check size={16} style="color: var(--accent);" class="shrink-0" />
             {/if}
           </button>
         {/each}

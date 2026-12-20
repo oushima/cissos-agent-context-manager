@@ -7,6 +7,7 @@
   import SelectMenu from './components/SelectMenu.svelte';
   import ProfileMenu from './components/ProfileMenu.svelte';
   import ActionSheet from './components/ActionSheet.svelte';
+  import FileEditorSheet from './components/FileEditorSheet.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
@@ -60,7 +61,15 @@
   let error = $state<string | null>(null);
   let confirmReset = $state(false);
   let syncSheetOpen = $state(false);
+  let editorSheet = $state<{ open: boolean; path: string | null; title?: string }>({
+    open: false,
+    path: null,
+  });
   let prefsReady = $state(false);
+
+  function openContextFile(path: string, title?: string) {
+    editorSheet = { open: true, path, title };
+  }
   let updateReady = $state(false);
   let liveConnected = $state(false);
 
@@ -86,9 +95,9 @@
     }
     return [
       { id: 'all', label: 'All' },
-      { id: 'claude', label: 'Claude', dotColor: 'var(--claude)', count: counts.claude },
-      { id: 'codex', label: 'Codex', dotColor: 'var(--codex)', count: counts.codex },
-      { id: 'antigravity', label: 'Antigravity', dotColor: 'var(--antigravity)', count: counts.antigravity },
+      { id: 'claude', label: 'Claude', agent: 'claude', count: counts.claude },
+      { id: 'codex', label: 'Codex', agent: 'codex', count: counts.codex },
+      { id: 'antigravity', label: 'Antigravity', agent: 'antigravity', count: counts.antigravity },
     ];
   });
 
@@ -406,7 +415,12 @@
 
     <div bind:this={viewContainer}>
       {#if view === 'flow'}
-        <SessionFlowView {report} {agentFilter} {search} />
+        <SessionFlowView
+          {report}
+          {agentFilter}
+          {search}
+          onOpenFile={(path, title) => openContextFile(path, title)}
+        />
       {:else if view === 'parity'}
         <ParityMatrixView
           {report}
@@ -414,6 +428,7 @@
           {agentFilter}
           {activeProfile}
           {search}
+          onOpenFile={(path, title) => openContextFile(path, title)}
           onRefresh={() => void reloadStoreAndProjects()}
         />
       {:else if view === 'editor'}
@@ -425,7 +440,10 @@
           onSaved={() => void reloadStoreAndProjects()}
         />
       {:else if view === 'graph'}
-        <GraphView {report} />
+        <GraphView
+          {report}
+          onOpenFile={(path, title) => openContextFile(path, title)}
+        />
       {/if}
     </div>
   </main>
@@ -437,6 +455,15 @@
     errorCount={check?.summary.errors ?? 0}
   />
 </div>
+
+<FileEditorSheet
+  open={editorSheet.open}
+  project={selectedProject}
+  path={editorSheet.path}
+  title={editorSheet.title}
+  onClose={() => (editorSheet = { ...editorSheet, open: false })}
+  onSaved={() => void refreshProject(selectedProject)}
+/>
 
 <SyncSetupSheet
   open={syncSheetOpen}

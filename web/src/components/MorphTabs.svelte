@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import AgentIcon from './AgentIcon.svelte';
   import { createPillGlide } from '../lib/pillGlide';
 
   export interface MorphOption {
     id: string;
     label: string;
+    agent?: string;
     dotColor?: string;
     count?: number;
   }
@@ -91,7 +93,14 @@
         }
       }}
     >
-      {#if opt.dotColor}
+      {#if opt.agent}
+        <AgentIcon
+          agent={opt.agent}
+          size={15}
+          colored={!(active && variant === 'accent')}
+          className="pointer-events-none"
+        />
+      {:else if opt.dotColor}
         <span
           class="swatch-dot pointer-events-none"
           style="background: {active && variant === 'accent' ? 'var(--accent-text)' : opt.dotColor};"

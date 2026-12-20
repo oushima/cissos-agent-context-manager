@@ -1,14 +1,18 @@
 <script lang="ts">
+  import { FilePenLine } from '@lucide/svelte';
+  import AgentIcon from './AgentIcon.svelte';
   import MorphTabs from './MorphTabs.svelte';
   import type { ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens } from '../lib/api';
 
   interface Props {
     report: InspectReport | null;
+    onOpenFile?: (path: string, title?: string) => void;
   }
 
   interface EntryRecord {
     key: string;
+    path: string;
     label: string;
     kind: ContextEntry['kind'];
     scope: ContextEntry['scope'];
@@ -26,7 +30,7 @@
     shared: boolean;
   }
 
-  let { report }: Props = $props();
+  let { report, onOpenFile }: Props = $props();
   let mode = $state<'upset' | 'venn'>('upset');
   let selectedMask = $state<string | null>(null);
   let search = $state('');
@@ -64,6 +68,7 @@
         if (!rec) {
           rec = {
             key,
+            path: e.path,
             label: e.skill?.name ?? fileName(e.path),
             kind: e.kind,
             scope: e.scope,
@@ -243,7 +248,7 @@
               {@const wPct = Math.max(8, Math.round((ag.count / data.maxAgentCount) * 100))}
               <div class="h-8 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2 min-w-0">
-                  <span class="swatch-dot !w-2.5 !h-2.5 shrink-0" style="background: {ag.color};"></span>
+                  <AgentIcon agent={ag.id} size={15} />
                   <span class="text-[14px] font-semibold whitespace-nowrap">{ag.label}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -406,22 +411,29 @@
     {:else}
       <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {#each visibleEntries as entry (entry.key)}
-          <div class="surface-soft p-3.5 flex flex-col justify-between gap-2.5">
-            <div class="min-w-0">
-              <div class="mono text-[14px] font-semibold truncate">{entry.label}</div>
-              <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
-                {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
+          <button
+            type="button"
+            class="surface-soft p-3.5 text-left flex flex-col justify-between gap-2.5 transition-colors hover:border-[var(--accent)] cursor-pointer"
+            onclick={() => onOpenFile?.(entry.path, entry.label)}
+          >
+            <div class="min-w-0 w-full flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="mono text-[14px] font-semibold truncate">{entry.label}</div>
+                <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
+                  {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
+                </div>
               </div>
+              <FilePenLine size={15} class="shrink-0 opacity-55 mt-0.5" />
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               {#each entry.agents as agId (agId)}
                 <span class="pill pill-neutral !px-2.5 !text-[12px]">
-                  <span class="swatch-dot !w-1.5 !h-1.5" style="background: {agentColor(agId)};"></span>
+                  <AgentIcon agent={agId} size={13} />
                   {agentName(agId)}
                 </span>
               {/each}
             </div>
-          </div>
+          </button>
         {/each}
       </div>
     {/if}
