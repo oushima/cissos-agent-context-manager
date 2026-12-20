@@ -158,7 +158,7 @@
   let panY = 0;
   let targetPanX = 0;
   let targetPanY = 0;
-  let isDragging = false;
+  let isDragging = $state(false);
   let dragMoved = false;
   let dragStartX = 0;
   let dragStartY = 0;
