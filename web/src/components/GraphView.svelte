@@ -201,18 +201,18 @@
       </div>
     {:else if mode === 'upset' || data.agents.length !== 3}
       <!-- Scientific UpSet Plot (Lex et al., IEEE TVCG): exact cardinality bars + dot intersection matrix -->
-      <div class="surface-soft p-4 sm:p-5 overflow-x-auto">
-        <div class="min-w-[540px] grid grid-cols-[190px_1fr] gap-x-6 gap-y-4 items-end">
+      <div class="surface-soft p-5 sm:p-6 overflow-x-auto">
+        <div class="min-w-[600px] max-w-[920px] mx-auto grid grid-cols-[248px_1fr] gap-x-6 gap-y-4 items-end">
           <!-- Top-left legend header -->
           <div class="pb-1">
             <div class="print-label">Intersection size</div>
-            <div class="text-[13px] text-[var(--text-muted)] mt-0.5">Click a column to filter</div>
+            <div class="text-[13px] text-[var(--text-muted)] mt-0.5">Click any column to filter</div>
           </div>
 
           <!-- Top-right: Vertical intersection cardinality bars -->
           <div
-            class="grid items-end gap-3 h-[168px] pt-6"
-            style="grid-template-columns: repeat({data.buckets.length}, minmax(58px, 1fr));"
+            class="grid items-end gap-2.5 h-[172px] pt-6"
+            style="grid-template-columns: repeat({data.buckets.length}, minmax(68px, 96px));"
           >
             {#each data.buckets as bucket (bucket.maskKey)}
               {@const active = selectedMask === bucket.maskKey}
@@ -237,20 +237,20 @@
             {/each}
           </div>
 
-          <!-- Bottom-left: Horizontal Set Size bars (one row per agent) -->
+          <!-- Bottom-left: Horizontal Set Size bars (one row per agent, full names never clipped) -->
           <div class="space-y-3 py-1">
             {#each data.agents as ag (ag.id)}
               {@const wPct = Math.max(8, Math.round((ag.count / data.maxAgentCount) * 100))}
-              <div class="h-8 flex items-center justify-between gap-2.5">
+              <div class="h-8 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="swatch-dot !w-2.5 !h-2.5 shrink-0" style="background: {ag.color};"></span>
-                  <span class="text-[14px] font-semibold truncate">{ag.label}</span>
+                  <span class="text-[14px] font-semibold whitespace-nowrap">{ag.label}</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-2 shrink-0">
                   <div class="w-12 h-2 rounded-full bg-[var(--border)] overflow-hidden">
                     <div class="h-full rounded-full" style="width: {wPct}%; background: {ag.color};"></div>
                   </div>
-                  <span class="text-[13px] num text-[var(--text-secondary)] w-6 text-right">{ag.count}</span>
+                  <span class="text-[14px] num text-[var(--text-secondary)] w-6 text-right">{ag.count}</span>
                 </div>
               </div>
             {/each}
@@ -258,8 +258,8 @@
 
           <!-- Bottom-right: Connected Dot Membership Matrix -->
           <div
-            class="grid gap-3 py-1"
-            style="grid-template-columns: repeat({data.buckets.length}, minmax(58px, 1fr));"
+            class="grid gap-2.5 py-1"
+            style="grid-template-columns: repeat({data.buckets.length}, minmax(68px, 96px));"
           >
             {#each data.buckets as bucket (bucket.maskKey)}
               {@const active = selectedMask === bucket.maskKey}
