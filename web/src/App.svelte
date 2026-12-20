@@ -246,16 +246,14 @@
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
     >
       <div class="flex items-center gap-2 min-w-0">
-        <!-- Minimalist ivy leaf (κισσός = cissos) emblem in halftone print colors -->
-        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="16" r="15" fill="var(--ht-cobalt)" />
-          <path
-            d="M16 6.5 L18.4 12.2 L24.5 11.4 L20.8 16.5 L22.2 21.8 L16.8 19.6 L16 25.5 L15.2 19.6 L9.8 21.8 L11.2 16.5 L7.5 11.4 L13.6 12.2 Z"
-            fill="var(--ht-cyan)"
-          />
-          <circle cx="16" cy="15.2" r="2.1" fill="#FFFFFF" />
-          <circle cx="21.2" cy="9.8" r="1.8" fill="var(--ht-pink)" />
-        </svg>
+        <!-- Cissos sculpted ivy app icon -->
+        <img
+          src="/cissos-icon-192.png"
+          alt="Cissos"
+          class="w-8 h-8 rounded-[9px] shrink-0 block"
+          width="32"
+          height="32"
+        />
         <span class="font-bold text-[16px] tracking-tight whitespace-nowrap">Cissos</span>
         <span class="hidden sm:inline-flex stamp">{activeProfile}</span>
         {#if syncStatus}
