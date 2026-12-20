@@ -45,6 +45,13 @@
   --mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
+  /* Strict 5-step typographic scale (optically balanced x-heights) */
+  --text-brand: 19px;
+  --text-title: 18px;
+  --text-body: 14px;
+  --text-meta: 13px;
+  --text-eyebrow: 12px;
+
   /* Generous rounded radii */
   --r-card: 24px;
   --r-inner: 16px;
@@ -157,7 +164,7 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -234,6 +241,13 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+  /* Match JetBrains Mono x-height optically to Inter so equal px sizes look uniform. */
+  font-size-adjust: 0.545;
+}
+
+.num {
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
@@ -291,12 +305,12 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   border-radius: 12px;
 }
 
-/* Print editorial eyebrow label */
+/* Print editorial eyebrow label — crisp, readable, unified 12px scale */
 .print-label {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--sans);
+  font-size: var(--text-eyebrow);
   font-weight: 600;
-  letter-spacing: 0.11em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -310,7 +324,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   line-height: 1;
   display: inline-flex;
@@ -365,7 +379,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   height: var(--h-control-sm);
   min-width: 68px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--text-meta);
 }
 
 /* Editorial outlined pill badge */
@@ -379,10 +393,10 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-family: var(--sans);
+  font-size: var(--text-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -394,9 +408,9 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   height: var(--h-pill);
   padding: 0 12px;
   border-radius: var(--r-pill);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.005em;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  letter-spacing: 0;
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -518,7 +532,7 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--text-body);
   font-weight: 600;
   line-height: 1;
   cursor: pointer;

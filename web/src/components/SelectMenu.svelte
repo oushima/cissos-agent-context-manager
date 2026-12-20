@@ -117,7 +117,7 @@
     aria-label={ariaLabel}
     onclick={toggle}
   >
-    <span class="mono text-[14px] truncate text-left">{selectedLabel}</span>
+    <span class="text-[14px] truncate text-left">{selectedLabel}</span>
     <svg
       class="w-4 h-4 shrink-0 opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}"
       viewBox="0 0 24 24"
@@ -154,9 +154,9 @@
             onclick={() => pick(opt.value)}
           >
             <div class="min-w-0 flex-1">
-              <div class="mono text-[13px] font-semibold truncate text-[var(--text-primary)]">{opt.label}</div>
+              <div class="text-[14px] font-semibold truncate text-[var(--text-primary)]">{opt.label}</div>
               {#if opt.sublabel}
-                <div class="mono text-[11px] truncate text-[var(--text-muted)] mt-0.5">{opt.sublabel}</div>
+                <div class="mono text-[13px] truncate text-[var(--text-muted)] mt-0.5">{opt.sublabel}</div>
               {/if}
             </div>
             {#if active}

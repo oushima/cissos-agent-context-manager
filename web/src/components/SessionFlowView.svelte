@@ -143,13 +143,13 @@
                 class="w-3.5 h-3.5 rounded-full shrink-0"
                 style="background: {agentColor(a.agent)}"
               ></span>
-              <h2 class="text-[16px] md:text-[17px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
-              <span class="pill pill-neutral mono">{a.entry_count} entries</span>
+              <h2 class="text-[18px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
+              <span class="pill pill-neutral num">{a.entry_count} entries</span>
               {#if a.truncated_count > 0}
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)] mono">
+            <div class="flex flex-wrap items-center gap-3 text-[13px] text-[var(--text-secondary)] num">
               <span>{formatBytes(a.total_bytes)} loaded</span>
               <span>·</span>
               <span>{formatTokens(a.total_est_tokens)}</span>

@@ -18,11 +18,21 @@ Zero green is used anywhere: pure neutral black/charcoal and pure white/mist car
 | `--antigravity` | `#3A5878` | `#7BA0C7` | Aegean Slate — Antigravity |
 | `--warn` | `#9E6B24` | `#DFB160` | Amphora Ochre — warnings |
 
-## Typography (Self-Hosted Variable Fonts)
+## Typography (Self-Hosted Variable Fonts & Strict 5-Step Scale)
 
 - **Display / Headings / Brand:** `Plus Jakarta Sans Variable`
-- **UI & Body (`15px` base):** `Inter Variable`
-- **Paths / Tokens / Bytes (`tabular-nums`):** `JetBrains Mono Variable`
+- **UI, Controls, Numbers (`tabular-nums` via `.num`):** `Inter Variable`
+- **File Names, Paths & Code (`.mono`, optically matched via `font-size-adjust: 0.545`):** `JetBrains Mono Variable`
+
+Strict 5-step scale (zero arbitrary in-between jumps):
+
+| Token | Size | Usage |
+| --- | --- | --- |
+| `--text-brand` | `19px` | App brand (`Cissos`) |
+| `--text-title` | `18px` | Section `h2` & modal `h3` headings |
+| `--text-body` | `14px` | Body text, buttons, tabs, inputs, row titles |
+| `--text-meta` | `13px` | Pills, counts, token/byte stats, secondary labels |
+| `--text-eyebrow` | `12px` | Uppercase table headers, stamps, section eyebrows |
 
 ## Concentric Curves Rule (Mandatory)
 

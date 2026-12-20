@@ -99,7 +99,7 @@
       {/if}
       <span class="pointer-events-none">{opt.label}</span>
       {#if opt.count !== undefined}
-        <span class="text-[12px] mono opacity-75 pointer-events-none">{opt.count}</span>
+        <span class="text-[13px] num opacity-70 pointer-events-none">{opt.count}</span>
       {/if}
     </button>
   {/each}

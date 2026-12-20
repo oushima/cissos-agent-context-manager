@@ -155,8 +155,8 @@
 <div class="space-y-5">
   <div class="surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="text-[17px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
-      <span class="pill pill-neutral mono">{rows.length} rows</span>
+      <h2 class="text-[18px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
+      <span class="pill pill-neutral num">{rows.length} rows</span>
       {#if check}
         <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
           {check.summary.errors} errors
@@ -187,7 +187,7 @@
             <div class="font-bold mono text-[14px] truncate">{row.name}</div>
             <div class="text-[12px] text-[var(--text-muted)]">{row.kind}</div>
           </div>
-          <span class="pill pill-neutral mono shrink-0">{row.scope}</span>
+          <span class="pill pill-neutral shrink-0">{row.scope}</span>
         </div>
 
         <div class="space-y-2">
@@ -198,8 +198,8 @@
                 <div class="text-[13px] font-semibold truncate">{a.label}</div>
                 {#if entry}
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span class="pill !h-6 !px-2.5 !text-[11px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                    <span class="text-[12px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                    <span class="pill !h-6 !px-2.5 !text-[12px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
+                    <span class="text-[13px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                   </div>
                 {:else}
                   <div class="text-[13px] text-[var(--text-muted)] mt-0.5">Not loaded</div>
@@ -243,11 +243,11 @@
             class="border-b border-[var(--border)] last:border-b-0 hover:bg-[var(--bg-card-tint)] transition-colors"
           >
             <td class="px-5 py-3.5 align-middle">
-              <div class="font-semibold mono text-[13px]">{row.name}</div>
-              <div class="text-[12px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
+              <div class="font-semibold mono text-[14px]">{row.name}</div>
+              <div class="text-[13px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
             </td>
             <td class="px-4 py-3.5 align-middle">
-              <span class="pill pill-neutral mono">{row.scope}</span>
+              <span class="pill pill-neutral">{row.scope}</span>
             </td>
             {#each agentIds as a (a.id)}
               {@const entry = row.byAgent[a.id]}
@@ -256,8 +256,8 @@
                   <div class="space-y-2">
                     <div class="flex flex-wrap items-center gap-2">
                       <span class="pill {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                      <span class="text-[12px] mono text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
-                      <span class="text-[12px] mono text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
+                      <span class="text-[13px] num text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
+                      <span class="text-[13px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                       <button class="btn btn-sm" disabled={busy} onclick={() => openDiff(entry)}>

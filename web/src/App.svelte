@@ -253,7 +253,7 @@
           width="32"
           height="32"
         />
-        <span class="font-display font-bold text-[18px] md:text-[19px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+        <span class="font-display font-bold text-[19px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
         <span class="hidden lg:inline-flex stamp shrink-0">{activeProfile}</span>
         {#if syncStatus}
           <span class="hidden lg:inline-flex pill shrink-0 {syncStatus.label === 'synced' ? 'pill-ok' : syncStatus.label === 'conflict' ? 'pill-err' : syncStatus.label === 'offline' ? 'pill-neutral' : 'pill-warn'}">
@@ -290,7 +290,7 @@
     <div class="md:hidden surface px-4 py-3.5 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
-        <div class="text-[14px] font-semibold mono truncate mt-0.5">
+        <div class="text-[14px] font-semibold num truncate mt-0.5">
           {summary.entries} entries · {formatTokens(summary.tokens)}
         </div>
       </div>
@@ -306,7 +306,7 @@
       <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
       <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 min-w-0">
-          <span class="print-label">{viewIndex}/04</span>
+          <span class="print-label num">{viewIndex}/04</span>
           <MorphTabs
             options={viewOptions}
             value={view}
@@ -316,7 +316,7 @@
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5 text-[13px] mono text-[var(--text-secondary)]">
+        <div class="flex flex-wrap items-center gap-2.5 text-[13px] num text-[var(--text-secondary)]">
           <span>{summary.entries} entries</span>
           <span>·</span>
           <span>{formatBytes(summary.bytes)}</span>
