@@ -162,6 +162,100 @@ pub fn parse(text: &str) -> Result<Vec<FenceBlock>, FenceError> {
     }
 }
 
+/// Render the exact marker-wrapped fenced block (LF endings).
+pub fn format_block(fence_id: &str, payload: &str) -> String {
+    let payload = normalize_lf(payload);
+    let trimmed_end = payload.strip_suffix('\n').unwrap_or(payload.as_ref());
+    if trimmed_end.is_empty() {
+        format!("<!-- cissos:begin id=\"{fence_id}\" -->\n\n<!-- cissos:end id=\"{fence_id}\" -->")
+    } else {
+        format!(
+            "<!-- cissos:begin id=\"{fence_id}\" -->\n{trimmed_end}\n<!-- cissos:end id=\"{fence_id}\" -->"
+        )
+    }
+}
+
+/// Insert or replace the fenced block `fence_id` in `existing`, preserving
+/// every byte outside the fence (including unmanaged user notes).
+///
+/// If `existing` does not contain `fence_id`, appends `\n\n` + block (or just
+/// the block + `\n` when `existing` is empty).
+///
+/// # Errors
+/// Returns [`FenceError`] if `existing` has duplicate, unclosed, unmatched, or
+/// nested fence markers.
+pub fn upsert(existing: &str, fence_id: &str, payload: &str) -> Result<String, FenceError> {
+    let existing_blocks = parse(existing)?;
+    let replacement = format_block(fence_id, payload);
+    if let Some(block) = existing_blocks.into_iter().find(|b| b.id == fence_id) {
+        let mut out = String::with_capacity(existing.len() + replacement.len());
+        let mut start_byte = 0usize;
+        let mut end_byte = existing.len();
+        let mut offset = 0usize;
+        for (idx, segment) in existing.split_inclusive('\n').enumerate() {
+            let line_no = idx + 1;
+            if line_no == block.begin_line {
+                start_byte = offset;
+            }
+            if line_no == block.end_line {
+                end_byte = offset + segment.trim_end_matches(['\r', '\n']).len();
+                break;
+            }
+            offset += segment.len();
+        }
+        out.push_str(&existing[..start_byte]);
+        out.push_str(&replacement);
+        out.push_str(&existing[end_byte..]);
+        return Ok(out);
+    }
+    if existing.is_empty() {
+        return Ok(format!("{replacement}\n"));
+    }
+    let sep = if existing.ends_with("\n\n") || existing.ends_with("\r\n\r\n") {
+        ""
+    } else if existing.ends_with('\n') {
+        "\n"
+    } else {
+        "\n\n"
+    };
+    Ok(format!("{existing}{sep}{replacement}\n"))
+}
+
+/// Remove the fenced block `fence_id` from `existing`, preserving surrounding
+/// unmanaged text. Returns `Ok(None)` if removing it leaves the file empty
+/// (whitespace only).
+///
+/// # Errors
+/// Returns [`FenceError`] on structural fence corruption.
+pub fn remove(existing: &str, fence_id: &str) -> Result<Option<String>, FenceError> {
+    let existing_blocks = parse(existing)?;
+    let Some(block) = existing_blocks.into_iter().find(|b| b.id == fence_id) else {
+        return Ok(Some(existing.to_owned()));
+    };
+    let mut start_byte = 0usize;
+    let mut end_byte = existing.len();
+    let mut offset = 0usize;
+    for (idx, segment) in existing.split_inclusive('\n').enumerate() {
+        let line_no = idx + 1;
+        if line_no == block.begin_line {
+            start_byte = offset;
+        }
+        if line_no == block.end_line {
+            end_byte = offset + segment.len();
+            break;
+        }
+        offset += segment.len();
+    }
+    let mut out = String::with_capacity(existing.len());
+    out.push_str(&existing[..start_byte]);
+    out.push_str(&existing[end_byte..]);
+    if out.trim().is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(out))
+    }
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
@@ -174,6 +268,26 @@ mod tests {
         assert_eq!(blocks.len(), 1);
         assert_eq!(blocks[0].payload, "A\nB");
         assert_eq!((blocks[0].begin_line, blocks[0].end_line), (2, 5));
+    }
+
+    #[test]
+    fn upsert_inserts_and_replaces_preserving_unmanaged_text() {
+        let initial = "user header\n";
+        let inserted = upsert(initial, "global-rules", "one\ntwo").unwrap();
+        assert!(inserted.starts_with("user header\n\n<!-- cissos:begin id=\"global-rules\" -->\n"));
+        assert!(inserted.ends_with("<!-- cissos:end id=\"global-rules\" -->\n"));
+        let replaced =
+            upsert(&format!("{inserted}user footer\n"), "global-rules", "three").unwrap();
+        assert!(replaced.starts_with("user header\n\n"));
+        assert!(replaced.ends_with("user footer\n"));
+        let blocks = parse(&replaced).unwrap();
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].payload, "three");
+        assert_eq!(
+            blocks[0].payload_sha256(),
+            sha256_bytes(b"three"),
+            "hash matches payload only"
+        );
     }
 
     #[test]

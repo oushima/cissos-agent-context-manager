@@ -6,11 +6,15 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use crate::adapter::{Adapter, AdapterSet};
+use crate::central;
 use crate::checks::{self, SecretScanner};
 use crate::env::{Env, OsProbe, PlaceholderProbe};
 use crate::error::CoreError;
 use crate::fsio::{self, NodeKind, ReadOutcome};
+use crate::git_sync::{self, SyncResult, SyncStatus};
 use crate::gitignore::RepoIgnore;
+use crate::lockfile::{self, StateLock};
+use crate::render::{self, AdoptReport, ApplyOptions, ApplyReport, DiffReport, PlanReport};
 use crate::repo_id;
 use crate::report::{
     AdapterLimits, AdapterListReport, AdapterSummary, CheckReport, CheckSummary, ExplainReport,
@@ -21,7 +25,7 @@ use crate::schema::lock::LockFile;
 use crate::schema::machine::MachineConfig;
 use crate::schema::manifest::Manifest;
 use crate::schema::{parse_versioned_json, parse_versioned_toml};
-use crate::types::{AgentId, LoadMode, Severity, SyncState};
+use crate::types::{AgentId, LoadMode, ProfileId, Severity, SyncState};
 
 /// `--agent` selection.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -512,6 +516,316 @@ impl Session {
             schema_version: REPORT_SCHEMA_VERSION,
             adapters,
         }
+    }
+
+    /// Resolve the active profile (`override` → `machine.active_profile` →
+    /// `manifest.defaults.profile`).
+    pub fn active_profile(&self, override_profile: Option<&ProfileId>) -> ProfileId {
+        override_profile
+            .cloned()
+            .or_else(|| {
+                self.config
+                    .machine
+                    .as_ref()
+                    .and_then(|m| m.active_profile.clone())
+            })
+            .unwrap_or_else(|| self.config.manifest.defaults.profile.clone())
+    }
+
+    /// Compute a deterministic render/prune plan without touching disk.
+    ///
+    /// # Errors
+    /// Returns config, safety, or unknown-agent errors.
+    pub fn plan(
+        &self,
+        profile: Option<&ProfileId>,
+        agents: &AgentSelection,
+        opts: ApplyOptions,
+    ) -> Result<PlanReport, CoreError> {
+        let selected = self.selected_agents(agents)?;
+        let active = self.active_profile(profile);
+        let lock = lockfile::read_lock(self.env.config_dir())?;
+        render::compute_plan(
+            &self.env,
+            &self.adapters,
+            &selected,
+            &self.config.manifest,
+            &self.config.store_path,
+            &active,
+            &lock,
+            self.probe.as_ref(),
+            opts,
+        )
+    }
+
+    /// Apply the computed render/prune plan atomically under `state.lock`.
+    /// Never runs network Git commands.
+    ///
+    /// # Errors
+    /// Returns [`CoreError::LockTimeout`], [`CoreError::Drift`],
+    /// [`CoreError::Fence`], [`CoreError::Safety`], or I/O errors.
+    pub fn apply(
+        &self,
+        profile: Option<&ProfileId>,
+        agents: &AgentSelection,
+        opts: ApplyOptions,
+    ) -> Result<ApplyReport, CoreError> {
+        let selected = self.selected_agents(agents)?;
+        let active = self.active_profile(profile);
+        render::apply_plan(
+            &self.env,
+            &self.adapters,
+            &selected,
+            &self.config.manifest,
+            &self.config.store_path,
+            &active,
+            self.probe.as_ref(),
+            opts,
+        )
+    }
+
+    /// Pull body edits from a 1:1 target back into the central store.
+    ///
+    /// # Errors
+    /// Refuses compiled/fenced targets or unmanaged paths.
+    pub fn pull(&self, target: &Path) -> Result<String, CoreError> {
+        render::pull_target(
+            &self.env,
+            &self.config.store_path,
+            &self.config.manifest,
+            target,
+            self.probe.as_ref(),
+        )
+    }
+
+    /// Diff a target file against the expected rendered content.
+    ///
+    /// # Errors
+    /// Returns config or I/O errors.
+    pub fn diff(
+        &self,
+        target: &Path,
+        profile: Option<&ProfileId>,
+    ) -> Result<DiffReport, CoreError> {
+        let active = self.active_profile(profile);
+        let lock = lockfile::read_lock(self.env.config_dir())?;
+        render::diff_target(
+            &self.env,
+            &self.adapters,
+            &self.config.manifest,
+            &self.config.store_path,
+            &active,
+            &lock,
+            target,
+            self.probe.as_ref(),
+        )
+    }
+
+    /// Adopt unmanaged global rules and skills into the central store.
+    /// Dry-run by default (`apply = false`).
+    ///
+    /// # Errors
+    /// Returns lock, safety, or I/O errors.
+    pub fn adopt(
+        &self,
+        agents: &AgentSelection,
+        backup_dir: Option<&Path>,
+        apply: bool,
+    ) -> Result<AdoptReport, CoreError> {
+        let selected = self.selected_agents(agents)?;
+        render::adopt(
+            &self.env,
+            &self.adapters,
+            &selected,
+            &self.config.store_path,
+            backup_dir,
+            self.probe.as_ref(),
+            apply,
+        )
+    }
+
+    /// Non-network Git sync status of the central store.
+    pub fn sync_status(&self) -> SyncStatus {
+        let settings = self
+            .config
+            .machine
+            .as_ref()
+            .map_or_else(Default::default, |m| m.git.clone());
+        git_sync::status(&self.config.store_path, &settings)
+    }
+
+    /// Decoupled Git sync (secret gate → commit → fetch → pull --rebase → push).
+    ///
+    /// # Errors
+    /// Returns [`CoreError::SecretGate`], [`CoreError::GitConflict`], or
+    /// [`CoreError::Git`].
+    pub fn sync(&self, no_push: bool, message: Option<&str>) -> Result<SyncResult, CoreError> {
+        let _guard = StateLock::exclusive(self.env.config_dir())?;
+        let settings = self
+            .config
+            .machine
+            .as_ref()
+            .map_or_else(Default::default, |m| m.git.clone());
+        git_sync::sync(
+            &self.config.store_path,
+            &settings,
+            &self.scanner,
+            no_push,
+            message,
+        )
+    }
+
+    /// List markdown and TOML files in the central store as POSIX relative paths.
+    pub fn list_store_files(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let store = &self.config.store_path;
+        if !matches!(
+            fsio::node_kind(store),
+            NodeKind::Dir | NodeKind::SymlinkToDir
+        ) {
+            return out;
+        }
+        let walker = ignore::WalkBuilder::new(store)
+            .standard_filters(false)
+            .hidden(false)
+            .follow_links(false)
+            .filter_entry(|e| !(e.depth() > 0 && e.file_name() == ".git"))
+            .build();
+        for entry in walker.filter_map(Result::ok) {
+            if !entry.file_type().is_some_and(|t| t.is_file()) {
+                continue;
+            }
+            let p = entry.path();
+            if matches!(p.extension().and_then(|e| e.to_str()), Some("md" | "toml"))
+                && let Ok(rel) = p.strip_prefix(store)
+            {
+                let rel_posix = rel
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                out.push(rel_posix);
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// Read a text file strictly inside the central store.
+    ///
+    /// # Errors
+    /// Rejects path traversal, symlinks, or missing files.
+    pub fn read_store_file(&self, rel_path: &str) -> Result<String, CoreError> {
+        if !central::is_safe_rel_path(rel_path) {
+            return Err(CoreError::InvalidArgument(format!(
+                "invalid store-relative path `{rel_path}`"
+            )));
+        }
+        let target = self.config.store_path.join(rel_path);
+        match fsio::read_text(self.probe.as_ref(), &target) {
+            ReadOutcome::Text { text, .. } => Ok(text),
+            ReadOutcome::Placeholder => Err(CoreError::CloudPlaceholder { path: target }),
+            ReadOutcome::NotFound => Err(CoreError::InvalidArgument(format!(
+                "store file `{rel_path}` not found"
+            ))),
+            ReadOutcome::TooLarge { .. } => Err(CoreError::Safety("file is too large".to_owned())),
+            ReadOutcome::Error(e) => Err(CoreError::io(&target, e)),
+        }
+    }
+
+    /// Atomically write a text file strictly inside the central store under
+    /// `state.lock`. Never triggers network Git operations.
+    ///
+    /// # Errors
+    /// Rejects path traversal, symlinks, or lock contention.
+    pub fn write_store_file(&self, rel_path: &str, content: &str) -> Result<String, CoreError> {
+        if !central::is_safe_rel_path(rel_path) {
+            return Err(CoreError::InvalidArgument(format!(
+                "invalid store-relative path `{rel_path}`"
+            )));
+        }
+        let _guard = StateLock::exclusive(self.env.config_dir())?;
+        let target = self.config.store_path.join(rel_path);
+        if matches!(
+            fsio::node_kind(&target),
+            NodeKind::SymlinkToFile | NodeKind::SymlinkToDir | NodeKind::BrokenSymlink
+        ) {
+            return Err(CoreError::Safety(format!(
+                "refusing to overwrite symlink `{}`",
+                target.display()
+            )));
+        }
+        let normalized = crate::hash::normalize_lf(content);
+        lockfile::atomic_write_bytes(&target, normalized.as_bytes(), false)?;
+        Ok(fsio::path_string(&target))
+    }
+
+    /// Discover known projects from `machine.toml` bindings and
+    /// `workspace_roots`, optionally prepending `fallback` when it is not
+    /// already listed.
+    pub fn list_projects_with_fallback(&self, fallback: Option<&Path>) -> Vec<ProjectReport> {
+        let mut projects = self.list_projects();
+        if let Some(fb) = fallback
+            && fb.is_dir()
+        {
+            let fb_id = repo_id::identify(fb, self.probe.as_ref());
+            let fb_str = fsio::path_string(&fb_id.canonical_path);
+            if !projects.iter().any(|p| p.path == fb_str) {
+                projects.insert(
+                    0,
+                    ProjectReport {
+                        path: fb_str,
+                        repo_root: fb_id.repo_root.as_deref().map(fsio::path_string),
+                        repo_fingerprint: fb_id.fingerprint.map(|f| f.as_str().to_owned()),
+                        monorepo_subpath: fb_id.monorepo_subpath,
+                    },
+                );
+            }
+        }
+        projects
+    }
+
+    /// Discover known projects from `machine.toml` bindings and
+    /// `workspace_roots` (shallow scan of direct child git repos).
+    pub fn list_projects(&self) -> Vec<ProjectReport> {
+        let mut seen = std::collections::BTreeSet::new();
+        let mut out = Vec::new();
+        let mut push_path = |p: &Path| {
+            if !matches!(fsio::node_kind(p), NodeKind::Dir | NodeKind::SymlinkToDir) {
+                return;
+            }
+            let id = repo_id::identify(p, self.probe.as_ref());
+            let key = fsio::path_string(&id.canonical_path);
+            if seen.insert(key.clone()) {
+                out.push(ProjectReport {
+                    path: key,
+                    repo_root: id.repo_root.as_deref().map(fsio::path_string),
+                    repo_fingerprint: id.fingerprint.as_ref().map(|f| f.as_str().to_owned()),
+                    monorepo_subpath: id.monorepo_subpath,
+                });
+            }
+        };
+        if let Some(m) = &self.config.machine {
+            for binding in &m.projects {
+                push_path(&binding.canonical_path);
+            }
+            for raw_root in &m.workspace_roots {
+                let root = self.env.expand(raw_root, self.env.home());
+                if let Ok(entries) = std::fs::read_dir(&root) {
+                    let mut children: Vec<PathBuf> =
+                        entries.filter_map(Result::ok).map(|e| e.path()).collect();
+                    children.sort();
+                    for child in children {
+                        if matches!(fsio::node_kind(&child), NodeKind::Dir)
+                            && child.join(".git").exists()
+                        {
+                            push_path(&child);
+                        }
+                    }
+                }
+            }
+        }
+        out
     }
 }
 

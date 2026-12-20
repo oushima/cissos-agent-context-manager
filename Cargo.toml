@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/platform", "crates/core", "crates/mcp", "crates/cli"]
+members = ["crates/platform", "crates/core", "crates/mcp", "crates/server", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,24 +13,33 @@ description = "Cissos — Agent Context Manager: inspect, check, and sync AI cod
 cissos-platform = { path = "crates/platform", version = "0.1.0" }
 cissos-core = { path = "crates/core", version = "0.1.0" }
 cissos-mcp = { path = "crates/mcp", version = "0.1.0" }
+cissos-server = { path = "crates/server", version = "0.1.0" }
 
+ammonia = "4.2"
 anyhow = "1.0.100"
+axum = "0.8"
 clap = { version = "4.6", features = ["derive"] }
 dunce = "1.0.5"
 globset = "0.4.16"
 hex = "0.4.3"
 ignore = "0.4.23"
+mime_guess = "2.0"
+pulldown-cmark = "0.13"
+rand = "0.10"
 regex = "1.11"
 rmcp = { version = "3.16", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+rust-embed = "8.14"
 schemars = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize"] }
 serde_json = "1.0"
 sha2 = "0.11"
+subtle = "2.6"
 tempfile = "3.20"
 thiserror = "2.0"
-tokio = { version = "1.47", features = ["rt", "macros", "io-std"] }
+tokio = { version = "1.47", features = ["rt", "rt-multi-thread", "macros", "io-std", "net", "signal"] }
 toml = "1.0"
+tower = { version = "0.5", features = ["util"] }
 windows-sys = { version = "0.101", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }
 
 [workspace.lints.rust]

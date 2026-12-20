@@ -1,0 +1,131 @@
+import type {
+  ApplyReport,
+  CheckReport,
+  DiffReport,
+  InspectReport,
+  PlanReport,
+  ProjectReport,
+  SyncStatus,
+} from './types';
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    ...init,
+    headers: {
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
+  });
+  if (!res.ok) {
+    let message = `HTTP ${res.status}`;
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body.error) message = body.error;
+    } catch {
+      // Keep status message.
+    }
+    throw new Error(message);
+  }
+  return (await res.json()) as T;
+}
+
+export function getProjects(): Promise<{ projects: ProjectReport[]; store_files: string[]; active_profile: string }> {
+  return request('/api/projects');
+}
+
+export function getInspect(project: string, agent = 'all'): Promise<InspectReport> {
+  const qs = new URLSearchParams({ project, agent });
+  return request(`/api/inspect?${qs.toString()}`);
+}
+
+export function getCheck(project: string, agent = 'all'): Promise<CheckReport> {
+  const qs = new URLSearchParams({ project, agent });
+  return request(`/api/check?${qs.toString()}`);
+}
+
+export function getDiff(target: string): Promise<DiffReport> {
+  const qs = new URLSearchParams({ target });
+  return request(`/api/diff?${qs.toString()}`);
+}
+
+export function getSyncStatus(): Promise<SyncStatus> {
+  return request('/api/sync/status');
+}
+
+export function getStoreFile(path: string): Promise<{ path: string; content: string }> {
+  const qs = new URLSearchParams({ path });
+  return request(`/api/file?${qs.toString()}`);
+}
+
+export function putStoreFile(path: string, content: string): Promise<{ path: string }> {
+  return request('/api/file', {
+    method: 'PUT',
+    body: JSON.stringify({ path, content }),
+  });
+}
+
+export function previewMarkdown(markdown: string): Promise<{ html: string }> {
+  return request('/api/preview-markdown', {
+    method: 'POST',
+    body: JSON.stringify({ markdown }),
+  });
+}
+
+export function postPlan(agent = 'all', profile?: string): Promise<PlanReport> {
+  return request('/api/plan', {
+    method: 'POST',
+    body: JSON.stringify({ agent, profile: profile || null }),
+  });
+}
+
+export function postApply(agent = 'all', force = false, profile?: string): Promise<ApplyReport> {
+  return request('/api/apply', {
+    method: 'POST',
+    body: JSON.stringify({ agent, force, profile: profile || null }),
+  });
+}
+
+export function postPull(target: string): Promise<{ central_path: string }> {
+  return request('/api/pull', {
+    method: 'POST',
+    body: JSON.stringify({ target }),
+  });
+}
+
+export function postSync(noPush = false, message?: string): Promise<{ committed: boolean; pushed: boolean; status: SyncStatus }> {
+  return request('/api/sync', {
+    method: 'POST',
+    body: JSON.stringify({ no_push: noPush, message: message || null }),
+  });
+}
+
+export function formatBytes(bytes: number): string {
+  return `${bytes.toLocaleString('en-US')} B`;
+}
+
+export function formatTokens(tokens: number): string {
+  return `~${tokens.toLocaleString('en-US')} est.`;
+}
+
+export function shortPath(full: string): string {
+  const parts = full.split('/');
+  if (parts.length <= 3) return full;
+  return `…/${parts.slice(-2).join('/')}`;
+}
+
+export function fileName(full: string): string {
+  const parts = full.split('/');
+  return parts[parts.length - 1] || full;
+}
+
+export function agentColor(agent: string): string {
+  if (agent === 'claude') return 'var(--claude)';
+  if (agent === 'codex') return 'var(--codex)';
+  if (agent === 'antigravity') return 'var(--antigravity)';
+  return 'var(--accent)';
+}
+
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

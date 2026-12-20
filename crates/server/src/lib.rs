@@ -1,0 +1,626 @@
+//! # cissos-server
+//!
+//! Hardened localhost HTTP API and embedded Svelte 5 UI for **Cissos — Agent
+//! Context Manager**.
+//!
+//! Security contract (§7):
+//! - Binds strictly to `127.0.0.1:0` (ephemeral loopback port).
+//! - Single-use 256-bit CSPRNG bootstrap token exchanged via
+//!   `GET /auth/callback?token=<hex>` (constant-time compare) for a separate
+//!   256-bit `HttpOnly; SameSite=Strict` session cookie.
+//! - Every route rejects non-loopback `Host` headers (`403`, DNS rebinding).
+//! - Mutating methods (`POST`, `PUT`, `DELETE`, `PATCH`) require matching
+//!   `Origin` AND `Sec-Fetch-Site: same-origin` (`403`, CSRF).
+//! - Strict CSP, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`.
+//! - Markdown previews rendered via `pulldown-cmark` and sanitized via
+//!   `ammonia::clean`.
+//! - All synchronous `cissos-core` calls run inside `tokio::task::spawn_blocking`.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use axum::extract::{Query, Request, State};
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{IntoResponse, Redirect, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use cissos_core::{
+    AgentSelection, ApplyOptions, CheckRequest, CoreError, Env, ErrorKind, InspectRequest,
+    ProfileId, ProjectPath, Session,
+};
+use pulldown_cmark::{Options as MdOptions, Parser as MdParser, html as md_html};
+use rust_embed::RustEmbed;
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use subtle::ConstantTimeEq;
+use tokio::net::TcpListener;
+
+const SESSION_COOKIE: &str = "cissos_session";
+const CSP_HEADER: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
+
+#[derive(RustEmbed)]
+#[folder = "../../web/dist"]
+struct Assets;
+
+/// Server configuration and cryptographic state.
+#[derive(Clone)]
+pub struct AppState {
+    env: Env,
+    fallback_project: Option<PathBuf>,
+    port: u16,
+    bootstrap_token: Arc<Mutex<Option<String>>>,
+    session_id: String,
+}
+
+impl std::fmt::Debug for AppState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AppState")
+            .field("port", &self.port)
+            .field("fallback_project", &self.fallback_project)
+            .finish_non_exhaustive()
+    }
+}
+
+fn random_hex_256() -> String {
+    let mut bytes = [0u8; 32];
+    rand::fill(&mut bytes);
+    hex::encode(bytes)
+}
+
+impl AppState {
+    /// Build state bound to `port` using `env` and an optional fallback project
+    /// directory (shown first when `machine.toml` has no bindings yet).
+    pub fn new(env: Env, fallback_project: Option<PathBuf>, port: u16) -> (Self, String) {
+        let token = random_hex_256();
+        let session_id = random_hex_256();
+        let state = Self {
+            env,
+            fallback_project,
+            port,
+            bootstrap_token: Arc::new(Mutex::new(Some(token.clone()))),
+            session_id,
+        };
+        (state, token)
+    }
+
+    fn host_allowed(&self, host: &str) -> bool {
+        host == format!("127.0.0.1:{}", self.port) || host == format!("localhost:{}", self.port)
+    }
+
+    fn origin_allowed(&self, origin: &str) -> bool {
+        origin == format!("http://127.0.0.1:{}", self.port)
+            || origin == format!("http://localhost:{}", self.port)
+    }
+}
+
+/// Server startup/runtime errors.
+#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+pub enum ServerError {
+    /// Binding or serving failed.
+    #[error("server I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    /// Could not initialize the async runtime.
+    #[error("runtime error: {0}")]
+    Runtime(String),
+}
+
+fn json_error(status: StatusCode, msg: impl Into<String>) -> Response {
+    (status, Json(json!({ "error": msg.into() }))).into_response()
+}
+
+fn map_core_error(err: &CoreError) -> Response {
+    let status = match err.kind() {
+        ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
+        ErrorKind::Safety => StatusCode::CONFLICT,
+        _ => StatusCode::INTERNAL_SERVER_ERROR,
+    };
+    json_error(status, err.to_string())
+}
+
+fn extract_cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|s| s.split(';'))
+        .find_map(|pair| {
+            let (k, v) = pair.trim().split_once('=')?;
+            (k.trim() == name).then_some(v.trim())
+        })
+}
+
+fn session_valid(headers: &HeaderMap, expected: &str) -> bool {
+    let Some(got) = extract_cookie(headers, SESSION_COOKIE) else {
+        return false;
+    };
+    got.len() == expected.len() && bool::from(got.as_bytes().ct_eq(expected.as_bytes()))
+}
+
+async fn security_headers_and_guards(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> Response {
+    // 1. DNS rebinding guard: Host must be strictly 127.0.0.1:<port> or localhost:<port>.
+    let host_ok = req
+        .headers()
+        .get(header::HOST)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|h| state.host_allowed(h));
+    if !host_ok {
+        return attach_headers(json_error(StatusCode::FORBIDDEN, "invalid Host header"));
+    }
+
+    // 2. CSRF guard on mutating HTTP methods.
+    let mutating = matches!(
+        *req.method(),
+        Method::POST | Method::PUT | Method::DELETE | Method::PATCH
+    );
+    if mutating {
+        let origin_ok = req
+            .headers()
+            .get(header::ORIGIN)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|o| state.origin_allowed(o));
+        let fetch_ok = req
+            .headers()
+            .get("sec-fetch-site")
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|s| s == "same-origin");
+        if !origin_ok || !fetch_ok {
+            return attach_headers(json_error(
+                StatusCode::FORBIDDEN,
+                "CSRF check failed: missing or mismatched Origin / Sec-Fetch-Site",
+            ));
+        }
+    }
+
+    // 3. Session cookie required on all /api/* routes.
+    if req.uri().path().starts_with("/api/") && !session_valid(req.headers(), &state.session_id) {
+        return attach_headers(json_error(StatusCode::UNAUTHORIZED, "unauthorized"));
+    }
+
+    attach_headers(next.run(req).await)
+}
+
+fn attach_headers(mut res: Response) -> Response {
+    let h = res.headers_mut();
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(CSP_HEADER),
+    );
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    res
+}
+
+async fn run_core<T, F>(f: F) -> Result<T, Response>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, CoreError> + Send + 'static,
+{
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|e| json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+        .map_err(|e| map_core_error(&e))
+}
+
+/// Sanitize Markdown into XSS-safe HTML (`pulldown-cmark` → `ammonia::clean`).
+pub fn render_safe_markdown(markdown: &str) -> String {
+    let mut opts = MdOptions::empty();
+    opts.insert(MdOptions::ENABLE_TABLES);
+    opts.insert(MdOptions::ENABLE_STRIKETHROUGH);
+    opts.insert(MdOptions::ENABLE_TASKLISTS);
+    let parser = MdParser::new_ext(markdown, opts);
+    let mut raw_html = String::new();
+    md_html::push_html(&mut raw_html, parser);
+    ammonia::clean(&raw_html)
+}
+
+// ------------------------------------------------------------------ auth
+
+#[derive(Debug, Deserialize)]
+struct AuthQuery {
+    token: String,
+}
+
+async fn auth_callback(State(state): State<AppState>, Query(q): Query<AuthQuery>) -> Response {
+    let consumed = {
+        let Ok(mut guard) = state.bootstrap_token.lock() else {
+            return json_error(StatusCode::INTERNAL_SERVER_ERROR, "token lock poisoned");
+        };
+        let Some(expected) = guard.as_ref() else {
+            return json_error(StatusCode::FORBIDDEN, "bootstrap token already consumed");
+        };
+        let matched = q.token.len() == expected.len()
+            && bool::from(q.token.as_bytes().ct_eq(expected.as_bytes()));
+        if matched {
+            *guard = None;
+            true
+        } else {
+            false
+        }
+    };
+    if !consumed {
+        return json_error(StatusCode::FORBIDDEN, "invalid bootstrap token");
+    }
+    let cookie = format!(
+        "{SESSION_COOKIE}={}; HttpOnly; SameSite=Strict; Path=/",
+        state.session_id
+    );
+    let mut resp = Redirect::to("/").into_response();
+    if let Ok(val) = HeaderValue::from_str(&cookie) {
+        resp.headers_mut().insert(header::SET_COOKIE, val);
+    }
+    resp
+}
+
+// ------------------------------------------------------------- read API
+
+async fn api_projects(State(state): State<AppState>) -> Response {
+    let env = state.env;
+    let fallback = state.fallback_project;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let projects = session.list_projects_with_fallback(fallback.as_deref());
+        let store_files = session.list_store_files();
+        let active_profile = session.active_profile(None).to_string();
+        Ok(json!({
+            "projects": projects,
+            "store_files": store_files,
+            "active_profile": active_profile,
+        }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct InspectQuery {
+    project: String,
+    #[serde(default = "default_all")]
+    agent: String,
+}
+
+fn default_all() -> String {
+    "all".to_owned()
+}
+
+async fn api_inspect(State(state): State<AppState>, Query(q): Query<InspectQuery>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let project = ProjectPath::from_untrusted_absolute(&q.project)?;
+        let agents: AgentSelection = q.agent.parse()?;
+        session.inspect(&InspectRequest::new(project).agents(agents))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct CheckQuery {
+    project: String,
+    #[serde(default = "default_all")]
+    agent: String,
+}
+
+async fn api_check(State(state): State<AppState>, Query(q): Query<CheckQuery>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let project = ProjectPath::from_untrusted_absolute(&q.project)?;
+        let agents: AgentSelection = q.agent.parse()?;
+        session.check(&CheckRequest::new(project).agents(agents))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct DiffQuery {
+    target: String,
+}
+
+async fn api_diff(State(state): State<AppState>, Query(q): Query<DiffQuery>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        session.diff(std::path::Path::new(&q.target), None)
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+async fn api_sync_status(State(state): State<AppState>) -> Response {
+    let env = state.env;
+    let res = run_core(move || Ok(Session::load(env)?.sync_status())).await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct FileQuery {
+    path: String,
+}
+
+async fn api_get_file(State(state): State<AppState>, Query(q): Query<FileQuery>) -> Response {
+    let env = state.env;
+    let path = q.path.clone();
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let content = session.read_store_file(&q.path)?;
+        Ok(json!({ "path": path, "content": content }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct PreviewRequest {
+    markdown: String,
+}
+
+async fn api_preview_markdown(Json(body): Json<PreviewRequest>) -> Response {
+    let html = render_safe_markdown(&body.markdown);
+    Json(json!({ "html": html })).into_response()
+}
+
+// ----------------------------------------------------------- mutate API
+
+#[derive(Debug, Deserialize)]
+struct PlanBody {
+    #[serde(default = "default_all")]
+    agent: String,
+    #[serde(default)]
+    profile: Option<String>,
+}
+
+async fn api_plan(State(state): State<AppState>, Json(body): Json<PlanBody>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let agents: AgentSelection = body.agent.parse()?;
+        let profile = body
+            .profile
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(str::parse::<ProfileId>)
+            .transpose()?;
+        session.plan(profile.as_ref(), &agents, ApplyOptions::default())
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ApplyBody {
+    #[serde(default = "default_all")]
+    agent: String,
+    #[serde(default)]
+    force: bool,
+    #[serde(default)]
+    profile: Option<String>,
+}
+
+async fn api_apply(State(state): State<AppState>, Json(body): Json<ApplyBody>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let agents: AgentSelection = body.agent.parse()?;
+        let profile = body
+            .profile
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .map(str::parse::<ProfileId>)
+            .transpose()?;
+        session.apply(
+            profile.as_ref(),
+            &agents,
+            ApplyOptions {
+                force: body.force,
+                allow_symlink: false,
+            },
+        )
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct PullBody {
+    target: String,
+}
+
+async fn api_pull(State(state): State<AppState>, Json(body): Json<PullBody>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let central_path = session.pull(std::path::Path::new(&body.target))?;
+        Ok(json!({ "central_path": central_path }))
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct PutFileBody {
+    path: String,
+    content: String,
+}
+
+#[derive(Debug, Serialize)]
+struct PutFileResponse {
+    path: String,
+}
+
+async fn api_put_file(State(state): State<AppState>, Json(body): Json<PutFileBody>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        let path = session.write_store_file(&body.path, &body.content)?;
+        Ok(PutFileResponse { path })
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct SyncBody {
+    #[serde(default)]
+    no_push: bool,
+    #[serde(default)]
+    message: Option<String>,
+}
+
+async fn api_sync(State(state): State<AppState>, Json(body): Json<SyncBody>) -> Response {
+    let env = state.env;
+    let res = run_core(move || {
+        let session = Session::load(env)?;
+        session.sync(body.no_push, body.message.as_deref())
+    })
+    .await;
+    match res {
+        Ok(v) => Json(v).into_response(),
+        Err(r) => r,
+    }
+}
+
+// --------------------------------------------------------- static files
+
+async fn static_asset(uri: axum::http::Uri) -> Response {
+    let raw = uri.path().trim_start_matches('/');
+    let path = if raw.is_empty() { "index.html" } else { raw };
+    let file = Assets::get(path).or_else(|| {
+        if path.contains('.') {
+            None
+        } else {
+            Assets::get("index.html")
+        }
+    });
+    match file {
+        Some(content) => {
+            let mime = mime_guess::from_path(if path.contains('.') {
+                path
+            } else {
+                "index.html"
+            })
+            .first_or_octet_stream();
+            (
+                [(header::CONTENT_TYPE, mime.as_ref().to_owned())],
+                content.data.into_owned(),
+            )
+                .into_response()
+        }
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// Build the Axum router with all security middleware attached.
+pub fn build_router(state: AppState) -> Router {
+    Router::new()
+        .route("/auth/callback", get(auth_callback))
+        .route("/api/projects", get(api_projects))
+        .route("/api/inspect", get(api_inspect))
+        .route("/api/check", get(api_check))
+        .route("/api/diff", get(api_diff))
+        .route("/api/sync/status", get(api_sync_status))
+        .route("/api/file", get(api_get_file).put(api_put_file))
+        .route("/api/preview-markdown", post(api_preview_markdown))
+        .route("/api/plan", post(api_plan))
+        .route("/api/apply", post(api_apply))
+        .route("/api/pull", post(api_pull))
+        .route("/api/sync", post(api_sync))
+        .fallback(static_asset)
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            security_headers_and_guards,
+        ))
+        .with_state(state)
+}
+
+/// Start the hardened localhost server on `127.0.0.1:0` (ephemeral port).
+/// Prints the single-use authenticated URL to `stdout` (flushed immediately),
+/// optionally opens the default browser, and runs until interrupted.
+///
+/// # Errors
+/// Returns [`ServerError`] if binding or serving fails.
+pub fn run_ui(
+    env: Env,
+    fallback_project: Option<PathBuf>,
+    no_open: bool,
+) -> Result<(), ServerError> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| ServerError::Runtime(e.to_string()))?;
+
+    runtime.block_on(async move {
+        let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await?;
+        let addr = listener.local_addr()?;
+        let port = addr.port();
+        let (state, token) = AppState::new(env, fallback_project, port);
+        let url = format!("http://127.0.0.1:{port}/auth/callback?token={token}");
+        {
+            use std::io::Write as _;
+            let mut out = std::io::stdout().lock();
+            let _ = writeln!(out, "{url}");
+            let _ = out.flush();
+        }
+        if !no_open {
+            open_browser(&url);
+        }
+        let app = build_router(state);
+        axum::serve(listener, app).await?;
+        Ok(())
+    })
+}
+
+fn open_browser(url: &str) {
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg(url).spawn();
+    #[cfg(target_os = "linux")]
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+    #[cfg(windows)]
+    let _ = std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn();
+}

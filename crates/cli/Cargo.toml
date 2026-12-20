@@ -14,6 +14,7 @@ path = "src/main.rs"
 anyhow = { workspace = true }
 cissos-core = { workspace = true }
 cissos-mcp = { workspace = true }
+cissos-server = { workspace = true }
 clap = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -4,7 +4,10 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use cissos_core::report::{AdapterListReport, ExplainReport};
-use cissos_core::{CheckReport, Env, InspectReport, Severity};
+use cissos_core::{
+    AdoptReport, ApplyReport, CheckReport, Env, InspectReport, PlanReport, Severity, SyncResult,
+    SyncStatus,
+};
 
 /// `12345` → `12,345`.
 pub(crate) fn thousands(n: u64) -> String {
@@ -179,6 +182,89 @@ pub(crate) fn adapters(report: &AdapterListReport) -> String {
             l.on_overflow
         );
     }
+    s
+}
+
+pub(crate) fn adopt(report: &AdoptReport) -> String {
+    let mut s = String::new();
+    let mode = if report.applied { "applied" } else { "dry-run" };
+    let _ = writeln!(s, "Adopt ({mode}): {} item(s)", report.items.len());
+    if let Some(dir) = &report.backup_dir {
+        let _ = writeln!(s, "  backup: {dir}");
+    }
+    for item in &report.items {
+        let _ = writeln!(
+            s,
+            "  [{:<5}] {:<12} {} -> {}",
+            item.item_kind, item.agent, item.source, item.central_dest
+        );
+    }
+    if !report.applied && !report.items.is_empty() {
+        let _ = writeln!(s, "Re-run with --apply to back up and import.");
+    }
+    s
+}
+
+pub(crate) fn plan(report: &PlanReport) -> String {
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        "Plan (profile {}): {} change(s), blocked={}",
+        report.profile, report.change_count, report.has_blocked
+    );
+    for item in &report.items {
+        let _ = writeln!(
+            s,
+            "  {:<9} [{:<11}] {}  ({})",
+            snake(&item.action),
+            item.agent,
+            item.target,
+            item.reason
+        );
+    }
+    s
+}
+
+pub(crate) fn apply(report: &ApplyReport) -> String {
+    let mut s = String::new();
+    let _ = writeln!(
+        s,
+        "Applied (profile {}): {} written, {} pruned, {} unchanged",
+        report.profile,
+        report.written.len(),
+        report.pruned.len(),
+        report.unchanged
+    );
+    for w in &report.written {
+        let _ = writeln!(s, "  wrote  {w}");
+    }
+    for p in &report.pruned {
+        let _ = writeln!(s, "  pruned {p}");
+    }
+    s
+}
+
+pub(crate) fn sync_status(status: &SyncStatus) -> String {
+    if !status.is_repo {
+        return "Store sync: offline (not a git repository)\n".to_owned();
+    }
+    format!(
+        "Store sync: {} (branch={}, remote={}, dirty={}, ahead={}, behind={})\n",
+        status.label,
+        status.branch.as_deref().unwrap_or("detached"),
+        status.remote.as_deref().unwrap_or("none"),
+        status.dirty_count,
+        status.unpushed_count,
+        status.behind_count
+    )
+}
+
+pub(crate) fn sync_result(res: &SyncResult) -> String {
+    let mut s = format!(
+        "Sync complete: committed={}, pushed={}\n",
+        res.committed, res.pushed
+    );
+    s.push_str(&sync_status(&res.status));
     s
 }
 

@@ -12,8 +12,8 @@ use std::process::ExitCode;
 
 use anyhow::Context;
 use cissos_core::{
-    AgentSelection, CheckRequest, CoreError, Env, ExplainRequest, InspectRequest, ProjectPath,
-    Session, exit,
+    AgentSelection, ApplyOptions, CheckRequest, CoreError, Env, ExplainRequest, InspectRequest,
+    ProfileId, ProjectPath, Session, exit,
 };
 use clap::{ArgAction, Args, Parser, Subcommand, ValueEnum};
 
@@ -37,6 +37,16 @@ enum Command {
     Check(CheckArgs),
     /// Serve the read-only MCP server over stdio (no logs on stdout).
     Mcp,
+    /// Import unmanaged global rules/skills into the central store (dry-run by default).
+    Adopt(AdoptArgs),
+    /// Compute the deterministic render/prune plan without touching disk.
+    Plan(PlanArgs),
+    /// Apply the central store to agent targets atomically under state.lock.
+    Apply(ApplyArgs),
+    /// Secret-gated decoupled Git sync for the central store.
+    Sync(SyncArgs),
+    /// Launch the hardened localhost web UI on 127.0.0.1:0.
+    Ui(UiArgs),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -84,6 +94,80 @@ struct CheckArgs {
     /// Treat warnings as failures.
     #[arg(long)]
     strict: bool,
+}
+
+#[derive(Debug, Args)]
+struct AdoptArgs {
+    /// Write backup archive, central store files, and lock.json (default is dry-run).
+    #[arg(long)]
+    apply: bool,
+    /// Agent to adopt from: claude, codex, antigravity, or all.
+    #[arg(long, default_value = "all", value_name = "AGENT")]
+    agent: String,
+    /// Custom backup directory (defaults to ~/.config/cissos/backups/<timestamp>).
+    #[arg(long, value_name = "PATH")]
+    backup_dir: Option<PathBuf>,
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+}
+
+#[derive(Debug, Args)]
+struct PlanArgs {
+    /// Profile override.
+    #[arg(long, value_name = "ID")]
+    profile: Option<String>,
+    /// Agent: claude, codex, antigravity, or all.
+    #[arg(long, default_value = "all", value_name = "AGENT")]
+    agent: String,
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+}
+
+#[derive(Debug, Args)]
+struct ApplyArgs {
+    /// Profile override.
+    #[arg(long, value_name = "ID")]
+    profile: Option<String>,
+    /// Agent: claude, codex, antigravity, or all.
+    #[arg(long, default_value = "all", value_name = "AGENT")]
+    agent: String,
+    /// Overwrite drifted targets.
+    #[arg(long)]
+    force: bool,
+    /// Allow writing through existing symlinks (never default).
+    #[arg(long)]
+    allow_symlink: bool,
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+}
+
+#[derive(Debug, Args)]
+struct SyncArgs {
+    /// Report status without committing, fetching, or pushing.
+    #[arg(long)]
+    status_only: bool,
+    /// Commit and rebase without pushing.
+    #[arg(long)]
+    no_push: bool,
+    /// Commit message.
+    #[arg(long, value_name = "MSG")]
+    message: Option<String>,
+    /// Output format.
+    #[arg(long, value_enum, default_value_t = Format::Text)]
+    format: Format,
+}
+
+#[derive(Debug, Args)]
+struct UiArgs {
+    /// Print the authenticated URL without opening a browser.
+    #[arg(long)]
+    no_open: bool,
+    /// Initial project directory to display.
+    #[arg(long, default_value = ".", value_name = "PATH")]
+    project: PathBuf,
 }
 
 fn emit(text: &str) -> anyhow::Result<()> {
@@ -162,6 +246,86 @@ fn run_check(args: &CheckArgs) -> anyhow::Result<u8> {
     })
 }
 
+fn run_adopt(args: &AdoptArgs) -> anyhow::Result<u8> {
+    let session = Session::load(Env::from_process()?)?;
+    let report = session.adopt(&args.agent.parse()?, args.backup_dir.as_deref(), args.apply)?;
+    match args.format {
+        Format::Json => emit_json(&report, false)?,
+        Format::Text => emit(&render::adopt(&report))?,
+    }
+    Ok(exit::OK)
+}
+
+fn parse_profile(raw: Option<&str>) -> Result<Option<ProfileId>, CoreError> {
+    raw.filter(|s| !s.is_empty()).map(str::parse).transpose()
+}
+
+fn run_plan(args: &PlanArgs) -> anyhow::Result<u8> {
+    let session = Session::load(Env::from_process()?)?;
+    let profile = parse_profile(args.profile.as_deref())?;
+    let report = session.plan(
+        profile.as_ref(),
+        &args.agent.parse()?,
+        ApplyOptions::default(),
+    )?;
+    match args.format {
+        Format::Json => emit_json(&report, false)?,
+        Format::Text => emit(&render::plan(&report))?,
+    }
+    Ok(if report.has_blocked {
+        exit::SAFETY
+    } else {
+        exit::OK
+    })
+}
+
+fn run_apply(args: &ApplyArgs) -> anyhow::Result<u8> {
+    let session = Session::load(Env::from_process()?)?;
+    let profile = parse_profile(args.profile.as_deref())?;
+    let report = session.apply(
+        profile.as_ref(),
+        &args.agent.parse()?,
+        ApplyOptions {
+            force: args.force,
+            allow_symlink: args.allow_symlink,
+        },
+    )?;
+    match args.format {
+        Format::Json => emit_json(&report, false)?,
+        Format::Text => emit(&render::apply(&report))?,
+    }
+    Ok(exit::OK)
+}
+
+fn run_sync(args: &SyncArgs) -> anyhow::Result<u8> {
+    let session = Session::load(Env::from_process()?)?;
+    if args.status_only {
+        let status = session.sync_status();
+        match args.format {
+            Format::Json => emit_json(&status, false)?,
+            Format::Text => emit(&render::sync_status(&status))?,
+        }
+        return Ok(exit::OK);
+    }
+    let result = session.sync(args.no_push, args.message.as_deref())?;
+    match args.format {
+        Format::Json => emit_json(&result, false)?,
+        Format::Text => emit(&render::sync_result(&result))?,
+    }
+    Ok(exit::OK)
+}
+
+fn run_ui(args: &UiArgs) -> anyhow::Result<u8> {
+    let env = Env::from_process()?;
+    let fallback = if args.project.as_os_str().is_empty() {
+        None
+    } else {
+        std::fs::canonicalize(&args.project).ok()
+    };
+    cissos_server::run_ui(env, fallback, args.no_open)?;
+    Ok(exit::OK)
+}
+
 fn run(cli: &Cli) -> anyhow::Result<u8> {
     match &cli.command {
         Command::Inspect(args) => run_inspect(args),
@@ -170,6 +334,11 @@ fn run(cli: &Cli) -> anyhow::Result<u8> {
             cissos_mcp::run_stdio()?;
             Ok(exit::OK)
         }
+        Command::Adopt(args) => run_adopt(args),
+        Command::Plan(args) => run_plan(args),
+        Command::Apply(args) => run_apply(args),
+        Command::Sync(args) => run_sync(args),
+        Command::Ui(args) => run_ui(args),
     }
 }
 

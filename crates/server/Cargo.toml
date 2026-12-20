@@ -1,0 +1,30 @@
+[package]
+name = "cissos-server"
+description = "Hardened localhost axum HTTP API and embedded Svelte 5 UI for Cissos."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+ammonia = { workspace = true }
+axum = { workspace = true }
+cissos-core = { workspace = true }
+hex = { workspace = true }
+mime_guess = { workspace = true }
+pulldown-cmark = { workspace = true }
+rand = { workspace = true }
+rust-embed = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+
+[dev-dependencies]
+dunce = { workspace = true }
+tempfile = { workspace = true }
+tower = { workspace = true }
+
+[lints]
+workspace = true

@@ -12,16 +12,21 @@
 
 pub mod adapter;
 pub mod bundle;
+pub mod central;
 pub mod checks;
 pub mod engine;
 pub mod env;
 pub mod error;
 pub mod fence;
 pub mod frontmatter;
+pub mod git_sync;
 pub mod hash;
+pub mod lockfile;
+pub mod render;
 pub mod repo_id;
 pub mod report;
 pub mod schema;
+pub mod time;
 pub mod tokens;
 pub mod types;
 
@@ -30,14 +35,22 @@ mod gitignore;
 mod includes;
 mod resolver;
 
+pub use central::{CentralLoadMode, CentralRule, CentralScope, CentralSkill};
 pub use engine::{
     AgentSelection, CheckRequest, ExplainRequest, InspectRequest, LoadedConfig, ProjectPath,
     Session,
 };
 pub use env::{Env, HostOs, OsProbe, PlaceholderProbe};
 pub use error::{CoreError, ErrorKind, exit};
+pub use git_sync::{SyncResult, SyncStatus};
+pub use lockfile::StateLock;
+pub use render::{
+    AdoptItem, AdoptReport, ApplyOptions, ApplyReport, DiffReport, PlanAction, PlanItem, PlanReport,
+};
 pub use report::{
     AdapterListReport, AgentReport, CheckReport, ContextEntry, ExplainReport, Finding,
-    InspectReport,
+    InspectReport, ProjectReport,
 };
-pub use types::{AgentId, EntryKind, LoadMode, Origin, Scope, Severity, SyncState};
+pub use types::{
+    AgentId, EntryKind, LoadMode, Origin, ProfileId, RenderKind, Scope, Severity, SyncState,
+};

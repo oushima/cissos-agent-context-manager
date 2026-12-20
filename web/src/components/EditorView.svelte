@@ -1,0 +1,184 @@
+<script lang="ts">
+  import type { SyncStatus } from '../lib/types';
+  import { getStoreFile, postSync, previewMarkdown, putStoreFile } from '../lib/api';
+
+  interface Props {
+    files: string[];
+    syncStatus: SyncStatus | null;
+    onSyncChange: (status: SyncStatus) => void;
+    onSaved: () => void;
+  }
+
+  let { files, syncStatus, onSyncChange, onSaved }: Props = $props();
+  let activePath = $state<string>('rules/default.md');
+  let content = $state<string>('');
+  let previewHtml = $state<string>('');
+  let saving = $state(false);
+  let syncing = $state(false);
+  let notice = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  let previewTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const syncPillClass = $derived.by(() => {
+    if (!syncStatus || syncStatus.label === 'offline') return 'pill-neutral';
+    if (syncStatus.label === 'synced') return 'pill-ok';
+    if (syncStatus.label === 'conflict') return 'pill-err';
+    return 'pill-warn';
+  });
+
+  $effect(() => {
+    if (files.length > 0 && !files.includes(activePath) && content === '') {
+      void openFile(files[0]);
+    }
+  });
+
+  async function openFile(path: string) {
+    activePath = path;
+    notice = null;
+    try {
+      const res = await getStoreFile(path);
+      content = res.content;
+      await refreshPreview(res.content);
+    } catch (e) {
+      notice = { kind: 'err', text: e instanceof Error ? e.message : 'Failed to load file' };
+    }
+  }
+
+  async function refreshPreview(md: string) {
+    try {
+      const res = await previewMarkdown(md);
+      previewHtml = res.html;
+    } catch {
+      // Keep previous preview while typing.
+    }
+  }
+
+  function handleInput(e: Event) {
+    const val = (e.currentTarget as HTMLTextAreaElement).value;
+    content = val;
+    if (previewTimer) clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => void refreshPreview(val), 120);
+  }
+
+  async function saveLocal() {
+    if (!activePath.trim()) return;
+    saving = true;
+    notice = null;
+    try {
+      await putStoreFile(activePath.trim(), content);
+      notice = { kind: 'ok', text: `Saved ${activePath} locally (offline-safe).` };
+      onSaved();
+    } catch (e) {
+      notice = { kind: 'err', text: e instanceof Error ? e.message : 'Save failed' };
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function runSync() {
+    syncing = true;
+    notice = null;
+    try {
+      const res = await postSync(false);
+      onSyncChange(res.status);
+      notice = {
+        kind: 'ok',
+        text: `Sync complete${res.committed ? ' · committed' : ''}${res.pushed ? ' · pushed' : ''}.`,
+      };
+    } catch (e) {
+      notice = { kind: 'err', text: e instanceof Error ? e.message : 'Sync failed' };
+    } finally {
+      syncing = false;
+    }
+  }
+</script>
+
+<div class="grid gap-4 lg:grid-cols-[240px_1fr]">
+  <aside class="surface p-3 h-fit space-y-2">
+    <div class="flex items-center justify-between">
+      <h3 class="text-[12px] font-semibold uppercase tracking-wide text-[var(--text-muted)] m-0">
+        Central Store
+      </h3>
+      <button
+        class="btn !h-7 !px-2 !text-[11px]"
+        onclick={() => {
+          activePath = 'rules/new-rule.md';
+          content = '---\nid: new-rule\ndescription: New rule\nscope: global\nload_mode: always_on\npriority: 100\n---\nWrite your rule here.\n';
+          void refreshPreview(content);
+        }}
+      >New</button>
+    </div>
+    {#if files.length === 0}
+      <p class="text-[12px] text-[var(--text-muted)] m-0">
+        No files in central store yet. Click New to author a rule or run <span class="mono">cissos adopt --apply</span>.
+      </p>
+    {:else}
+      <div class="space-y-1">
+        {#each files as f (f)}
+          <button
+            class="w-full text-left px-2.5 py-1.5 rounded text-[12px] mono truncate border cursor-pointer transition-colors {activePath === f
+              ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)]'
+              : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}"
+            onclick={() => openFile(f)}
+          >{f}</button>
+        {/each}
+      </div>
+    {/if}
+  </aside>
+
+  <section class="surface overflow-hidden flex flex-col">
+    <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--bg-subtle)] flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <input
+          type="text"
+          class="mono !h-8 px-2.5 w-56 max-w-full"
+          bind:value={activePath}
+          placeholder="rules/example.md"
+          aria-label="Store file path"
+        />
+        <span class="pill {syncPillClass}">{syncStatus?.label ?? 'offline'}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button class="btn" disabled={syncing} onclick={runSync}>
+          {syncing ? 'Syncing' : 'Sync Git'}
+        </button>
+        <button class="btn btn-primary" disabled={saving} onclick={saveLocal}>
+          {saving ? 'Saving' : 'Save Local'}
+        </button>
+      </div>
+    </div>
+
+    {#if notice}
+      <div class="px-4 py-2 text-[12px] border-b border-[var(--border)] {notice.kind === 'ok' ? 'text-[var(--ok)] bg-[var(--ok-soft)]' : 'text-[var(--err)] bg-[var(--err-soft)]'}">
+        {notice.text}
+      </div>
+    {/if}
+
+    <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] min-h-[420px]">
+      <div class="flex flex-col">
+        <div class="px-3 py-1.5 text-[11px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border)]">
+          Markdown Source (LF)
+        </div>
+        <textarea
+          class="flex-1 w-full p-3 mono text-[13px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[380px]"
+          value={content}
+          oninput={handleInput}
+          placeholder="Write agent-agnostic markdown rules"
+          aria-label="Markdown editor"
+        ></textarea>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <div class="px-3 py-1.5 text-[11px] uppercase tracking-wide text-[var(--text-muted)] border-b border-[var(--border)]">
+          Sanitized Preview
+        </div>
+        <div class="p-4 md-preview overflow-auto min-h-[380px]">
+          {#if previewHtml}
+            <!-- HTML is rendered server-side by pulldown-cmark and sanitized by ammonia::clean -->
+            {@html previewHtml}
+          {:else}
+            <p class="text-[13px] text-[var(--text-muted)] m-0">Preview appears here as you type.</p>
+          {/if}
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

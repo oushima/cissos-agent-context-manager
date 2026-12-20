@@ -110,6 +110,44 @@ pub enum CoreError {
         /// Path of the placeholder.
         path: PathBuf,
     },
+    /// A safety guard refused a mutating operation (exit code 3).
+    #[error("safety halt: {0}")]
+    Safety(String),
+    /// Advisory lock contention on `state.lock` (exit code 3).
+    #[error("could not acquire lock at {} within timeout", path.display())]
+    LockTimeout {
+        /// Lock file path.
+        path: PathBuf,
+    },
+    /// Fenced managed block corruption (exit code 3).
+    #[error("corrupt fenced block in {}: {message}", path.display())]
+    Fence {
+        /// File containing the corrupt fence.
+        path: PathBuf,
+        /// Structural error detail.
+        message: String,
+    },
+    /// Target has local edits that disagree with `lock.json` (exit code 3).
+    #[error("drifted target at {} (re-run with --force or pull changes first)", path.display())]
+    Drift {
+        /// Drifted file path.
+        path: PathBuf,
+    },
+    /// Secret or local-path gate blocked a commit (exit code 3).
+    #[error("secret/local-path gate blocked commit ({count} finding(s)); run `cissos check`")]
+    SecretGate {
+        /// Number of blocking findings.
+        count: usize,
+    },
+    /// Git conflict fallback was triggered (exit code 3).
+    #[error("git rebase conflict aborted; local commits saved on branch `{branch}`")]
+    GitConflict {
+        /// Backup branch containing local commits.
+        branch: String,
+    },
+    /// A Git command failed or timed out (exit code 3).
+    #[error("git error: {0}")]
+    Git(String),
     /// The user's home directory could not be determined.
     #[error("the home directory could not be determined (set HOME)")]
     NoHomeDir,
@@ -128,7 +166,14 @@ impl CoreError {
             | Self::InvalidConfig { .. }
             | Self::NoHomeDir => ErrorKind::Config,
             Self::Io { .. } => ErrorKind::Io,
-            Self::CloudPlaceholder { .. } => ErrorKind::Safety,
+            Self::CloudPlaceholder { .. }
+            | Self::Safety(_)
+            | Self::LockTimeout { .. }
+            | Self::Fence { .. }
+            | Self::Drift { .. }
+            | Self::SecretGate { .. }
+            | Self::GitConflict { .. }
+            | Self::Git(_) => ErrorKind::Safety,
         }
     }
 
