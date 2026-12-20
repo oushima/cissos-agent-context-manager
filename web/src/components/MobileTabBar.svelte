@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { animate } from 'motion';
+  import { animate, type AnimationPlaybackControls } from 'motion';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
   import type { ViewId } from '../lib/types';
@@ -18,7 +18,9 @@
   let dragging = $state(false);
   let hoverId = $state<ViewId | null>(null);
   let activePointerId: number | null = null;
+  let activeAnim: AnimationPlaybackControls | null = null;
   let handledByPointer = false;
+  let grabOffset = 0;
 
   const tabs: { id: ViewId; label: string }[] = [
     { id: 'flow', label: 'Flow' },
@@ -29,64 +31,103 @@
 
   const visualActive = $derived(dragging && hoverId ? hoverId : value);
 
+  function cancelAnim() {
+    if (activeAnim) {
+      activeAnim.stop();
+      activeAnim = null;
+    }
+  }
+
+  function metricsFor(clientX: number): { id: ViewId; x: number; w: number } | null {
+    if (!trackEl) return null;
+    const rect = trackEl.getBoundingClientRect();
+    const first = btnEls[tabs[0].id];
+    const last = btnEls[tabs[tabs.length - 1].id];
+    if (!first || !last) return null;
+
+    const minX = first.offsetLeft;
+    const maxX = last.offsetLeft;
+    const w = first.offsetWidth;
+    const localX = clientX - rect.left - grabOffset;
+    const x = Math.max(minX, Math.min(maxX, localX));
+
+    // Select whichever tab center the pill center is closest to.
+    const pillCenter = x + w / 2;
+    let bestId = tabs[0].id;
+    let bestDist = Infinity;
+    for (const tab of tabs) {
+      const btn = btnEls[tab.id];
+      if (!btn) continue;
+      const center = btn.offsetLeft + btn.offsetWidth / 2;
+      const dist = Math.abs(pillCenter - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestId = tab.id;
+      }
+    }
+    return { id: bestId, x, w };
+  }
+
   async function syncPill(targetId: ViewId, immediate = false) {
     await tick();
     const active = btnEls[targetId];
     if (!active || !pillEl || !trackEl) return;
+    cancelAnim();
     const x = active.offsetLeft;
     const w = active.offsetWidth;
+    pillEl.style.width = `${w}px`;
+    pillEl.style.opacity = '1';
     if (immediate || prefersReducedMotion()) {
-      pillEl.style.transform = `translateX(${x}px) scale(1)`;
-      pillEl.style.width = `${w}px`;
-      pillEl.style.opacity = '1';
+      pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
       return;
     }
-    pillEl.style.opacity = '1';
-    animate(
+    activeAnim = animate(
       pillEl,
-      { transform: `translateX(${x}px) scale(1)`, width: `${w}px` },
-      { type: 'spring', stiffness: 400, damping: 40, mass: 1 }
+      { transform: `translate3d(${x}px, 0, 0)` },
+      { type: 'spring', stiffness: 420, damping: 42, mass: 1 }
     );
-  }
-
-  function tabAtClientX(clientX: number): { id: ViewId; pillX: number; pillW: number } | null {
-    if (!trackEl) return null;
-    const rect = trackEl.getBoundingClientRect();
-    const pad = 6; // matches p-1.5
-    const innerW = Math.max(1, rect.width - pad * 2);
-    const pillW = innerW / tabs.length;
-    const rawRel = clientX - rect.left - pillW / 2;
-    const clampedX = Math.max(pad, Math.min(rect.width - pad - pillW, rawRel));
-    const idx = Math.max(
-      0,
-      Math.min(tabs.length - 1, Math.floor((clientX - rect.left - pad) / pillW))
-    );
-    return { id: tabs[idx].id, pillX: clampedX, pillW };
   }
 
   function onPointerDown(e: PointerEvent) {
     if (!trackEl || !pillEl) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    // Stop any in-flight spring so motion never fights the finger!
+    cancelAnim();
+
     activePointerId = e.pointerId;
     handledByPointer = true;
     dragging = true;
     hoverId = value;
     trackEl.setPointerCapture?.(e.pointerId);
-    const hit = tabAtClientX(e.clientX);
-    if (hit) {
-      hoverId = hit.id;
-      pillEl.style.width = `${hit.pillW}px`;
-      pillEl.style.opacity = '1';
-      pillEl.style.transform = `translateX(${hit.pillX}px) scale(1.03)`;
+
+    const rect = trackEl.getBoundingClientRect();
+    const activeBtn = btnEls[value];
+    const currentLeft = activeBtn ? activeBtn.offsetLeft : 6;
+    const btnW = activeBtn ? activeBtn.offsetWidth : (rect.width - 12) / tabs.length;
+    const fingerLocalX = e.clientX - rect.left;
+
+    // If finger pressed ON the active pill, grab it naturally; otherwise snap pill center under finger.
+    if (fingerLocalX >= currentLeft && fingerLocalX <= currentLeft + btnW) {
+      grabOffset = fingerLocalX - currentLeft;
+    } else {
+      grabOffset = btnW / 2;
+      const hit = metricsFor(e.clientX);
+      if (hit) {
+        hoverId = hit.id;
+        pillEl.style.width = `${hit.w}px`;
+        pillEl.style.opacity = '1';
+        pillEl.style.transform = `translate3d(${hit.x}px, 0, 0)`;
+      }
     }
   }
 
   function onPointerMove(e: PointerEvent) {
     if (!dragging || activePointerId !== e.pointerId || !pillEl) return;
-    const hit = tabAtClientX(e.clientX);
+    const hit = metricsFor(e.clientX);
     if (!hit) return;
-    pillEl.style.width = `${hit.pillW}px`;
-    pillEl.style.transform = `translateX(${hit.pillX}px) scale(1.04)`;
+    pillEl.style.width = `${hit.w}px`;
+    pillEl.style.transform = `translate3d(${hit.x}px, 0, 0)`;
     if (hit.id !== hoverId) {
       hoverId = hit.id;
     }
@@ -95,7 +136,7 @@
   function finishDrag(e: PointerEvent, commit: boolean) {
     if (activePointerId !== e.pointerId) return;
     trackEl?.releasePointerCapture?.(e.pointerId);
-    const hit = tabAtClientX(e.clientX);
+    const hit = metricsFor(e.clientX);
     const target = commit ? (hit?.id ?? hoverId ?? value) : value;
     activePointerId = null;
     dragging = false;
@@ -121,11 +162,14 @@
       if (!dragging) void syncPill(value, true);
     });
     if (trackEl) ro.observe(trackEl);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnim();
+      ro.disconnect();
+    };
   });
 </script>
 
-<!-- Native mobile-only bottom floating tab bar with 1:1 finger-glide scrubbing -->
+<!-- Native mobile-only bottom floating tab bar with butter-smooth 1:1 finger-glide scrubbing -->
 <nav
   class="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pointer-events-none"
   style="padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
@@ -144,8 +188,8 @@
   >
     <span
       bind:this={pillEl}
-      class="absolute top-1.5 bottom-1.5 left-0 rounded-full pointer-events-none"
-      style="background: var(--ht-cyan); opacity: 0; z-index: 0; transform-origin: center;"
+      class="absolute top-1.5 bottom-1.5 left-0 rounded-full pointer-events-none will-change-transform"
+      style="background: var(--ht-cyan); opacity: 0; z-index: 0;"
       aria-hidden="true"
     ></span>
 
@@ -157,6 +201,7 @@
         role="tab"
         aria-selected={active}
         class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full pointer-events-auto"
+        style="touch-action: none;"
         data-active={active}
         aria-current={active ? 'page' : undefined}
         onclick={() => {
