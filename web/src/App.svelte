@@ -306,9 +306,9 @@
     style="padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
   >
     {#if updateReady}
-      <div class="surface px-4 py-3 flex items-center justify-between gap-3 border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]">
+      <div class="surface-pill-card p-[var(--card-pad)] flex items-center justify-between gap-3 border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]">
         <span class="text-[14px] font-semibold">Fresh update available</span>
-        <button class="btn btn-sm btn-primary" onclick={() => void applyPwaUpdate()}>Reload</button>
+        <button class="btn btn-primary" onclick={() => void applyPwaUpdate()}>Reload</button>
       </div>
     {/if}
 
@@ -328,7 +328,7 @@
     </div>
 
     <!-- Navigation & Filters Card -->
-    <section class="surface p-3.5 sm:p-4 md:p-5 space-y-3 md:space-y-4">
+    <section class="surface-pill-card p-[var(--card-pad)] space-y-3 md:space-y-4">
       <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
       <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3 min-w-0">

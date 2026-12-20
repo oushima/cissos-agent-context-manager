@@ -112,7 +112,9 @@
   <!-- Desktop & tablet (>= 768px): custom Cissos concentric dropdown with motion springs -->
   <button
     type="button"
-    class="hidden md:flex items-center justify-between gap-2.5 h-[var(--h-control)] px-4 w-full min-w-0 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+    class="hidden md:flex items-center justify-between gap-2.5 h-[var(--h-control)] px-4 w-full min-w-0 rounded-full border bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer transition-[background-color,border-color,box-shadow] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] {open
+      ? 'border-[var(--accent)] shadow-[0_0_0_3px_var(--accent-soft)]'
+      : 'border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] hover:border-[var(--text-muted)]'}"
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label={ariaLabel}
@@ -139,7 +141,7 @@
             type="button"
             role="option"
             aria-selected={active}
-            class="theme-menu-item w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] text-left transition-colors"
+            class="theme-menu-item w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left transition-colors"
             data-active={active}
             onclick={() => pick(opt.value)}
           >

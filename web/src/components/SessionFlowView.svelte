@@ -4,6 +4,7 @@
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import { AGENT_SVG_SPECS } from '../lib/agentIcons';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
 
@@ -133,8 +134,8 @@
         {@const a = lane.agent}
         {@const bPct = pct(a.total_bytes, a.budget_bytes)}
         {@const tPct = pct(a.total_est_tokens, a.budget_est_tokens)}
-        <section class="surface overflow-hidden">
-          <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
+        <section class="surface-pill-card overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
             <div class="flex items-center gap-2.5 min-w-0">
               <AgentIcon agent={a.agent} size={20} />
               <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
@@ -176,13 +177,13 @@
               No matching context entries discovered for this agent.
             </div>
           {:else}
-            <!-- Mobile-only native iOS grouped inset card list (concentric: 24px card - 12px pad = 12px inner) -->
-            <div class="md:hidden p-3 space-y-2">
+            <!-- Mobile-only native iOS grouped inset card list (concentric inside .surface-pill-card) -->
+            <div class="md:hidden p-[var(--card-pad)] space-y-2">
               {#each lane.entries as entry (`mob:${a.agent}:${entry.path}`)}
                 {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                 <button
                   type="button"
-                  class="w-full text-left p-3.5 rounded-[12px] border transition-colors flex items-center justify-between gap-3 {isSelected
+                  class="w-full text-left p-3.5 rounded-[var(--r-inner)] border transition-colors flex items-center justify-between gap-3 {isSelected
                     ? 'bg-[var(--ht-pink-soft)] border-[var(--ht-pink)]'
                     : 'bg-[var(--bg-subtle)] border-[var(--border)] active:bg-[var(--bg-card-tint)]'}"
                   onclick={() => void selectNode(a, entry, true)}
@@ -209,7 +210,7 @@
             </div>
 
             <!-- Desktop-only wide SVG capsule pipeline -->
-            <div class="hidden md:block p-4 sm:p-5 overflow-x-auto">
+            <div class="hidden md:block p-[var(--card-pad)] overflow-x-auto">
               <!-- Rounded capsule vector pipeline with concentric geometry (R_inner = R_outer - pad) -->
               <svg
                 class="block w-full min-w-[720px]"
@@ -232,11 +233,11 @@
                   y="0"
                   width="808"
                   height={Math.max(112, lane.shown.length * 58 + 32)}
-                  rx="16"
+                  rx="21"
                   fill="url(#ht-dots-{a.agent})"
                 />
 
-                <!-- Target agent pill capsule: dynamic symmetric fit, dot centered concentrically at (x + r, midY) -->
+                <!-- Target agent pill capsule: dynamic symmetric fit, official agent SVG centered concentrically at (x + r, midY) -->
                 <rect
                   x={lane.agentX}
                   y={lane.midY - 32}
@@ -247,7 +248,14 @@
                   stroke={agentColor(a.agent)}
                   stroke-width="2"
                 />
-                <circle cx={lane.agentX + 32} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
+                {#if AGENT_SVG_SPECS[a.agent]}
+                  {@const spec = AGENT_SVG_SPECS[a.agent]}
+                  <g transform="translate({lane.agentX + 22}, {lane.midY - 10}) scale(0.8333)">
+                    <path d={spec.path} fill={agentColor(a.agent)} fill-rule={spec.fillRule} clip-rule={spec.clipRule} />
+                  </g>
+                {:else}
+                  <circle cx={lane.agentX + 32} cy={lane.midY} r="7" fill={agentColor(a.agent)} />
+                {/if}
                 <text
                   x={lane.agentX + 50}
                   y={lane.midY - 4}
@@ -390,7 +398,7 @@
     </div>
 
     <!-- Desktop-only sticky Inspector Drawer -->
-    <aside class="hidden lg:block surface p-5 h-fit lg:sticky lg:top-[76px]">
+    <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit lg:sticky lg:top-[76px]">
       <div class="flex items-center justify-between mb-4">
         <span class="print-label">Inspector</span>
         {#if selected}

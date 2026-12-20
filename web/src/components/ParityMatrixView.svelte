@@ -134,7 +134,7 @@
 </script>
 
 <div class="space-y-5">
-  <div class="surface p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+  <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2.5">
       <h2 class="text-[20px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
       <span class="pill pill-neutral num">{rows.length} rows</span>

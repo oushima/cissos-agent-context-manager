@@ -235,7 +235,7 @@
               {@const active = selectedSnapId === snap.id}
               <button
                 type="button"
-                class="w-full text-left p-3 rounded-[14px] border transition-colors cursor-pointer {active
+                class="w-full text-left p-3 rounded-[var(--r-inner)] border transition-colors cursor-pointer {active
                   ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
                   : 'bg-[var(--bg-subtle)] border-[var(--border)] hover:bg-[var(--bg-card-tint)]'}"
                 onclick={() => void inspectSnapshot(snap)}

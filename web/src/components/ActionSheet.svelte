@@ -126,26 +126,26 @@
   >
     <div
       bind:this={panelEl}
-      class="w-full {maxWidthClass} max-h-[86vh] flex flex-col overflow-hidden bg-[var(--bg-surface)] border border-[var(--border-strong)] rounded-t-[28px] border-b-0 md:border-b md:rounded-[24px]"
+      class="action-sheet-panel relative w-full {maxWidthClass} max-h-[86vh] flex flex-col overflow-hidden"
       style="padding-bottom: env(safe-area-inset-bottom, 0px);"
     >
-      <div class="md:hidden sheet-handle mt-2.5 !mb-0" aria-hidden="true"></div>
-      <div class="px-5 py-4 border-b border-[var(--border)] flex items-start justify-between gap-3">
+      <div class="md:hidden sheet-handle absolute top-1.5 left-1/2 -translate-x-1/2 !m-0 pointer-events-none" aria-hidden="true"></div>
+      <div class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h3 class="text-[20px] font-bold tracking-tight m-0">{title}</h3>
+          <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight">{title}</h3>
           {#if subtitle}
-            <p class="text-[14px] text-[var(--text-secondary)] m-0 mt-0.5 leading-snug">{subtitle}</p>
+            <p class="text-[14px] text-[var(--text-secondary)] m-0 mt-1 leading-snug">{subtitle}</p>
           {/if}
         </div>
-        <button type="button" class="btn btn-sm !min-w-0 !px-3 shrink-0" onclick={onClose}>Close</button>
+        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>Close</button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4">
+      <div class="p-[var(--sheet-pad)] overflow-y-auto space-y-4">
         {@render children()}
       </div>
 
       {#if footer}
-        <div class="px-5 py-3.5 border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex items-center justify-end gap-2">
+        <div class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex items-center justify-end gap-2">
           {@render footer()}
         </div>
       {/if}

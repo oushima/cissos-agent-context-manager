@@ -253,11 +253,12 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 }
 
 @layer components {
-/* Theme dropdown menu panel — concentric: 20px outer - 6px pad = 14px item */
+/* Theme dropdown menu panel — exact 3-level concentric radii (1px border):
+   outer 23px → (inner 22px - 6px pad) = 16px item → (16px - 8px pad) = 8px icon chip */
 .theme-menu {
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: 20px;
+  border-radius: 23px;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
 }
 
@@ -267,6 +268,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 
 .theme-menu-item {
   border: 0;
+  border-radius: 16px;
   background: transparent;
   cursor: pointer;
 }
@@ -279,6 +281,10 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   background: var(--bg-card-tint);
 }
 
+.theme-menu-icon {
+  border-radius: 8px;
+}
+
 .surface {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -286,12 +292,50 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-:root[data-theme="dark"] .surface {
+/* Concentric container for pill controls (R_outer = h_control/2 + pad + 1px border).
+   Automatically sets --r-inner so nested .surface-soft children share the exact same center. */
+.surface-pill-card {
+  --card-pad: 14px;
+  --card-r: calc(var(--h-control) / 2 + var(--card-pad) + 1px);
+  --r-inner: calc(var(--h-control) / 2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--card-r);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+@media (min-width: 768px) {
+  .surface-pill-card {
+    --card-pad: 16px;
+  }
+}
+
+/* ActionSheet modal / bottom-sheet panel — exact concentric corners around --h-control pills */
+.action-sheet-panel {
+  --sheet-pad: 16px;
+  --sheet-r: calc(var(--h-control) / 2 + var(--sheet-pad) + 1px);
+  --r-inner: calc(var(--h-control) / 2);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-bottom: 0;
+  border-radius: var(--sheet-r) var(--sheet-r) 0 0;
+}
+
+@media (min-width: 768px) {
+  .action-sheet-panel {
+    border-bottom: 1px solid var(--border-strong);
+    border-radius: var(--sheet-r);
+  }
+}
+
+:root[data-theme="dark"] .surface,
+:root[data-theme="dark"] .surface-pill-card {
   box-shadow: none;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="auto"] .surface {
+  :root[data-theme="auto"] .surface,
+  :root[data-theme="auto"] .surface-pill-card {
     box-shadow: none;
   }
 }
@@ -336,12 +380,12 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn:hover:not(:disabled) {
   background: var(--bg-subtle);
-  border-color: var(--ht-cyan);
+  border-color: var(--text-muted);
 }
 
 .btn:active:not(:disabled) {
@@ -463,13 +507,25 @@ select {
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-pill);
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 input[type="text"]:hover,
 input[type="search"]:hover,
 select:hover {
-  border-color: var(--ht-cyan);
+  background: var(--bg-card-tint);
+  border-color: var(--text-muted);
+}
+
+input[type="text"]:focus,
+input[type="search"]:focus,
+select:focus {
+  background: var(--bg-surface);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 textarea {
@@ -479,6 +535,19 @@ textarea {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--r-inner);
+  transition:
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+textarea:hover:not([readonly]) {
+  border-color: var(--border-strong);
+}
+
+textarea:focus:not([readonly]) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 @media (min-width: 768px) {

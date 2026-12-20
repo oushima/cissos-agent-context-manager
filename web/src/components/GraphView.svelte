@@ -177,7 +177,7 @@
 </script>
 
 <div class="space-y-5">
-  <section class="surface p-4 sm:p-5 space-y-5">
+  <section class="surface-pill-card p-[var(--card-pad)] space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-[20px] font-bold tracking-tight m-0">Context Overlap Explorer</h2>
@@ -384,7 +384,7 @@
   </section>
 
   <!-- Synchronized Entry Explorer for the Selected Intersection -->
-  <section class="surface p-4 sm:p-5 space-y-4">
+  <section class="surface-pill-card p-[var(--card-pad)] space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5">
         <h3 class="text-[18px] font-bold tracking-tight m-0">
@@ -413,7 +413,7 @@
         {#each visibleEntries as entry (entry.key)}
           <button
             type="button"
-            class="surface-soft p-3.5 text-left flex flex-col justify-between gap-2.5 transition-colors hover:border-[var(--accent)] cursor-pointer"
+            class="surface-soft p-3.5 text-left flex flex-col justify-between gap-2.5 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
             onclick={() => onOpenFile?.(entry.path, entry.label)}
           >
             <div class="min-w-0 w-full flex items-start justify-between gap-2">

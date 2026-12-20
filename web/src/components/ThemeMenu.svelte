@@ -126,12 +126,12 @@
           type="button"
           role="menuitemradio"
           aria-checked={active}
-          class="theme-menu-item w-full flex items-center justify-between gap-3 px-2.5 py-2 rounded-[14px] text-left transition-colors"
+          class="theme-menu-item w-full flex items-center justify-between gap-3 p-2 text-left transition-colors"
           data-active={active}
           onclick={() => pick(item.id)}
         >
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
+            <span class="theme-menu-icon w-8 h-8 flex items-center justify-center shrink-0" style="background: {active ? 'var(--accent-soft)' : 'var(--bg-subtle)'}; color: {active ? 'var(--accent)' : 'var(--text-secondary)'};">
               {#if item.id === 'light'}
                 <Sun size={16} />
               {:else if item.id === 'dark'}

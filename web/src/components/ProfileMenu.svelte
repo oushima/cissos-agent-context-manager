@@ -161,7 +161,7 @@
           type="button"
           role="menuitemradio"
           aria-checked={active}
-          class="theme-menu-item w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[14px] text-left transition-colors"
+          class="theme-menu-item w-full flex items-center justify-between gap-3 px-3 py-2 text-left transition-colors"
           data-active={active}
           onclick={() => pick(prof)}
         >
@@ -181,7 +181,7 @@
         <button
           type="button"
           role="menuitem"
-          class="theme-menu-item w-full flex items-center gap-2.5 px-3 py-2 rounded-[14px] text-left text-[14px] font-semibold"
+          class="theme-menu-item w-full flex items-center gap-2.5 px-3 py-2 text-left text-[14px] font-semibold"
           style="color: var(--accent);"
           onclick={openCreate}
         >
@@ -207,7 +207,7 @@
       {@const active = prof === value}
       <button
         type="button"
-        class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-[16px] border text-left transition-colors {active
+        class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--r-inner)] border text-left transition-colors {active
           ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
           : 'bg-[var(--bg-subtle)] border-[var(--border)]'}"
         onclick={() => pick(prof)}

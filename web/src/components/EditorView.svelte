@@ -159,11 +159,11 @@
 </div>
 
 <div class="grid gap-5 lg:grid-cols-[260px_1fr]">
-  <aside class="surface p-4 h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
+  <aside class="surface-pill-card p-[var(--card-pad)] h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
     <div class="flex items-center justify-between gap-2">
       <span class="print-label">Central Store</span>
       <button
-        class="btn btn-sm btn-primary"
+        class="btn btn-primary"
         onclick={() => {
           activePath = 'rules/new-rule.md';
           content = '---\nid: new-rule\ndescription: New rule\nscope: global\nload_mode: always_on\npriority: 100\n---\nWrite your rule here.\n';
@@ -193,8 +193,8 @@
     {/if}
   </aside>
 
-  <section class="surface overflow-hidden flex flex-col {mobilePane === 'files' ? 'hidden md:flex' : 'flex'}">
-    <div class="px-4 sm:px-5 py-3.5 border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-3">
+  <section class="surface-pill-card overflow-hidden flex flex-col {mobilePane === 'files' ? 'hidden md:flex' : 'flex'}">
+    <div class="p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
         <input
           type="text"
@@ -205,7 +205,7 @@
         />
         <button
           type="button"
-          class="pill cursor-pointer transition-colors hover:border-[var(--accent)] {syncPillClass}"
+          class="pill cursor-pointer transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--text-muted)] {syncPillClass}"
           title={syncTooltip(syncStatus?.label)}
           onclick={() => onOpenSync?.()}
         >
