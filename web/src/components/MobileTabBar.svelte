@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { animate, type AnimationPlaybackControls } from 'motion';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
   import type { ViewId } from '../lib/types';
@@ -19,10 +18,9 @@
   let hoverId = $state<ViewId | null>(null);
   let pendingId = $state<ViewId | null>(null);
   let activePointerId: number | null = null;
-  let activeAnim: AnimationPlaybackControls | null = null;
-  let handledByPointer = false;
   let grabOffset = 0;
-  let lastSnappedId: ViewId | null = null;
+  let currentX = 0;
+  let pillWidth = 0;
 
   const tabs: { id: ViewId; label: string }[] = [
     { id: 'flow', label: 'Flow' },
@@ -31,14 +29,28 @@
     { id: 'graph', label: 'Graph' },
   ];
 
-  // Keep visual selection locked on target across release until parent `value` catches up (zero flash).
   const visualActive = $derived(dragging && hoverId ? hoverId : (pendingId ?? value));
 
-  function cancelAnim() {
-    if (activeAnim) {
-      activeAnim.stop();
-      activeAnim = null;
+  function setPillTransform(x: number, w: number, animateSnap: boolean) {
+    if (!pillEl) return;
+    currentX = x;
+    pillWidth = w;
+    pillEl.style.width = `${w}px`;
+    pillEl.style.opacity = '1';
+    if (!animateSnap || prefersReducedMotion()) {
+      pillEl.style.transition = 'none';
+      pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
+      return;
     }
+    // Pure compositor transition from the EXACT current pixel — never resets to 0px.
+    pillEl.style.transition = 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
+  }
+
+  function snapToTab(targetId: ViewId, animateSnap: boolean) {
+    const btn = btnEls[targetId];
+    if (!btn) return;
+    setPillTransform(btn.offsetLeft, btn.offsetWidth, animateSnap);
   }
 
   function metricsFor(clientX: number): { id: ViewId; x: number; w: number } | null {
@@ -51,18 +63,15 @@
     const minX = first.offsetLeft;
     const maxX = last.offsetLeft;
     const w = first.offsetWidth;
-    const localX = clientX - rect.left - grabOffset;
-    const x = Math.max(minX, Math.min(maxX, localX));
-
-    // Select whichever tab center the pill center is closest to.
+    const x = Math.max(minX, Math.min(maxX, clientX - rect.left - grabOffset));
     const pillCenter = x + w / 2;
+
     let bestId = tabs[0].id;
     let bestDist = Infinity;
     for (const tab of tabs) {
       const btn = btnEls[tab.id];
       if (!btn) continue;
-      const center = btn.offsetLeft + btn.offsetWidth / 2;
-      const dist = Math.abs(pillCenter - center);
+      const dist = Math.abs(pillCenter - (btn.offsetLeft + btn.offsetWidth / 2));
       if (dist < bestDist) {
         bestDist = dist;
         bestId = tab.id;
@@ -71,71 +80,43 @@
     return { id: bestId, x, w };
   }
 
-  function snapPill(targetId: ViewId, immediate = false) {
-    const active = btnEls[targetId];
-    if (!active || !pillEl || !trackEl) return;
-    cancelAnim();
-    lastSnappedId = targetId;
-    const x = active.offsetLeft;
-    const w = active.offsetWidth;
-    pillEl.style.width = `${w}px`;
-    pillEl.style.opacity = '1';
-    if (immediate || prefersReducedMotion()) {
-      pillEl.style.transform = `translate3d(${x}px, 0, 0)`;
-      return;
-    }
-    activeAnim = animate(
-      pillEl,
-      { transform: `translate3d(${x}px, 0, 0)` },
-      { type: 'spring', stiffness: 440, damping: 44, mass: 1 }
-    );
-  }
-
-  async function syncPillImmediate() {
-    await tick();
-    snapPill(pendingId ?? value, true);
-  }
-
   function onPointerDown(e: PointerEvent) {
     if (!trackEl || !pillEl) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-    // Stop any in-flight spring so motion never fights the finger!
-    cancelAnim();
+    // Freeze pill at its exact padding-box visual pixel on touch start (accounting for border width).
+    const trackRect = trackEl.getBoundingClientRect();
+    const pillRect = pillEl.getBoundingClientRect();
+    const borderL = trackEl.clientLeft || 0;
+    const frozenX = pillRect.left - trackRect.left - borderL;
+    const frozenW = pillRect.width || btnEls[value]?.offsetWidth || pillWidth;
+    setPillTransform(frozenX, frozenW, false);
 
     activePointerId = e.pointerId;
-    handledByPointer = true;
     dragging = true;
+    pendingId = null;
     hoverId = value;
     trackEl.setPointerCapture?.(e.pointerId);
 
-    const rect = trackEl.getBoundingClientRect();
-    const activeBtn = btnEls[value];
-    const currentLeft = activeBtn ? activeBtn.offsetLeft : 6;
-    const btnW = activeBtn ? activeBtn.offsetWidth : (rect.width - 12) / tabs.length;
-    const fingerLocalX = e.clientX - rect.left;
-
-    // If finger pressed ON the active pill, grab it naturally; otherwise snap pill center under finger.
-    if (fingerLocalX >= currentLeft && fingerLocalX <= currentLeft + btnW) {
-      grabOffset = fingerLocalX - currentLeft;
+    const fingerLocalX = e.clientX - trackRect.left - borderL;
+    if (fingerLocalX >= frozenX && fingerLocalX <= frozenX + frozenW) {
+      grabOffset = fingerLocalX - frozenX;
     } else {
-      grabOffset = btnW / 2;
+      grabOffset = frozenW / 2;
       const hit = metricsFor(e.clientX);
       if (hit) {
         hoverId = hit.id;
-        pillEl.style.width = `${hit.w}px`;
-        pillEl.style.opacity = '1';
-        pillEl.style.transform = `translate3d(${hit.x}px, 0, 0)`;
+        // Glide immediately from frozenX to tapped spot on release if they just tap.
+        setPillTransform(frozenX, hit.w, false);
       }
     }
   }
 
   function onPointerMove(e: PointerEvent) {
-    if (!dragging || activePointerId !== e.pointerId || !pillEl) return;
+    if (!dragging || activePointerId !== e.pointerId) return;
     const hit = metricsFor(e.clientX);
     if (!hit) return;
-    pillEl.style.width = `${hit.w}px`;
-    pillEl.style.transform = `translate3d(${hit.x}px, 0, 0)`;
+    setPillTransform(hit.x, hit.w, false);
     if (hit.id !== hoverId) {
       hoverId = hit.id;
     }
@@ -146,16 +127,21 @@
     trackEl?.releasePointerCapture?.(e.pointerId);
     const hit = metricsFor(e.clientX);
     const target = commit ? (hit?.id ?? hoverId ?? value) : value;
-    // Lock visualActive to `target` BEFORE clearing dragging so text/icon color never flashes back.
+
+    // Lock visual state onto target synchronously so icon/label never flashes back.
     pendingId = target !== value ? target : null;
     activePointerId = null;
     dragging = false;
     hoverId = null;
-    setTimeout(() => {
-      handledByPointer = false;
-    }, 0);
-    // Start the single snap spring synchronously in the same frame — zero tick delay, zero double-fire.
-    snapPill(target, false);
+
+    // Force a single style flush from currentX so the compositor transitions cleanly from exact release pixel.
+    if (pillEl) {
+      pillEl.style.transition = 'none';
+      pillEl.style.transform = `translate3d(${currentX}px, 0, 0)`;
+      void pillEl.offsetWidth;
+    }
+    snapToTab(target, true);
+
     if (commit && target !== value) {
       onchange(target);
     }
@@ -165,27 +151,28 @@
     const current = value;
     if (pendingId === current) {
       pendingId = null;
+      return;
     }
-    if (ready && !dragging && current !== lastSnappedId && pendingId === null) {
-      snapPill(current, false);
+    if (ready && !dragging && pendingId === null) {
+      snapToTab(current, true);
     }
   });
 
   onMount(() => {
-    ready = true;
-    void syncPillImmediate();
+    void (async () => {
+      await tick();
+      ready = true;
+      snapToTab(value, false);
+    })();
     const ro = new ResizeObserver(() => {
-      if (!dragging) snapPill(pendingId ?? value, true);
+      if (!dragging) snapToTab(pendingId ?? value, false);
     });
     if (trackEl) ro.observe(trackEl);
-    return () => {
-      cancelAnim();
-      ro.disconnect();
-    };
+    return () => ro.disconnect();
   });
 </script>
 
-<!-- Native mobile-only bottom floating tab bar with butter-smooth 1:1 finger-glide scrubbing -->
+<!-- Native mobile-only bottom floating tab bar with compositor-locked 1:1 finger-glide scrubbing -->
 <nav
   class="md:hidden fixed inset-x-0 bottom-0 z-40 px-3 pointer-events-none"
   style="padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));"
@@ -216,12 +203,17 @@
         type="button"
         role="tab"
         aria-selected={active}
-        class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full pointer-events-auto"
+        class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full"
         style="touch-action: none;"
         data-active={active}
         aria-current={active ? 'page' : undefined}
-        onclick={() => {
-          if (!handledByPointer) onchange(tab.id);
+        onkeydown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pendingId = tab.id !== value ? tab.id : null;
+            snapToTab(tab.id, true);
+            onchange(tab.id);
+          }
         }}
       >
         <span class="relative inline-flex items-center justify-center pointer-events-none">
