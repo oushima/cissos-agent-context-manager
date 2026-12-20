@@ -1,0 +1,2 @@
+# Identifiers that may appear in docs without backticks.
+doc-valid-idents = ["OpenAI", "OneDrive", "GitHub", "iCloud", "macOS", "CommonMark", "JSON-RPC", ".."]

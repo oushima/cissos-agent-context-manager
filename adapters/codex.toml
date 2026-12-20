@@ -1,0 +1,51 @@
+# Built-in adapter: OpenAI Codex.
+# Embedded into the `cissos` binary at compile time. Extend it additively with
+# `~/.config/cissos/adapters.d/<name>.patch.toml` instead of editing this file.
+#
+# The `codex_toml` config reader reads `$CODEX_HOME/config.toml` for
+# `project_doc_max_bytes`, `project_doc_fallback_filenames`, and
+# `project_root_markers`.
+schema_version = 1
+id = "codex"
+display_name = "OpenAI Codex"
+home_env = "CODEX_HOME"
+default_home_subdir = ".codex"
+config_reader = "codex_toml"
+
+[rules]
+walk = "root_to_cwd"
+stop_at = "git_root"
+global_files = ["AGENTS.override.md", "AGENTS.md"]
+global_selection = "first_match"
+project_files = ["AGENTS.override.md", "AGENTS.md"]
+project_selection = "first_match_per_dir"
+project_rule_globs = []
+global_rule_globs = []
+rule_frontmatter = "none"
+include_syntax = "none"
+include_max_depth = 0
+dedup_by_canonical_path = true
+
+[skills]
+global_dirs = ["skills", "skills/.system", "~/.agents/skills"]
+project_dirs = [".agents/skills"]
+manifest_filename = "SKILL.md"
+load_mode = "metadata_only"
+
+[skills.system_dirs]
+macos = ["/etc/codex/skills"]
+linux = ["/etc/codex/skills"]
+
+[limits]
+per_file_max_bytes = 0
+per_file_warn_bytes = 0
+project_total_max_bytes = 32768
+global_exempt_from_project_budget = true
+aggregate_rules_max_tokens = 0
+on_overflow = "truncate"
+
+[render]
+global_target = "AGENTS.md"
+global_strategy = "compiled"
+conditional_rules_dir = ""
+skill_install_dir = "~/.agents/skills"

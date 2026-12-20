@@ -1,0 +1,42 @@
+# Built-in adapter: Gemini Antigravity.
+# Embedded into the `cissos` binary at compile time. Extend it additively with
+# `~/.config/cissos/adapters.d/<name>.patch.toml` instead of editing this file.
+schema_version = 1
+id = "antigravity"
+display_name = "Gemini Antigravity"
+default_home_subdir = ".gemini"
+config_reader = "none"
+
+[rules]
+walk = "cwd_to_root"
+stop_at = "git_root"
+global_files = ["config/GEMINI.md", "config/AGENTS.md", "GEMINI.md", "AGENTS.md"]
+global_selection = "all"
+project_files = ["GEMINI.md", "AGENTS.md", ".agents/GEMINI.md", ".agents/AGENTS.md"]
+project_selection = "all"
+project_rule_globs = [".agents/rules/*.md", ".agent/rules/*.md", "_agents/rules/*.md"]
+global_rule_globs = ["config/rules/*.md"]
+rule_frontmatter = "antigravity_trigger"
+include_syntax = "antigravity_at_link"
+include_max_depth = 5
+dedup_by_canonical_path = true
+
+[skills]
+global_dirs = ["config/skills", "~/.agents/skills", "antigravity/skills"]
+project_dirs = [".agents/skills", ".agent/skills", "_agents/skills"]
+manifest_filename = "SKILL.md"
+load_mode = "metadata_only"
+
+[limits]
+per_file_max_bytes = 24000
+per_file_warn_bytes = 0
+project_total_max_bytes = 0
+global_exempt_from_project_budget = true
+aggregate_rules_max_tokens = 20000
+on_overflow = "demote_to_pointer"
+
+[render]
+global_target = "config/rules"
+global_strategy = "one_to_one_dir"
+conditional_rules_dir = ".agents/rules"
+skill_install_dir = "config/skills"

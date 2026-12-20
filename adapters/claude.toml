@@ -1,0 +1,55 @@
+# Built-in adapter: Claude Code.
+# Embedded into the `cissos` binary at compile time. Extend it additively with
+# `~/.config/cissos/adapters.d/<name>.patch.toml` instead of editing this file.
+#
+# Path conventions:
+#   "~/x"   -> relative to the user's home directory
+#   "x"     -> relative to the agent home ($CLAUDE_CONFIG_DIR or ~/.claude)
+#   system_files / system_dirs are absolute OS paths (re-rootable through
+#   CISSOS_SYSTEM_ROOT for sandboxed testing).
+schema_version = 1
+id = "claude"
+display_name = "Claude Code"
+home_env = "CLAUDE_CONFIG_DIR"
+default_home_subdir = ".claude"
+config_reader = "none"
+
+[rules]
+walk = "cwd_to_root"
+stop_at = "home_or_mount"
+global_files = ["CLAUDE.md"]
+global_selection = "all"
+project_files = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"]
+project_selection = "all"
+descendant_files = ["CLAUDE.md"]
+project_rule_globs = [".claude/rules/**/*.md"]
+global_rule_globs = ["rules/**/*.md"]
+rule_frontmatter = "claude_paths"
+include_syntax = "claude_at_include"
+include_max_depth = 5
+dedup_by_canonical_path = true
+
+[rules.system_files]
+macos = ["/Library/Application Support/ClaudeCode/CLAUDE.md"]
+linux = ["/etc/claude-code/CLAUDE.md"]
+windows = ['C:\Program Files\ClaudeCode\CLAUDE.md']
+
+[skills]
+global_dirs = ["skills"]
+project_dirs = [".claude/skills", ".agents/skills"]
+manifest_filename = "SKILL.md"
+load_mode = "metadata_only"
+
+[limits]
+per_file_max_bytes = 0
+per_file_warn_bytes = 40960
+project_total_max_bytes = 0
+global_exempt_from_project_budget = true
+aggregate_rules_max_tokens = 0
+on_overflow = "warn_only"
+
+[render]
+global_target = "CLAUDE.md"
+global_strategy = "fenced_block"
+conditional_rules_dir = ".claude/rules"
+skill_install_dir = "skills"

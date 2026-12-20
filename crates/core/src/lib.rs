@@ -1,0 +1,43 @@
+//! # cissos-core
+//!
+//! Synchronous, deterministic engine behind **Cissos — Agent Context
+//! Manager**. It discovers the rule, memory, and skill files that Claude
+//! Code, OpenAI Codex, and Gemini Antigravity actually load, classifies them,
+//! estimates their size, and checks them for parity, budget, collision, and
+//! secret problems. It never calls an LLM and never writes in milestone 1.
+//!
+//! Front ends (`cissos-cli`, `cissos-mcp`) contain no business logic: they
+//! build a [`Session`], call one of its methods, and serialize the returned
+//! DTOs from [`report`].
+
+pub mod adapter;
+pub mod bundle;
+pub mod checks;
+pub mod engine;
+pub mod env;
+pub mod error;
+pub mod fence;
+pub mod frontmatter;
+pub mod hash;
+pub mod repo_id;
+pub mod report;
+pub mod schema;
+pub mod tokens;
+pub mod types;
+
+mod fsio;
+mod gitignore;
+mod includes;
+mod resolver;
+
+pub use engine::{
+    AgentSelection, CheckRequest, ExplainRequest, InspectRequest, LoadedConfig, ProjectPath,
+    Session,
+};
+pub use env::{Env, HostOs, OsProbe, PlaceholderProbe};
+pub use error::{CoreError, ErrorKind, exit};
+pub use report::{
+    AdapterListReport, AgentReport, CheckReport, ContextEntry, ExplainReport, Finding,
+    InspectReport,
+};
+pub use types::{AgentId, EntryKind, LoadMode, Origin, Scope, Severity, SyncState};

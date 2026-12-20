@@ -1,0 +1,27 @@
+[package]
+name = "cissos-core"
+description = "Synchronous, deterministic engine behind Cissos: adapters, live resolver, token estimates, and checks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+cissos-platform = { workspace = true }
+dunce = { workspace = true }
+globset = { workspace = true }
+hex = { workspace = true }
+ignore = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true }
+serde-saphyr = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true
