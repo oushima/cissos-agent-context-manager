@@ -9,14 +9,15 @@
 
   let { agent, size = 16, className = '' }: Props = $props();
 
-  // Optical scale factors measured from rendered bounding boxes and filled ink area:
-  // claude (100% squircle, 95.6% ink) -> 0.78
-  // codex (cropped viewBox, ~66% ink) -> 0.88
-  // antigravity (thin arch, 29.6% ink) -> 1.04
+  // Optical scale factors measured from rendered bounding boxes and filled ink area
+  // (0.5 * bbox_height + 0.5 * sqrt_ink normalized to ~0.78 across all three marks):
+  // claude symbol (100%x100%, 39.7% ink, blend 0.815) -> 0.96
+  // codex cropped (98.4%x98.4%, 66.8% ink, blend 0.901) -> 0.87
+  // antigravity arch (100%x92.2%, 29.6% ink, blend 0.733) -> 1.06
   const ICONS: Record<string, { src: string; scale: number }> = {
-    claude: { src: '/icons/claude.svg', scale: 0.78 },
-    codex: { src: '/icons/codex.svg', scale: 0.88 },
-    antigravity: { src: '/icons/antigravity.svg', scale: 1.04 },
+    claude: { src: '/icons/claude.svg', scale: 0.96 },
+    codex: { src: '/icons/codex.svg', scale: 0.87 },
+    antigravity: { src: '/icons/antigravity.svg', scale: 1.06 },
   };
 
   const icon = $derived(ICONS[agent]);

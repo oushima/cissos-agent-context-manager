@@ -250,7 +250,7 @@
                   stroke-width="2"
                 />
                 {#if a.agent === 'claude' || a.agent === 'codex' || a.agent === 'antigravity'}
-                  {@const icoSize = a.agent === 'claude' ? 17 : a.agent === 'codex' ? 19.5 : 23}
+                  {@const icoSize = a.agent === 'claude' ? 21 : a.agent === 'codex' ? 19 : 23}
                   <image
                     href="/icons/{a.agent}.svg"
                     x={lane.agentX + 32 - icoSize / 2}
