@@ -150,39 +150,51 @@
             <div class="flex flex-wrap items-center gap-2.5 text-[14px] text-[var(--text-secondary)] num">
               {#if a.budget_bytes}
                 {@const over = a.total_bytes - a.budget_bytes}
-                <span title="{formatExactBytes(a.total_bytes)} / {formatExactBytes(a.budget_bytes)}">
-                  {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
+                <span
+                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5"
+                  title="{formatExactBytes(a.total_bytes)} / {formatExactBytes(a.budget_bytes)}"
+                >
+                  <span>
+                    {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
+                    <span class="text-[var(--text-muted)]"> · {formatTokens(a.total_est_tokens)}</span>
+                  </span>
+                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{bPct}%">
+                    <span
+                      class="block h-full rounded-full transition-[width] duration-300"
+                      style="width: {bPct}%; background: {over > 0 || bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                    ></span>
+                  </span>
                 </span>
-                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="{bPct}%">
-                  <div
-                    class="h-full rounded-full transition-[width] duration-300"
-                    style="width: {bPct}%; background: {over > 0 || bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
-                  ></div>
-                </div>
                 {#if over > 0}
-                  <span class="pill pill-err !text-[12.5px]">
+                  <span class="pill pill-err !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">
                     {t('flow.overBy', { size: formatBytes(over) })}
                   </span>
                 {/if}
-                <span class="text-[var(--text-muted)]">· {formatTokens(a.total_est_tokens)}</span>
               {:else if a.budget_est_tokens}
                 {@const overTok = a.total_est_tokens - a.budget_est_tokens}
-                <span>
-                  {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
+                <span class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5">
+                  <span>
+                    {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
+                  </span>
+                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{tPct}%">
+                    <span
+                      class="block h-full rounded-full transition-[width] duration-300"
+                      style="width: {tPct}%; background: {overTok > 0 || tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                    ></span>
+                  </span>
                 </span>
-                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="{tPct}%">
-                  <div
-                    class="h-full rounded-full transition-[width] duration-300"
-                    style="width: {tPct}%; background: {overTok > 0 || tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
-                  ></div>
-                </div>
                 {#if overTok > 0}
-                  <span class="pill pill-err !text-[12.5px]">{t('flow.overLimit')}</span>
+                  <span class="pill pill-err !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">{t('flow.overLimit')}</span>
                 {/if}
               {:else}
-                <span title={formatExactBytes(a.total_bytes)}>{t('flow.loaded', { size: formatBytes(a.total_bytes) })}</span>
-                <span>·</span>
-                <span>{formatTokens(a.total_est_tokens)}</span>
+                <span
+                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num"
+                  title={formatExactBytes(a.total_bytes)}
+                >
+                  {t('flow.loaded', { size: formatBytes(a.total_bytes) })}
+                  <span class="opacity-45">·</span>
+                  {formatTokens(a.total_est_tokens)}
+                </span>
               {/if}
             </div>
           </div>
