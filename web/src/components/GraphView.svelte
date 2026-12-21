@@ -180,7 +180,7 @@
 <div class="space-y-5 min-w-0 w-full max-w-full">
   <section class="surface-pill-card p-[var(--card-pad)] space-y-5 min-w-0 w-full max-w-full overflow-x-clip">
     <div class="flex flex-wrap items-center justify-between gap-3 min-w-0">
-      <div class="min-w-0">
+      <div class="min-w-0 pl-3">
         <h2 class="text-[20px] font-bold tracking-tight m-0">{t('graph.title')}</h2>
         <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0 mt-0.5">
           {t('graph.subtitle')}
@@ -408,7 +408,7 @@
   <!-- Synchronized Entry Explorer for the Selected Intersection -->
   <section class="surface-pill-card p-[var(--card-pad)] space-y-4 min-w-0 w-full max-w-full overflow-x-clip">
     <div class="flex flex-wrap items-center justify-between gap-3 min-w-0">
-      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0 pl-3">
         <h3 class="text-[18px] font-bold tracking-tight m-0">
           {activeBucket ? bucketLabel(activeBucket.agents) : t('graph.allEntries')}
         </h3>

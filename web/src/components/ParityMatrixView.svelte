@@ -142,7 +142,7 @@
   <div>
     <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <h2 class="text-[20px] font-bold tracking-tight m-0 mr-1">{t('parity.title')}</h2>
+        <h2 class="text-[20px] font-bold tracking-tight m-0 mr-1 pl-3">{t('parity.title')}</h2>
         <span class="pill pill-neutral num !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">{t('summary.rows', { n: rows.length })}</span>
         {#if check}
           <button
