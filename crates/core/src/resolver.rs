@@ -1333,6 +1333,11 @@ impl AgentResolver<'_> {
             publisher = ov.publisher;
             publisher_name.clone_from(&ov.name);
         }
+        let pullable = self.input.lock.is_some_and(|lock| {
+            lock.entries
+                .get(&canon_key)
+                .is_some_and(|le| le.kind == RenderKind::File1to1 && le.source_ids.len() == 1)
+        });
         let entry = ContextEntry {
             path: fsio::path_string(path),
             canonical_path: Some(fsio::path_string(&canonical)),
@@ -1356,6 +1361,7 @@ impl AgentResolver<'_> {
             include_depth: req.depth,
             skill: None,
             content_sha256: sha,
+            pullable,
         };
         let idx = self.entries.len();
         self.entries.push(entry);
@@ -1858,6 +1864,7 @@ impl AgentResolver<'_> {
             include_depth: 0,
             skill: Some(meta),
             content_sha256: content_sha,
+            pullable: false,
         });
         self.meta.push(EntryMeta {
             body: text,
@@ -1958,6 +1965,7 @@ impl AgentResolver<'_> {
                 include_depth: 0,
                 skill: None,
                 content_sha256: None,
+                pullable: false,
             });
             self.meta.push(EntryMeta {
                 canonical: path,

@@ -9,7 +9,6 @@
     GitCompareArrows,
     HardDrive,
     Menu,
-    MessageSquare,
     Network,
     RotateCcw,
     Search,
@@ -26,9 +25,7 @@
   import FileEditorSheet from './components/FileEditorSheet.svelte';
   import FindingsSheet from './components/FindingsSheet.svelte';
   import BackupsSheet from './components/BackupsSheet.svelte';
-  import ChatDrawer from './components/ChatDrawer.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
-  import { openChat } from './lib/chatStore.svelte';
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import MobileNavDrawer from './components/MobileNavDrawer.svelte';
@@ -555,16 +552,6 @@
             {t('nav.live')}
           </span>
         {/if}
-        <button
-          type="button"
-          class="hidden md:inline-flex btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 shrink-0 gap-2"
-          aria-label={t('chat.navLabel')}
-          title={t('chat.title')}
-          onclick={openChat}
-        >
-          <MessageSquare size={17} strokeWidth={2} />
-          <span class="hidden sm:inline">{t('chat.navLabel')}</span>
-        </button>
         {#if !isInstalled}
           <button
             type="button"
@@ -889,13 +876,6 @@
 <BackupsSheet
   open={backupsSheetOpen}
   onClose={() => (backupsSheetOpen = false)}
-/>
-
-<ChatDrawer
-  projectPath={selectedProject}
-  onTurnDone={() => {
-    if (selectedProject) void refreshProject(selectedProject, false, true);
-  }}
 />
 
 <ActionSheet

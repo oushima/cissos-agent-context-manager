@@ -16,8 +16,6 @@
 //!   `ammonia::clean`.
 //! - All synchronous `cissos-core` calls run inside `tokio::task::spawn_blocking`.
 
-mod chat;
-
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -26,7 +24,7 @@ use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
 use std::time::Duration;
 
-use axum::extract::{Path as AxumPath, Query, Request, State};
+use axum::extract::{Query, Request, State};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -62,7 +60,6 @@ pub struct AppState {
     port: u16,
     bootstrap_token: Arc<Mutex<Option<String>>>,
     session_id: String,
-    chat: chat::ChatHub,
 }
 
 impl std::fmt::Debug for AppState {
@@ -92,7 +89,6 @@ impl AppState {
             port,
             bootstrap_token: Arc::new(Mutex::new(Some(token.clone()))),
             session_id,
-            chat: chat::ChatHub::new(),
         };
         (state, token)
     }
@@ -721,211 +717,6 @@ async fn api_delete_backups(
 }
 
 #[derive(Debug, Deserialize)]
-struct ChatProvidersQuery {
-    #[serde(default)]
-    refresh: bool,
-}
-
-async fn api_chat_providers(
-    State(state): State<AppState>,
-    Query(q): Query<ChatProvidersQuery>,
-) -> Response {
-    let report = state.chat.providers(&state.env, q.refresh).await;
-    Json(report).into_response()
-}
-
-#[derive(Debug, Deserialize)]
-struct ChatStreamRequestBody {
-    #[serde(flatten)]
-    spec: cissos_core::ChatRequestSpec,
-    #[serde(default)]
-    images: Vec<cissos_core::ChatImageUpload>,
-    #[serde(default)]
-    thread_id: Option<String>,
-}
-
-async fn api_chat_stream(
-    State(state): State<AppState>,
-    Json(mut body): Json<ChatStreamRequestBody>,
-) -> Response {
-    if !body.images.is_empty() {
-        let cfg = state.env.config_dir().to_path_buf();
-        let uploads = std::mem::take(&mut body.images);
-        let saved = tokio::task::spawn_blocking(move || {
-            cissos_core::chat::save_chat_images(&cfg, &uploads)
-        })
-        .await;
-        match saved {
-            Ok(Ok(paths)) => body.spec.image_paths.extend(paths),
-            Ok(Err(e)) => return json_error(StatusCode::BAD_REQUEST, e.to_string()),
-            Err(e) => return json_error(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
-        }
-    }
-    match chat::start_stream(state.chat.clone(), state.env, body.spec, body.thread_id).await {
-        Ok((_run_id, stream)) => Sse::new(stream)
-            .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
-            .into_response(),
-        Err(msg) => json_error(StatusCode::BAD_REQUEST, msg),
-    }
-}
-
-async fn api_chat_runs(State(state): State<AppState>) -> Response {
-    Json(json!({ "runs": state.chat.list_runs() })).into_response()
-}
-
-#[derive(Debug, Deserialize)]
-struct ChatRunEventsQuery {
-    #[serde(default)]
-    from: usize,
-}
-
-async fn api_chat_run_events(
-    State(state): State<AppState>,
-    AxumPath(run_id): AxumPath<String>,
-    Query(q): Query<ChatRunEventsQuery>,
-) -> Response {
-    match state.chat.subscribe(&run_id, q.from) {
-        Some(stream) => Sse::new(stream)
-            .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
-            .into_response(),
-        None => json_error(StatusCode::NOT_FOUND, format!("run `{run_id}` not found")),
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct ChatStopBody {
-    run_id: String,
-}
-
-async fn api_chat_stop(State(state): State<AppState>, Json(body): Json<ChatStopBody>) -> Response {
-    let stopped = state.chat.stop(&body.run_id);
-    Json(json!({ "stopped": stopped })).into_response()
-}
-
-async fn api_get_chat_prefs(State(state): State<AppState>) -> Response {
-    let env = state.env;
-    let res = run_core(move || Ok(Session::load(env)?.chat_prefs())).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-async fn api_put_chat_prefs(
-    State(state): State<AppState>,
-    Json(prefs): Json<cissos_core::ChatPrefs>,
-) -> Response {
-    let env = state.env;
-    let res = run_core(move || Session::load(env)?.save_chat_prefs(&prefs)).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct ListChatsQuery {
-    #[serde(default)]
-    include_archived: bool,
-}
-
-async fn api_list_chats(
-    State(state): State<AppState>,
-    Query(q): Query<ListChatsQuery>,
-) -> Response {
-    let env = state.env;
-    let include_archived = q.include_archived;
-    let res = run_core(move || Session::load(env)?.list_chats(include_archived)).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-async fn api_get_chat(State(state): State<AppState>, AxumPath(id): AxumPath<String>) -> Response {
-    let env = state.env;
-    let res = run_core(move || Session::load(env)?.get_chat(&id)).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-async fn api_put_chat(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    Json(mut thread): Json<cissos_core::ChatThread>,
-) -> Response {
-    thread.id = id;
-    let env = state.env;
-    let res = run_core(move || Session::load(env)?.save_chat(&thread)).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct ArchiveChatBody {
-    archived: bool,
-}
-
-async fn api_archive_chat(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-    Json(body): Json<ArchiveChatBody>,
-) -> Response {
-    let env = state.env;
-    let archived = body.archived;
-    let res = run_core(move || Session::load(env)?.set_chat_archived(&id, archived)).await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-async fn api_delete_chat(
-    State(state): State<AppState>,
-    AxumPath(id): AxumPath<String>,
-) -> Response {
-    let env = state.env;
-    let res = run_core(move || {
-        let deleted = Session::load(env)?.delete_chat(&id)?;
-        Ok(json!({ "deleted": deleted, "id": id }))
-    })
-    .await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-#[derive(Debug, Deserialize)]
-struct DeleteAllChatsBody {
-    #[serde(default = "default_true")]
-    include_archived: bool,
-}
-
-async fn api_delete_all_chats(
-    State(state): State<AppState>,
-    Json(body): Json<DeleteAllChatsBody>,
-) -> Response {
-    let env = state.env;
-    let include_archived = body.include_archived;
-    let res = run_core(move || {
-        let session = Session::load(env)?;
-        let deleted = session.delete_all_chats(include_archived)?;
-        let remaining = session.list_chats(true)?.len();
-        Ok(json!({ "deleted": deleted, "remaining": remaining }))
-    })
-    .await;
-    match res {
-        Ok(v) => Json(v).into_response(),
-        Err(r) => r,
-    }
-}
-
-#[derive(Debug, Deserialize)]
 struct RestoreBody {
     project: String,
     path: String,
@@ -1293,26 +1084,6 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/backups", get(api_list_backups))
         .route("/api/backups/file", get(api_get_backup_file))
         .route("/api/backups/delete", post(api_delete_backups))
-        .route("/api/chat/providers", get(api_chat_providers))
-        .route(
-            "/api/chat/stream",
-            post(api_chat_stream)
-                .route_layer(axum::extract::DefaultBodyLimit::max(28 * 1024 * 1024)),
-        )
-        .route("/api/chat/runs", get(api_chat_runs))
-        .route("/api/chat/runs/{run_id}/events", get(api_chat_run_events))
-        .route("/api/chat/stop", post(api_chat_stop))
-        .route(
-            "/api/chat/prefs",
-            get(api_get_chat_prefs).put(api_put_chat_prefs),
-        )
-        .route("/api/chats", get(api_list_chats))
-        .route("/api/chats/delete-all", post(api_delete_all_chats))
-        .route(
-            "/api/chats/{id}",
-            get(api_get_chat).put(api_put_chat).delete(api_delete_chat),
-        )
-        .route("/api/chats/{id}/archive", post(api_archive_chat))
         .route("/api/preview-markdown", post(api_preview_markdown))
         .route("/api/plan", post(api_plan))
         .route("/api/apply", post(api_apply))

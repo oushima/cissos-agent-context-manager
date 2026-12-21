@@ -8,14 +8,14 @@
 
 # Cissos
 
-**Local-first context manager for AI coding agents.**
+**See what your AI coding agents silently load — and what's drifting or leaking.**
 
-Inspect, audit, edit, sync, and chat across **Claude Code**, **OpenAI Codex**, and **Gemini Antigravity** — from one hardened local web UI, CLI, or 37-tool MCP server.
+Inspect, audit, edit, and sync context files across **Claude Code**, **OpenAI Codex**, and **Gemini Antigravity** from one hardened local web UI, CLI, or 28-tool MCP server.
 
 <p>
   <img src="https://img.shields.io/badge/Rust-1.89%2B-18181b?style=flat-square&logo=rust&logoColor=white" alt="Rust 1.89+" />
   <img src="https://img.shields.io/badge/Svelte-5-18181b?style=flat-square&logo=svelte&logoColor=white" alt="Svelte 5" />
-  <img src="https://img.shields.io/badge/MCP-37%20tools-18181b?style=flat-square" alt="37 MCP tools" />
+  <img src="https://img.shields.io/badge/MCP-28%20tools-18181b?style=flat-square" alt="28 MCP tools" />
   <img src="https://img.shields.io/badge/i18n-EN%20%C2%B7%20NL%20%C2%B7%20JA-18181b?style=flat-square" alt="English, Dutch, Japanese" />
   <img src="https://img.shields.io/badge/License-AGPL--3.0-18181b?style=flat-square" alt="AGPL-3.0-only" />
 </p>
@@ -38,16 +38,16 @@ Inspect, audit, edit, sync, and chat across **Claude Code**, **OpenAI Codex**, a
 
 ## Why Cissos?
 
-AI coding agents load rules, instructions, memories, and skills from a dozen overlapping global and project files. It is easy to lose track of what is actually loaded, drift between agents, silently truncate a rule file, or accidentally leak a local path or secret.
+If you use more than one AI coding agent, your rules, memories, and skills quietly splinter across a dozen global and project files. Files get truncated past undocumented byte caps, rules drift out of sync, or local paths and secrets sneak into session context.
 
-**Cissos gives you one source of truth** with full parity across the browser UI, terminal CLI, and stdio MCP server:
+**Cissos is one focused, zero-bloat source of truth:**
 
-- **Zero tokens to inspect.** Discovery, hashing, and deterministic `est_tokens` sizing run locally without calling an LLM.
-- **Exact 1:1 GUI ↔ MCP parity.** Every workflow in the web interface maps directly to one of 37 typed MCP tools.
-- **Built-in Agent Chat.** Run tasks with Antigravity, Claude Code, or Codex directly inside the UI — with live streaming, thinking/tool accordions, image attachments, queue/steer follow-ups, background-surviving runs, and saved history.
+- **Zero tokens, zero background daemons.** Discovery, hashing, and deterministic `est_tokens` sizing run locally without calling an LLM.
+- **Exact 1:1 GUI ↔ MCP parity.** Every workflow in the web interface maps cleanly to one of 28 typed stdio MCP tools — no duplicate bloat or hidden behavior.
+- **Built-in safety & hygiene checks.** Flags parity drift, budget truncation, case collisions, corrupt fences, and leaked secrets or personal paths (`cissos check --strict` exits `1` in CI).
 - **Safe on cloud-synced folders.** Probes iCloud Drive and OneDrive placeholders via OS metadata before opening files so it never triggers downloads.
-- **Anti-clobber & recoverable.** Atomic writes under `state.lock`, timestamped backups with in-app preview and bulk delete, and secret-gated Git sync.
-- **Native localization & responsive design.** Idiomatic copy in **English (US)**, **Dutch**, and **Japanese** with browser auto-detection, installable PWA support, light/dark/auto themes, and spring-animated mobile bottom sheets.
+- **Atomic, recoverable writes.** Updates agent targets under `state.lock`, keeps timestamped backups with in-app preview and bulk delete, and gates Git sync on secret scans.
+- **Native localization & responsive PWA.** Idiomatic copy in **English (US)**, **Dutch**, and **Japanese** with browser auto-detection, light/dark/auto themes, and custom spring-animated mobile bottom sheets.
 
 ---
 
@@ -63,7 +63,7 @@ AI coding agents load rules, instructions, memories, and skills from a dozen ove
     <td width="50%" align="center">
       <img src="assets/screenshots/parity-light.png" alt="Agent Parity & Drift matrix" />
       <br />
-      <sub><strong>Parity &amp; Drift Matrix</strong> — Side-by-side comparison across Claude Code, OpenAI Codex, and Gemini Antigravity with plan, apply, diff, and one-click chat actions.</sub>
+      <sub><strong>Parity &amp; Drift Matrix</strong> — Side-by-side comparison across Claude Code, OpenAI Codex, and Gemini Antigravity with plan, apply, diff, safe 1:1 pull-back, and copy-prompt actions.</sub>
     </td>
   </tr>
   <tr>
@@ -73,29 +73,24 @@ AI coding agents load rules, instructions, memories, and skills from a dozen ove
       <sub><strong>Central Store Editor</strong> — Edit agent-agnostic Markdown rules with live sanitized preview, word/token counts, adopt workflow, and secret-gated Git sync.</sub>
     </td>
     <td width="50%" align="center">
-      <img src="assets/screenshots/chat-light.png" alt="Built-in Agent Chat drawer" />
+      <img src="assets/screenshots/mobile-flow.png" alt="Cissos mobile interface with 4-tab bottom dock and concentric cards" width="240" />
       <br />
-      <sub><strong>Built-in Agent Chat</strong> — Pick provider, model, effort, and permissions; stream live output, attach screenshots, queue/steer follow-ups, and manage saved threads.</sub>
+      <sub><strong>Mobile-first PWA</strong> — Balanced 4-tab dock, swipeable strips with live edge cues, concentric corner geometry, and custom spring bottom sheets.</sub>
     </td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="assets/screenshots/mobile-flow.png" alt="Cissos mobile interface with bottom tab dock and concentric cards" width="280" />
-  <br />
-  <sub><strong>Mobile-first PWA</strong> — Floating 5-tab dock, swipeable pill strips with live edge fades, concentric corner alignment, and custom spring bottom sheets.</sub>
-</p>
 
 ---
 
 ## Quick Start
 
-### Prerequisites
+### Prebuilt binaries (recommended)
 
-- **Rust 1.89+** (edition 2024)
-- **Node.js 22+** (only needed when rebuilding `web/`)
+Download the latest release archive for **macOS (Apple Silicon / Intel)**, **Linux (`x86_64`)**, or **Windows (`x86_64`)** from GitHub Releases (each binary ships with `web/dist` embedded — no Node.js or Rust required). Verify with `SHA256SUMS.txt`.
 
 ### Install from source
+
+Requires **Rust 1.89+** (edition 2024):
 
 ```sh
 cargo install --path crates/cli
@@ -107,20 +102,15 @@ cargo install --path crates/cli
 cissos ui
 ```
 
-Cissos starts a hardened loopback server on `127.0.0.1` (random port), protects every API route with a per-session auth token, Host/CSRF checks, and live SSE filesystem updates (`GET /api/events`). Use `--no-open` to print the authenticated URL without opening a browser, or `--project <PATH>` to pick the initial workspace.
+Cissos binds strictly to `127.0.0.1` on a random port, gates every API route behind a per-session token with Host/CSRF checks, and streams live filesystem updates over SSE (`GET /api/events`). Pass `--no-open` to print the authenticated URL without launching a browser, or `--project <PATH>` to pick the starting workspace.
 
-### Build the frontend (development)
+### Frontend development
 
 ```sh
 cd web
 npm install
 npm run build      # runs svelte-check --threshold error && vite build
-```
-
-For LAN mobile testing with automatic Rust rebuilds and Vite HMR:
-
-```sh
-npm run dev:lan
+npm run dev:lan    # LAN mobile testing with live Rust rebuilds + Vite HMR
 ```
 
 ---
@@ -174,7 +164,7 @@ cissos mcp
 
 ---
 
-## MCP Server (37 Tools)
+## MCP Server (28 Tools)
 
 Register `cissos mcp` as a stdio MCP server in Claude Code, OpenAI Codex, or Gemini Antigravity:
 
@@ -189,10 +179,10 @@ Register `cissos mcp` as a stdio MCP server in Claude Code, OpenAI Codex, or Gem
 }
 ```
 
-All 20 read-only tools are annotated with `readOnlyHint: true`, `destructiveHint: false`, and `idempotentHint: true`. Project and file tools require absolute paths and reject traversal attempts.
+All 16 read-only tools are annotated with `readOnlyHint: true`, `destructiveHint: false`, and `idempotentHint: true`. Project and file tools require absolute paths and reject traversal attempts.
 
 <details>
-<summary><strong>View all 37 MCP tools</strong></summary>
+<summary><strong>View all 28 MCP tools</strong></summary>
 
 | Category | Tools |
 | --- | --- |
@@ -201,7 +191,6 @@ All 20 read-only tools are annotated with `readOnlyHint: true`, `destructiveHint
 | **History & Snapshots** | `list_context_history`, `read_context_snapshot`, `restore_context_snapshot` |
 | **Backups** | `list_backups`, `read_backup_file`, `delete_backups` |
 | **Sync & Lifecycle** | `create_profile`, `adopt_rules`, `plan_changes`, `apply_changes`, `pull_entry`, `sync_status`, `configure_sync_remote`, `sync_store` |
-| **Built-in Agent Chat** | `list_chat_providers`, `get_chat_prefs`, `set_chat_prefs`, `list_chats`, `get_chat`, `archive_chat`, `delete_chat`, `delete_all_chats`, `run_chat_prompt` |
 
 </details>
 
@@ -217,7 +206,7 @@ Built-in adapters are embedded in the binary from [`adapters/`](adapters).
 | **OpenAI Codex** | `$CODEX_HOME/AGENTS.override.md`, else `AGENTS.md` | Git root down to `cwd`: first match per directory of `AGENTS.override.md`, `AGENTS.md`, fallbacks | `project_doc_max_bytes` (default 32 KiB) across the project chain |
 | **Gemini Antigravity** | `~/.gemini/config/rules/*.md`, `GEMINI.md`, `AGENTS.md` in `~/.gemini/config` and `~/.gemini` | `cwd` up to Git root: `GEMINI.md`, `AGENTS.md`, `.agents/{GEMINI,AGENTS}.md`, `.agents/rules/*.md` | `trigger:` frontmatter; `@[label](path)` includes; 24,000-byte per-file cap; 20,000 est.-token rule budget |
 
-Skills (`SKILL.md`) are reported as `metadata_only` so only frontmatter counts toward session-start context. Each entry also tracks its **origin** (`central_managed`, `repo_local`, `repo_committed`, `unmanaged_surprise`), **load mode**, **sync state**, and **source attribution** (`custom`, `apple`, `anthropic`, `openai`, `google`, `plugin`, or `third_party`).
+Skills (`SKILL.md`) are reported as `metadata_only` so only frontmatter counts toward session-start context. Each entry tracks its **origin** (`central_managed`, `repo_local`, `repo_committed`, `unmanaged_surprise`), **load mode**, **sync state**, **pullability** (`pull_entry` only appears for 1:1 managed rule targets), and **source attribution** (`custom`, `apple`, `anthropic`, `openai`, `google`, `plugin`, or `third_party`).
 
 ### Adapter Patches
 
@@ -243,7 +232,6 @@ All configuration files are optional and live under `~/.config/cissos` (or `$XDG
 | `lock.json` | Content hashes of rendered targets managed by `apply` |
 | `adapters.d/*.patch.toml` | Additive adapter patches (unknown keys rejected) |
 | `backups/` | Timestamped backup sets created before destructive operations |
-| `chats/` & `chat-attachments/` | Local Agent Chat threads, preferences, and pasted image attachments |
 
 ---
 
@@ -252,9 +240,9 @@ All configuration files are optional and live under `~/.config/cissos` (or `$XDG
 | Path | Role |
 | --- | --- |
 | `crates/platform` | Isolated, non-hydrating OS probes; the only crate permitted audited `unsafe` (Windows FFI) |
-| `crates/core` | Synchronous engine: discovery, hashing, budgets, checks, backups, history, attribution, sync, chat |
-| `crates/mcp` | Full-parity 37-tool stdio MCP server built with `rmcp` |
-| `crates/server` | Hardened Axum localhost API, SSE filesystem watcher, detached chat runs, embedded `web/dist` |
+| `crates/core` | Synchronous engine: discovery, hashing, budgets, checks, backups, history, attribution, sync |
+| `crates/mcp` | Full-parity 28-tool stdio MCP server built with `rmcp` |
+| `crates/server` | Hardened Axum localhost API, SSE filesystem watcher, embedded `web/dist` |
 | `crates/cli` | The `cissos` binary (argument parsing, text/JSON rendering, command dispatch) |
 | `web/` | Svelte 5 + Tailwind v4 + Motion SPA & installable PWA (`en-US`, `nl`, `ja`) |
 | `adapters/` | Built-in TOML agent adapters embedded at compile time |
@@ -265,7 +253,7 @@ See [`docs/design-system.md`](docs/design-system.md) for typography, spacing, an
 
 ## Security & Privacy
 
-- **Local-first by design.** No telemetry, no analytics, no remote accounts, and zero background daemons.
+- **Local-first by design.** No telemetry, no analytics, no accounts, no LLM calls, and zero background daemons.
 - **Strict Rust lints.** `unsafe_code = "forbid"` (outside audited Windows probes in `crates/platform`), `clippy::all = "deny"`, `clippy::pedantic = "warn"`, and `unwrap_used` / `expect_used` / `panic` denied across the workspace.
 - **Hardened local HTTP server.** Loopback-only binding, constant-time session token verification, Host & Origin/CSRF guards, strict path allowlists, symlink refusal, and `ammonia`-sanitized Markdown previews.
 - **Automated secret & path hygiene.** Every commit can be gated with:
@@ -285,8 +273,9 @@ cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Frontend type-check and production build
+# Frontend type-check, zero-gradient check, and production build
 npm --prefix web run build
+! grep -rnE "linear-gradient|radial-gradient|conic-gradient" web/src/
 
 # Repository privacy scan
 ./scripts/privacy-check.sh --all

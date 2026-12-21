@@ -376,7 +376,7 @@
                     <GitCompareArrows size={16} strokeWidth={1.9} />
                     {t('common.diff')}
                   </button>
-                  {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
+                  {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted' && entry.pullable}
                     <button
                       type="button"
                       class="btn btn-sm btn-primary !min-w-0 !px-3 justify-center shrink-0"
@@ -496,7 +496,7 @@
                         <GitCompareArrows size={16} strokeWidth={1.9} />
                         Diff
                       </button>
-                      {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
+                      {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted' && entry.pullable}
                         <button
                           type="button"
                           class="btn btn-sm btn-primary"

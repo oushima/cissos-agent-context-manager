@@ -1,10 +1,9 @@
 <script lang="ts">
-  import { Check, MessageSquare, MessageSquarePlus } from '@lucide/svelte';
+  import { Check, MessageSquarePlus } from '@lucide/svelte';
   import { animate } from 'motion';
   import { onDestroy } from 'svelte';
   import { copyPromptText } from '../lib/agentPrompts';
   import { prefersReducedMotion } from '../lib/api';
-  import { openChatWithPrompt } from '../lib/chatStore.svelte';
   import { t } from '../lib/i18n.svelte';
 
   interface Props {
@@ -117,26 +116,10 @@
   });
 </script>
 
-<span class="{mobileGrid ? 'flex flex-col gap-2 w-full sm:inline-flex sm:flex-row sm:w-auto sm:items-center sm:gap-1.5' : `inline-flex items-center gap-1.5 ${fullWidth ? 'w-full' : ''}`}">
-  <button
-    type="button"
-    class="btn btn-primary shrink-0 !min-w-0 {mobileGrid ? 'w-full sm:w-auto justify-center' : ''} {size === 'sm' ? 'btn-sm !px-3' : '!px-3.5'}"
-    aria-label={t('chat.runInChat')}
-    title={t('chat.runInChat')}
-    onclick={(e) => {
-      e.stopPropagation();
-      openChatWithPrompt(prompt, true);
-    }}
-  >
-    <MessageSquare size={iconSize} strokeWidth={2} />
-    {#if !iconOnly}
-      <span>{t('chat.runInChat')}</span>
-    {/if}
-  </button>
-  <button
-    bind:this={btnEl}
-    type="button"
-    class="btn shrink-0 !min-w-0 overflow-hidden {mobileGrid ? 'w-full sm:w-auto justify-center' : ''} {size === 'sm' ? 'btn-sm !px-3' : '!px-4'} {fullWidth ? 'flex-1' : ''} {copied ? '!bg-[var(--ok-soft)] !border-[var(--ok)] !text-[var(--ok)]' : ''} {className}"
+<button
+  bind:this={btnEl}
+  type="button"
+  class="btn shrink-0 !min-w-0 overflow-hidden justify-center {size === 'sm' ? 'btn-sm !px-3' : '!px-4'} {fullWidth || mobileGrid ? 'w-full sm:w-auto' : ''} {copied ? '!bg-[var(--ok-soft)] !border-[var(--ok)] !text-[var(--ok)]' : ''} {className}"
   title={t('prompt.tooltip')}
   aria-label={iconOnly ? ariaText : undefined}
   onclick={(e) => void handleCopy(e)}
@@ -164,4 +147,3 @@
     </span>
   </span>
 </button>
-</span>

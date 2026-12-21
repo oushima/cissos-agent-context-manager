@@ -812,12 +812,12 @@
           <span
             aria-hidden="true"
             class="pointer-events-none absolute inset-y-0 left-0 w-7 rounded-l-full transition-opacity duration-150 {bucketFadeLeft ? 'opacity-100' : 'opacity-0'}"
-            style="background: linear-gradient(to right, var(--bg-surface) 22%, transparent);"
+            style="box-shadow: inset 18px 0 14px -10px var(--bg-surface);"
           ></span>
           <span
             aria-hidden="true"
             class="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-full transition-opacity duration-150 {bucketFadeRight ? 'opacity-100' : 'opacity-0'}"
-            style="background: linear-gradient(to left, var(--bg-surface) 22%, transparent);"
+            style="box-shadow: inset -22px 0 14px -10px var(--bg-surface);"
           ></span>
         </div>
       {:else}
@@ -940,7 +940,7 @@
     {#if !loading && data.entries.length > 0}
       <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-2 min-w-0">
         <!-- Mobile horizontal scroll-snap chip strip (contained cleanly with live edge fades) -->
-        <div class="relative min-w-0 w-full max-w-full rounded-full sm:rounded-none overflow-hidden sm:overflow-visible">
+        <div class="relative min-w-0 w-full sm:w-auto max-w-full rounded-full sm:rounded-none overflow-hidden sm:overflow-visible">
           <div
             bind:this={sourceStripEl}
             onscroll={updateSourceFades}
@@ -970,12 +970,12 @@
           <span
             aria-hidden="true"
             class="sm:hidden pointer-events-none absolute inset-y-0 left-0 w-7 rounded-l-full transition-opacity duration-150 {sourceFadeLeft ? 'opacity-100' : 'opacity-0'}"
-            style="background: linear-gradient(to right, var(--bg-surface) 22%, transparent);"
+            style="box-shadow: inset 18px 0 14px -10px var(--bg-surface);"
           ></span>
           <span
             aria-hidden="true"
             class="sm:hidden pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-full transition-opacity duration-150 {sourceFadeRight ? 'opacity-100' : 'opacity-0'}"
-            style="background: linear-gradient(to left, var(--bg-surface) 22%, transparent);"
+            style="box-shadow: inset -22px 0 14px -10px var(--bg-surface);"
           ></span>
         </div>
         {#if project && unknownSourceEntries.length > 0}

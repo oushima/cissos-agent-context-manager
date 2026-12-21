@@ -294,134 +294,6 @@ pub struct DeleteBackupsParams {
     pub delete_all: bool,
 }
 
-/// `list_chat_providers` input.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
-pub struct ListChatProvidersParams {}
-
-/// Permission mode accepted by `run_chat_prompt` and `set_chat_prefs`.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ChatPermissionParam {
-    /// Automatic approval mode.
-    #[default]
-    Auto,
-    /// Auto-accept file edits only.
-    AcceptEdits,
-    /// Read-only plan mode.
-    Plan,
-    /// Skip all permission prompts and sandboxing.
-    Bypass,
-}
-
-impl ChatPermissionParam {
-    fn into_core(self) -> cissos_core::ChatPermissionMode {
-        match self {
-            Self::Auto => cissos_core::ChatPermissionMode::Auto,
-            Self::AcceptEdits => cissos_core::ChatPermissionMode::AcceptEdits,
-            Self::Plan => cissos_core::ChatPermissionMode::Plan,
-            Self::Bypass => cissos_core::ChatPermissionMode::Bypass,
-        }
-    }
-}
-
-/// `list_chats` input.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
-pub struct ListChatsParams {
-    /// When `true`, include archived chats.
-    #[serde(default)]
-    pub include_archived: bool,
-}
-
-/// `delete_all_chats` input.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct DeleteAllChatsParams {
-    /// When `true` (default), delete archived chats too. When `false`, delete active chats only.
-    #[serde(default = "default_true")]
-    pub include_archived: bool,
-}
-
-/// `get_chat` and `delete_chat` input.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ChatIdParams {
-    /// Persisted chat thread ID.
-    pub id: String,
-}
-
-/// `archive_chat` input.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct ArchiveChatParams {
-    /// Persisted chat thread ID.
-    pub id: String,
-    /// `true` to archive, `false` to restore to active list.
-    pub archived: bool,
-}
-
-/// Follow-up behavior when submitting a message while an agent turn is streaming.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ChatFollowUpParam {
-    /// Queue the follow-up message and send it automatically when the current turn ends.
-    #[default]
-    Queue,
-    /// Interrupt the current run immediately and continue with the follow-up message.
-    Steer,
-}
-
-impl ChatFollowUpParam {
-    fn into_core(self) -> cissos_core::ChatFollowUpMode {
-        match self {
-            Self::Queue => cissos_core::ChatFollowUpMode::Queue,
-            Self::Steer => cissos_core::ChatFollowUpMode::Steer,
-        }
-    }
-}
-
-/// `set_chat_prefs` input.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct SetChatPrefsParams {
-    /// Active provider (`antigravity`, `claude`, or `codex`).
-    pub provider: SingleAgentParam,
-    /// Saved model ID per provider.
-    #[serde(default)]
-    pub model_by_provider: std::collections::BTreeMap<String, String>,
-    /// Saved effort level per provider.
-    #[serde(default)]
-    pub effort_by_provider: std::collections::BTreeMap<String, String>,
-    /// Saved permission mode per provider.
-    #[serde(default)]
-    pub permission_by_provider: std::collections::BTreeMap<String, ChatPermissionParam>,
-    /// Saved follow-up behavior (`queue` or `steer`) per provider while streaming.
-    #[serde(default)]
-    pub follow_up_by_provider: std::collections::BTreeMap<String, ChatFollowUpParam>,
-}
-
-/// `run_chat_prompt` input.
-#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
-pub struct RunChatPromptParams {
-    /// Target CLI provider (`antigravity`, `claude`, or `codex`).
-    pub provider: SingleAgentParam,
-    /// Prompt message to send.
-    pub prompt: String,
-    /// Optional model ID (`default` or omitted uses provider default).
-    #[serde(default)]
-    pub model: Option<String>,
-    /// Optional reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`).
-    #[serde(default)]
-    pub effort: Option<String>,
-    /// Optional absolute project directory to run inside.
-    #[serde(default)]
-    pub project_path: Option<String>,
-    /// Optional existing conversation/session/thread ID to resume.
-    #[serde(default)]
-    pub conversation_id: Option<String>,
-    /// Approval / sandbox mode (`auto`, `accept_edits`, `plan`, or `bypass`).
-    #[serde(default)]
-    pub permission: ChatPermissionParam,
-    /// Optional absolute paths to local PNG, JPEG, WebP, or GIF images to attach.
-    #[serde(default)]
-    pub image_paths: Vec<String>,
-}
-
 /// `preview_markdown` input.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PreviewMarkdownParams {
@@ -508,15 +380,14 @@ pub fn render_safe_markdown(markdown: &str) -> String {
 pub mod tools {
     use super::{
         AdoptRulesParams, AgentId, AgentSelection, ApplyChangesParams, ApplyOptions,
-        ArchiveChatParams, ChatIdParams, CheckContextParams, CheckRequest,
-        ConfigureSyncRemoteParams, ContextFileParams, ContextSnapshotParams, CoreError,
-        CreateProfileParams, DeleteAllChatsParams, DeleteBackupsParams, DeleteContextEntriesParams,
-        DeleteEntryTarget, DiffEntryParams, Env, ExplainEntryParams, ExplainRequest,
-        InspectContextParams, InspectRequest, ListChatsParams, ListProjectsParams, MAX_MAX_ENTRIES,
+        CheckContextParams, CheckRequest, ConfigureSyncRemoteParams, ContextFileParams,
+        ContextSnapshotParams, CoreError, CreateProfileParams, DeleteBackupsParams,
+        DeleteContextEntriesParams, DeleteEntryTarget, DiffEntryParams, Env, ExplainEntryParams,
+        ExplainRequest, InspectContextParams, InspectRequest, ListProjectsParams, MAX_MAX_ENTRIES,
         Path, PathBuf, PlanChangesParams, PreviewMarkdownParams, ProfileId, ProjectPath,
-        PullEntryParams, ReadBackupFileParams, ReadStoreFileParams, RunChatPromptParams, Session,
-        SetChatPrefsParams, SetEntrySourceParams, SingleAgentParam, SyncStoreParams,
-        WriteContextFileParams, WriteStoreFileParams, render_safe_markdown,
+        PullEntryParams, ReadBackupFileParams, ReadStoreFileParams, Session, SetEntrySourceParams,
+        SingleAgentParam, SyncStoreParams, WriteContextFileParams, WriteStoreFileParams,
+        render_safe_markdown,
     };
 
     fn session() -> Result<Session, CoreError> {
@@ -821,243 +692,6 @@ pub mod tools {
     /// Empty selection when `delete_all` is `false`, invalid ID, symlink, or lock/I/O error.
     pub fn delete_backups(p: &DeleteBackupsParams) -> Result<String, CoreError> {
         to_json(&session()?.delete_backups(&p.ids, p.delete_all)?)
-    }
-
-    /// `list_chat_providers`.
-    ///
-    /// # Errors
-    /// Environment or serialization error.
-    pub fn list_chat_providers() -> Result<String, CoreError> {
-        let env = Env::from_process()?;
-        to_json(&cissos_core::chat::discover_providers(env.home()))
-    }
-
-    /// `get_chat_prefs`.
-    ///
-    /// # Errors
-    /// Session load or serialization error.
-    pub fn get_chat_prefs() -> Result<String, CoreError> {
-        to_json(&session()?.chat_prefs())
-    }
-
-    /// `list_chats`.
-    ///
-    /// # Errors
-    /// I/O or serialization error.
-    pub fn list_chats(p: &ListChatsParams) -> Result<String, CoreError> {
-        to_json(&session()?.list_chats(p.include_archived)?)
-    }
-
-    /// `get_chat`.
-    ///
-    /// # Errors
-    /// Invalid ID, missing thread, symlink, or corrupt JSON.
-    pub fn get_chat(p: &ChatIdParams) -> Result<String, CoreError> {
-        to_json(&session()?.get_chat(&p.id)?)
-    }
-
-    /// `archive_chat`.
-    ///
-    /// # Errors
-    /// Invalid ID, missing thread, or lock/I/O error.
-    pub fn archive_chat(p: &ArchiveChatParams) -> Result<String, CoreError> {
-        to_json(&session()?.set_chat_archived(&p.id, p.archived)?)
-    }
-
-    /// `delete_chat`.
-    ///
-    /// # Errors
-    /// Invalid ID, symlink, or lock/I/O error.
-    pub fn delete_chat(p: &ChatIdParams) -> Result<String, CoreError> {
-        let deleted = session()?.delete_chat(&p.id)?;
-        to_json(&serde_json::json!({ "deleted": deleted, "id": p.id }))
-    }
-
-    /// `delete_all_chats`.
-    ///
-    /// # Errors
-    /// Lock or I/O error while removing saved chat files.
-    pub fn delete_all_chats(p: &DeleteAllChatsParams) -> Result<String, CoreError> {
-        let s = session()?;
-        let deleted = s.delete_all_chats(p.include_archived)?;
-        let remaining = s.list_chats(true)?.len();
-        to_json(&serde_json::json!({ "deleted": deleted, "remaining": remaining }))
-    }
-
-    /// `set_chat_prefs`.
-    ///
-    /// # Errors
-    /// Rejects unknown providers, invalid model/effort values, or lock/I/O failures.
-    pub fn set_chat_prefs(p: &SetChatPrefsParams) -> Result<String, CoreError> {
-        let parse_prov = |s: &str| -> Result<cissos_core::ChatProviderId, CoreError> {
-            match s {
-                "antigravity" => Ok(cissos_core::ChatProviderId::Antigravity),
-                "claude" => Ok(cissos_core::ChatProviderId::Claude),
-                "codex" => Ok(cissos_core::ChatProviderId::Codex),
-                _ => Err(CoreError::InvalidArgument(format!(
-                    "unknown chat provider `{s}`"
-                ))),
-            }
-        };
-        let provider = match p.provider {
-            SingleAgentParam::Antigravity => cissos_core::ChatProviderId::Antigravity,
-            SingleAgentParam::Claude => cissos_core::ChatProviderId::Claude,
-            SingleAgentParam::Codex => cissos_core::ChatProviderId::Codex,
-        };
-        let mut prefs = cissos_core::ChatPrefs {
-            provider,
-            ..cissos_core::ChatPrefs::default()
-        };
-        for (k, v) in &p.model_by_provider {
-            prefs.model_by_provider.insert(parse_prov(k)?, v.clone());
-        }
-        for (k, v) in &p.effort_by_provider {
-            prefs.effort_by_provider.insert(parse_prov(k)?, v.clone());
-        }
-        for (k, v) in &p.permission_by_provider {
-            prefs
-                .permission_by_provider
-                .insert(parse_prov(k)?, v.into_core());
-        }
-        for (k, v) in &p.follow_up_by_provider {
-            prefs
-                .follow_up_by_provider
-                .insert(parse_prov(k)?, v.into_core());
-        }
-        to_json(&session()?.save_chat_prefs(&prefs)?)
-    }
-
-    /// `run_chat_prompt`.
-    ///
-    /// # Errors
-    /// Refuses nested recursive calls, invalid arguments, missing CLI binary, or execution errors.
-    #[allow(clippy::too_many_lines)]
-    pub fn run_chat_prompt(p: &RunChatPromptParams) -> Result<String, CoreError> {
-        if std::env::var_os("CISSOS_CHAT_NESTED").is_some() {
-            return Err(CoreError::Safety(
-                "Refusing recursive run_chat_prompt inside an already-spawned agent turn.".into(),
-            ));
-        }
-        let provider = match p.provider {
-            SingleAgentParam::Antigravity => cissos_core::ChatProviderId::Antigravity,
-            SingleAgentParam::Claude => cissos_core::ChatProviderId::Claude,
-            SingleAgentParam::Codex => cissos_core::ChatProviderId::Codex,
-        };
-        let cwd = if let Some(raw) = p.project_path.as_deref().filter(|s| !s.is_empty()) {
-            let proj = ProjectPath::from_untrusted_absolute(raw)?;
-            Some(proj.as_path().to_path_buf())
-        } else {
-            None
-        };
-        let spec = cissos_core::ChatRequestSpec {
-            provider,
-            model: p.model.clone(),
-            effort: p.effort.clone(),
-            prompt: p.prompt.clone(),
-            project_path: cwd.as_ref().map(|d| d.to_string_lossy().into_owned()),
-            conversation_id: p.conversation_id.clone(),
-            permission: p.permission.into_core(),
-            image_paths: p.image_paths.clone(),
-        };
-        cissos_core::chat::validate_request(&spec)?;
-        let bin = cissos_core::chat::find_binary(provider).ok_or_else(|| {
-            CoreError::InvalidArgument(format!(
-                "{} CLI (`{}`) is not installed.",
-                provider.display_name(),
-                provider.binary_name()
-            ))
-        })?;
-        let env = Env::from_process()?;
-        let catalog = cissos_core::chat::discover_providers(env.home());
-        let models = catalog
-            .providers
-            .iter()
-            .find(|info| info.id == provider)
-            .map(|info| info.models.clone())
-            .unwrap_or_default();
-        let args = cissos_core::chat::build_command_args(&spec, &models)?;
-        let mut cmd = std::process::Command::new(&bin);
-        cmd.args(&args)
-            .stdin(std::process::Stdio::null())
-            .env("CISSOS_CHAT_NESTED", "1");
-        if let Some(dir) = cwd {
-            cmd.current_dir(dir);
-        }
-        let output = cmd.output().map_err(|e| CoreError::Io {
-            path: bin,
-            source: e,
-        })?;
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        let mut saw_delta = false;
-        let mut text = String::new();
-        let mut conv_id = p.conversation_id.clone();
-        let mut ok = output.status.success();
-        let mut errors = Vec::<String>::new();
-        let mut tool_calls = Vec::<String>::new();
-        let mut duration_ms = None;
-        let mut cost_usd = None;
-        for line in stdout.lines() {
-            let events = match provider {
-                cissos_core::ChatProviderId::Antigravity => {
-                    cissos_core::chat::parse_agy_event_line("mcp", line)
-                }
-                cissos_core::ChatProviderId::Claude => {
-                    cissos_core::chat::parse_claude_event_line("mcp", line, &mut saw_delta)
-                }
-                cissos_core::ChatProviderId::Codex => {
-                    cissos_core::chat::parse_codex_event_line("mcp", line)
-                }
-            };
-            for ev in events {
-                match ev {
-                    cissos_core::ChatStreamEvent::Session {
-                        conversation_id, ..
-                    } if !conversation_id.is_empty() => {
-                        conv_id = Some(conversation_id);
-                    }
-                    cissos_core::ChatStreamEvent::TextDelta { text: chunk }
-                    | cissos_core::ChatStreamEvent::Text { text: chunk } => {
-                        text.push_str(&chunk);
-                    }
-                    cissos_core::ChatStreamEvent::ToolCall { name, .. } => {
-                        tool_calls.push(name);
-                    }
-                    cissos_core::ChatStreamEvent::Error { message } => {
-                        errors.push(message);
-                    }
-                    cissos_core::ChatStreamEvent::Done {
-                        conversation_id,
-                        ok: done_ok,
-                        duration_ms: dm,
-                        cost_usd: cu,
-                    } => {
-                        if let Some(cid) = conversation_id.filter(|s| !s.is_empty()) {
-                            conv_id = Some(cid);
-                        }
-                        ok = done_ok;
-                        duration_ms = dm;
-                        cost_usd = cu;
-                    }
-                    _ => {}
-                }
-            }
-        }
-        if !ok && errors.is_empty() {
-            let err_out = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-            if !err_out.is_empty() {
-                errors.push(err_out);
-            }
-        }
-        to_json(&serde_json::json!({
-            "provider": provider,
-            "conversation_id": conv_id,
-            "text": text,
-            "tool_calls": tool_calls,
-            "ok": ok,
-            "duration_ms": duration_ms,
-            "cost_usd": cost_usd,
-            "errors": errors,
-        }))
     }
 
     /// `preview_markdown`.
@@ -1541,162 +1175,6 @@ impl CissosMcp {
         run_blocking(move || tools::delete_backups(&p)).await
     }
 
-    /// List available local agent CLIs (`antigravity`, `claude`, `codex`) with discovered models and supported effort levels.
-    #[tool(
-        name = "list_chat_providers",
-        annotations(
-            title = "List agent chat providers",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn list_chat_providers(&self) -> Result<CallToolResult, McpError> {
-        run_blocking(tools::list_chat_providers).await
-    }
-
-    /// Read persisted chat preferences (provider, model, effort, permission per provider).
-    #[tool(
-        name = "get_chat_prefs",
-        annotations(
-            title = "Get chat preferences",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn get_chat_prefs(&self) -> Result<CallToolResult, McpError> {
-        run_blocking(tools::get_chat_prefs).await
-    }
-
-    /// Persist chat preferences (provider, model, effort, permission per provider) in Cissos config.
-    #[tool(
-        name = "set_chat_prefs",
-        annotations(
-            title = "Save chat preferences",
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn set_chat_prefs(
-        &self,
-        Parameters(p): Parameters<SetChatPrefsParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::set_chat_prefs(&p)).await
-    }
-
-    /// List persisted GUI/MCP chat threads, newest first.
-    #[tool(
-        name = "list_chats",
-        annotations(
-            title = "List saved chats",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn list_chats(
-        &self,
-        Parameters(p): Parameters<ListChatsParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::list_chats(&p)).await
-    }
-
-    /// Read a persisted chat thread with all messages and tool calls.
-    #[tool(
-        name = "get_chat",
-        annotations(
-            title = "Get saved chat",
-            read_only_hint = true,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn get_chat(
-        &self,
-        Parameters(p): Parameters<ChatIdParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::get_chat(&p)).await
-    }
-
-    /// Archive or unarchive a persisted chat thread.
-    #[tool(
-        name = "archive_chat",
-        annotations(
-            title = "Archive or unarchive chat",
-            read_only_hint = false,
-            destructive_hint = false,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn archive_chat(
-        &self,
-        Parameters(p): Parameters<ArchiveChatParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::archive_chat(&p)).await
-    }
-
-    /// Permanently delete a persisted chat thread by ID.
-    #[tool(
-        name = "delete_chat",
-        annotations(
-            title = "Delete saved chat",
-            read_only_hint = false,
-            destructive_hint = true,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn delete_chat(
-        &self,
-        Parameters(p): Parameters<ChatIdParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::delete_chat(&p)).await
-    }
-
-    /// Permanently delete all persisted chat threads (optionally keeping archived chats).
-    #[tool(
-        name = "delete_all_chats",
-        annotations(
-            title = "Delete all saved chats",
-            read_only_hint = false,
-            destructive_hint = true,
-            idempotent_hint = true,
-            open_world_hint = false
-        )
-    )]
-    async fn delete_all_chats(
-        &self,
-        Parameters(p): Parameters<DeleteAllChatsParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::delete_all_chats(&p)).await
-    }
-
-    /// Run a prompt through a local agent CLI (`antigravity`, `claude`, or `codex`) with selected model and reasoning effort.
-    #[tool(
-        name = "run_chat_prompt",
-        annotations(
-            title = "Run agent chat prompt",
-            read_only_hint = false,
-            destructive_hint = true,
-            idempotent_hint = false,
-            open_world_hint = true
-        )
-    )]
-    async fn run_chat_prompt(
-        &self,
-        Parameters(p): Parameters<RunChatPromptParams>,
-    ) -> Result<CallToolResult, McpError> {
-        run_blocking(move || tools::run_chat_prompt(&p)).await
-    }
-
     /// Render Markdown into XSS-safe sanitized HTML matching the GUI preview.
     #[tool(
         name = "preview_markdown",
@@ -1910,23 +1388,16 @@ mod tests {
             [
                 "adopt_rules",
                 "apply_changes",
-                "archive_chat",
                 "check_context",
                 "configure_sync_remote",
                 "create_profile",
-                "delete_all_chats",
                 "delete_backups",
-                "delete_chat",
                 "delete_context_entries",
                 "diff_entry",
                 "explain_entry",
-                "get_chat",
-                "get_chat_prefs",
                 "inspect_context",
                 "list_adapters",
                 "list_backups",
-                "list_chat_providers",
-                "list_chats",
                 "list_context_history",
                 "list_profiles",
                 "list_projects",
@@ -1938,8 +1409,6 @@ mod tests {
                 "read_context_snapshot",
                 "read_store_file",
                 "restore_context_snapshot",
-                "run_chat_prompt",
-                "set_chat_prefs",
                 "set_entry_source",
                 "sync_status",
                 "sync_store",
@@ -2087,21 +1556,6 @@ mod tests {
             tools::read_backup_file(&traversal_backup)
                 .unwrap_err()
                 .kind(),
-            ErrorKind::InvalidInput
-        );
-
-        let bad_chat = RunChatPromptParams {
-            provider: SingleAgentParam::Claude,
-            prompt: "hi".into(),
-            model: Some("--bad-flag".into()),
-            effort: None,
-            project_path: None,
-            conversation_id: None,
-            permission: ChatPermissionParam::Auto,
-            image_paths: Vec::new(),
-        };
-        assert_eq!(
-            tools::run_chat_prompt(&bad_chat).unwrap_err().kind(),
             ErrorKind::InvalidInput
         );
     }

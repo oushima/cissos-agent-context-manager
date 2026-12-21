@@ -50,6 +50,7 @@ export interface ContextEntry {
   include_depth?: number;
   skill?: SkillMeta;
   content_sha256?: string;
+  pullable?: boolean;
 }
 
 export interface AgentReport {
@@ -249,136 +250,6 @@ export interface DeleteBackupsReport {
   remaining_backups: number;
   remaining_bytes: number;
 }
-
-export type ChatProviderId = 'antigravity' | 'claude' | 'codex';
-
-export type ChatPermissionMode = 'auto' | 'accept_edits' | 'plan' | 'bypass';
-
-export type ChatFollowUpMode = 'queue' | 'steer';
-
-export interface ChatPrefs {
-  schema_version?: number;
-  provider: ChatProviderId;
-  model_by_provider: Partial<Record<ChatProviderId, string>>;
-  effort_by_provider: Partial<Record<ChatProviderId, string>>;
-  permission_by_provider: Partial<Record<ChatProviderId, ChatPermissionMode>>;
-  follow_up_by_provider: Partial<Record<ChatProviderId, ChatFollowUpMode>>;
-}
-
-export interface ChatStoredToolCall {
-  id: string;
-  name: string;
-  summary: string;
-  done: boolean;
-  ok: boolean;
-}
-
-export interface ChatStoredMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  provider?: ChatProviderId | null;
-  model?: string | null;
-  effort?: string | null;
-  text: string;
-  thinking: string;
-  tools: ChatStoredToolCall[];
-  status: 'streaming' | 'done' | 'error';
-  error_msg?: string | null;
-  duration_ms?: number | null;
-  cost_usd?: number | null;
-}
-
-export interface ChatThread {
-  id: string;
-  title: string;
-  provider: ChatProviderId;
-  model?: string | null;
-  effort?: string | null;
-  permission: ChatPermissionMode;
-  project_path?: string | null;
-  conversation_id?: string | null;
-  archived: boolean;
-  created_ms: number;
-  updated_ms: number;
-  messages: ChatStoredMessage[];
-}
-
-export interface ChatThreadSummary {
-  id: string;
-  title: string;
-  provider: ChatProviderId;
-  model?: string | null;
-  effort?: string | null;
-  permission: ChatPermissionMode;
-  project_path?: string | null;
-  conversation_id?: string | null;
-  archived: boolean;
-  created_ms: number;
-  updated_ms: number;
-  message_count: number;
-}
-
-export interface ChatModelOption {
-  id: string;
-  label: string;
-  description?: string | null;
-  efforts: string[];
-  default_effort?: string | null;
-}
-
-export interface ChatProviderInfo {
-  id: ChatProviderId;
-  display_name: string;
-  available: boolean;
-  binary_path?: string | null;
-  version?: string | null;
-  default_model?: string | null;
-  default_effort?: string | null;
-  efforts: string[];
-  models: ChatModelOption[];
-}
-
-export interface ChatProvidersReport {
-  providers: ChatProviderInfo[];
-}
-
-export interface ChatImageUpload {
-  name: string;
-  mime: string;
-  data_base64: string;
-}
-
-export interface ChatRequestSpec {
-  provider: ChatProviderId;
-  model?: string | null;
-  effort?: string | null;
-  prompt: string;
-  project_path?: string | null;
-  conversation_id?: string | null;
-  permission?: ChatPermissionMode;
-  images?: ChatImageUpload[];
-  thread_id?: string | null;
-}
-
-export interface ActiveChatRunSummary {
-  run_id: string;
-  thread_id: string | null;
-  provider: ChatProviderId;
-  conversation_id: string | null;
-  event_count: number;
-  finished: boolean;
-}
-
-export type ChatStreamEvent =
-  | { kind: 'session'; run_id: string; provider: ChatProviderId; conversation_id: string }
-  | { kind: 'text_delta'; text: string }
-  | { kind: 'text'; text: string }
-  | { kind: 'thinking'; text: string }
-  | { kind: 'tool_call'; id: string; name: string; summary: string }
-  | { kind: 'tool_result'; id: string; name: string; ok: boolean; summary: string }
-  | { kind: 'status'; message: string }
-  | { kind: 'error'; message: string }
-  | { kind: 'done'; conversation_id?: string | null; ok: boolean; duration_ms?: number | null; cost_usd?: number | null };
 
 export interface WorkspacePrefs {
   theme: ThemeMode;

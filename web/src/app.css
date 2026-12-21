@@ -1064,55 +1064,24 @@ textarea.chat-composer-input:focus-visible {
   background: color-mix(in srgb, var(--border-strong) 42%, var(--bg-subtle));
 }
 
-.skel::after,
-.skel-strong::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.56) 50%,
-    transparent 100%
-  );
-  animation: cissos-shimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  will-change: transform;
+.skel,
+.skel-strong {
+  animation: cissos-skel-pulse 1.6s ease-in-out infinite;
 }
 
-:root[data-theme="dark"] .skel::after,
-:root[data-theme="dark"] .skel-strong::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.085) 50%,
-    transparent 100%
-  );
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="auto"] .skel::after,
-  :root[data-theme="auto"] .skel-strong::after {
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(255, 255, 255, 0.085) 50%,
-      transparent 100%
-    );
+@keyframes cissos-skel-pulse {
+  0%, 100% {
+    opacity: 1;
   }
-}
-
-@keyframes cissos-shimmer {
-  100% {
-    transform: translateX(100%);
+  50% {
+    opacity: 0.55;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skel::after,
-  .skel-strong::after {
+  .skel,
+  .skel-strong {
     animation: none;
-    display: none;
   }
 }
 }

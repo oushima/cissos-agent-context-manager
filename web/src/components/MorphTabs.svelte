@@ -146,15 +146,15 @@
       </button>
     {/each}
   </div>
-  <!-- Subtle scroll-fade edge affordance when tabs overflow horizontally -->
+  <!-- Subtle zero-gradient edge affordance when tabs overflow horizontally -->
   <span
     aria-hidden="true"
     class="pointer-events-none absolute inset-y-[1px] left-[1px] w-7 rounded-l-full z-10 transition-opacity duration-150 {canScrollLeft ? 'opacity-100' : 'opacity-0'}"
-    style="background: linear-gradient(to right, var(--bg-subtle) 18%, transparent);"
+    style="box-shadow: inset 18px 0 14px -10px var(--bg-subtle);"
   ></span>
   <span
     aria-hidden="true"
     class="pointer-events-none absolute inset-y-[1px] right-[1px] w-8 rounded-r-full z-10 transition-opacity duration-150 {canScrollRight ? 'opacity-100' : 'opacity-0'}"
-    style="background: linear-gradient(to left, var(--bg-subtle) 18%, transparent);"
+    style="box-shadow: inset -20px 0 14px -10px var(--bg-subtle);"
   ></span>
 </div>

@@ -14,7 +14,6 @@ pub mod adapter;
 pub mod backups;
 pub mod bundle;
 pub mod central;
-pub mod chat;
 pub mod checks;
 pub mod delete;
 pub mod engine;
@@ -42,11 +41,6 @@ mod resolver;
 
 pub use backups::{BackupFileEntry, BackupKind, BackupSet, BackupsReport, DeleteBackupsReport};
 pub use central::{CentralLoadMode, CentralRule, CentralScope, CentralSkill};
-pub use chat::{
-    ChatFollowUpMode, ChatImageUpload, ChatModelOption, ChatPermissionMode, ChatPrefs,
-    ChatProviderId, ChatProviderInfo, ChatProvidersReport, ChatRequestSpec, ChatStoredMessage,
-    ChatStoredToolCall, ChatStreamEvent, ChatThread, ChatThreadSummary,
-};
 pub use delete::{DeleteEntriesReport, DeleteEntryItem, DeleteEntryTarget, DeleteItemStatus};
 pub use engine::{
     AgentSelection, CheckRequest, ExplainRequest, InspectRequest, LoadedConfig, ProjectPath,

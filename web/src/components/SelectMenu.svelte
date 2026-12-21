@@ -3,7 +3,7 @@
   import { Check, ChevronDown, FolderGit2 } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
-  import ChatMobileSheet from './ChatMobileSheet.svelte';
+  import MobileSheet from './MobileSheet.svelte';
 
   export interface SelectOption {
     value: string;
@@ -123,7 +123,7 @@
   </button>
 
   <!-- Mobile (<768px): custom spring bottom sheet (never native <select>) -->
-  <ChatMobileSheet
+  <MobileSheet
     open={mobileOpen}
     title={ariaLabel}
     breakpoint="md"
@@ -160,7 +160,7 @@
         {/each}
       {/if}
     </div>
-  </ChatMobileSheet>
+  </MobileSheet>
 
   {#if rendered}
     <div

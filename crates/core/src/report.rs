@@ -75,6 +75,9 @@ pub struct ContextEntry {
     /// SHA-256 of the LF-normalized content (omitted in compact output).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub content_sha256: Option<Sha256Hex>,
+    /// `true` when this entry is a 1:1 rule target in `lock.json` that supports pull-back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pullable: bool,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes `&T`.

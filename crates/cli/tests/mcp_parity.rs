@@ -116,6 +116,7 @@ fn fixture() -> Fx {
 }
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
     let fx = fixture();
     let repo = fx.repo_arg();
@@ -149,23 +150,16 @@ fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
         [
             "adopt_rules",
             "apply_changes",
-            "archive_chat",
             "check_context",
             "configure_sync_remote",
             "create_profile",
-            "delete_all_chats",
             "delete_backups",
-            "delete_chat",
             "delete_context_entries",
             "diff_entry",
             "explain_entry",
-            "get_chat",
-            "get_chat_prefs",
             "inspect_context",
             "list_adapters",
             "list_backups",
-            "list_chat_providers",
-            "list_chats",
             "list_context_history",
             "list_profiles",
             "list_projects",
@@ -177,8 +171,6 @@ fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
             "read_context_snapshot",
             "read_store_file",
             "restore_context_snapshot",
-            "run_chat_prompt",
-            "set_chat_prefs",
             "set_entry_source",
             "sync_status",
             "sync_store",
@@ -190,13 +182,9 @@ fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
         "check_context",
         "diff_entry",
         "explain_entry",
-        "get_chat",
-        "get_chat_prefs",
         "inspect_context",
         "list_adapters",
         "list_backups",
-        "list_chat_providers",
-        "list_chats",
         "list_context_history",
         "list_profiles",
         "list_projects",
