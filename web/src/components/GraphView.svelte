@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { ChartBar, CircleDot, FilePenLine, FileStack, Search, Share2, X } from '@lucide/svelte';
+  import { ChartBar, Check, CheckSquare, CircleDot, FilePenLine, FileStack, Lock, Search, Share2, Trash2, X } from '@lucide/svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import DeleteEntriesSheet, { type DeletableEntryItem } from './DeleteEntriesSheet.svelte';
   import InfoButton from './InfoButton.svelte';
   import MorphTabs from './MorphTabs.svelte';
   import PublisherBadge from './PublisherBadge.svelte';
@@ -10,7 +11,9 @@
 
   interface Props {
     report: InspectReport | null;
+    project?: string;
     onOpenFile?: (path: string, title?: string) => void;
+    onDeleted?: () => void;
   }
 
   interface EntryRecord {
@@ -24,6 +27,8 @@
     estTokens: number;
     loadedBytes: number;
     agents: string[];
+    agentPaths: Record<string, string>;
+    isProtected: boolean;
     maskKey: string;
   }
 
@@ -35,10 +40,14 @@
     shared: boolean;
   }
 
-  let { report, onOpenFile }: Props = $props();
+  let { report, project = '', onOpenFile, onDeleted }: Props = $props();
   let mode = $state<'upset' | 'venn'>('upset');
   let selectedMask = $state<string | null>(null);
   let search = $state('');
+  let selectMode = $state(false);
+  let selectedKeys = $state<string[]>([]);
+  let deleteSheetOpen = $state(false);
+  let deleteSheetEntries = $state<DeletableEntryItem[]>([]);
 
   const modeOptions = $derived([
     { id: 'upset', label: t('graph.upset'), icon: ChartBar },
@@ -82,16 +91,29 @@
             estTokens: e.est_tokens,
             loadedBytes: e.loaded_bytes,
             agents: [],
+            agentPaths: {},
+            isProtected: false,
             maskKey: '',
           };
           map.set(key, rec);
         }
         if (!rec.agents.includes(a.agent)) rec.agents.push(a.agent);
-            if (!rec.publisher || rec.publisher === 'local') {
-              rec.publisher = e.publisher;
-              rec.publisherName = e.publisher_name;
-            }
-            rec.estTokens = Math.max(rec.estTokens, e.est_tokens);
+        rec.agentPaths[a.agent] = e.path;
+        if (
+          e.scope === 'managed_policy' ||
+          e.sync_state === 'cloud_placeholder' ||
+          e.publisher === 'anthropic' ||
+          e.publisher === 'openai' ||
+          e.publisher === 'google' ||
+          e.publisher === 'plugin'
+        ) {
+          rec.isProtected = true;
+        }
+        if (!rec.publisher || rec.publisher === 'local') {
+          rec.publisher = e.publisher;
+          rec.publisherName = e.publisher_name;
+        }
+        rec.estTokens = Math.max(rec.estTokens, e.est_tokens);
         rec.loadedBytes = Math.max(rec.loadedBytes, e.loaded_bytes);
       }
     }
@@ -146,6 +168,57 @@
       .sort((a, b) => b.agents.length - a.agents.length || a.label.localeCompare(b.label));
   });
 
+  const agentLabelsMap = $derived.by<Record<string, string>>(() => {
+    const out: Record<string, string> = {};
+    for (const a of data.agents) {
+      out[a.id] = a.label;
+    }
+    return out;
+  });
+
+  const selectableVisible = $derived(visibleEntries.filter((e) => !e.isProtected));
+
+  function toggleSelectMode() {
+    selectMode = !selectMode;
+    if (!selectMode) selectedKeys = [];
+  }
+
+  function toggleSelected(key: string) {
+    if (selectedKeys.includes(key)) {
+      selectedKeys = selectedKeys.filter((k) => k !== key);
+    } else {
+      selectedKeys = [...selectedKeys, key];
+    }
+  }
+
+  function selectAllVisible() {
+    const set = new Set(selectedKeys);
+    for (const e of selectableVisible) set.add(e.key);
+    selectedKeys = [...set];
+  }
+
+  function clearSelection() {
+    selectedKeys = [];
+  }
+
+  function openDeleteOne(entry: EntryRecord) {
+    deleteSheetEntries = [entry];
+    deleteSheetOpen = true;
+  }
+
+  function openDeleteSelected() {
+    const chosen = data.entries.filter((e) => selectedKeys.includes(e.key) && !e.isProtected);
+    if (chosen.length === 0) return;
+    deleteSheetEntries = chosen;
+    deleteSheetOpen = true;
+  }
+
+  function handleDeleted() {
+    selectedKeys = [];
+    selectMode = false;
+    onDeleted?.();
+  }
+
   function agentName(id: string): string {
     return data.agents.find((a) => a.id === id)?.label ?? id;
   }
@@ -190,13 +263,16 @@
 <div class="space-y-5 min-w-0 w-full max-w-full">
   <section class="surface-pill-card p-[var(--card-pad)] space-y-5 min-w-0 w-full max-w-full overflow-x-clip">
     <div class="flex flex-wrap items-center justify-between gap-3 min-w-0">
-      <div class="min-w-0 pl-3">
-        <h2 class="text-[20px] font-bold tracking-tight m-0">{t('graph.title')}</h2>
+      <div class="min-w-0 pl-3 flex-1">
+        <div class="flex items-center gap-2">
+          <h2 class="text-[20px] font-bold tracking-tight m-0">{t('graph.title')}</h2>
+          <InfoButton topic="overlap" variant="subtle" />
+        </div>
         <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0 mt-0.5">
           {t('graph.subtitle')}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2 min-w-0">
+      <div class="flex flex-wrap items-center gap-2 min-w-0 shrink-0 max-w-full">
         <span class="pill pill-neutral num !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">
           <FileStack size={16} strokeWidth={1.9} class="shrink-0 opacity-75" />
           {t('graph.unique', { n: data.entries.length })}
@@ -214,7 +290,6 @@
             ariaLabel="Overlap chart mode"
           />
         {/if}
-        <InfoButton topic="overlap" variant="subtle" />
       </div>
     </div>
 
@@ -263,8 +338,8 @@
             {/each}
           </div>
 
-          <!-- Bottom-left: Horizontal Set Size bars (one row per agent, full names never clipped) -->
-          <div class="space-y-3 py-1">
+          <!-- Bottom-left: Horizontal Set Size bars (py-[13px] matches matrix py-1 + py-2 + 1px border exactly) -->
+          <div class="space-y-3 py-[13px]">
             {#each data.agents as ag (ag.id)}
               {@const wPct = Math.max(8, Math.round((ag.count / data.maxAgentCount) * 100))}
               <div class="h-8 flex items-center justify-between gap-3">
@@ -295,7 +370,7 @@
               {@const lastIdx = idxs[idxs.length - 1] ?? firstIdx}
               <button
                 type="button"
-                class="relative rounded-[14px] py-0 border transition-colors cursor-pointer flex flex-col items-center gap-3 {active
+                class="relative rounded-[24px] py-2 border transition-colors cursor-pointer flex flex-col items-center gap-3 {active
                   ? 'bg-[var(--bg-surface)] border-[var(--accent)]'
                   : 'bg-transparent border-transparent hover:bg-[var(--bg-surface)]'}"
                 style="opacity: {dimmed ? 0.35 : 1};"
@@ -306,7 +381,7 @@
                 {#if idxs.length > 1}
                   <span
                     class="absolute left-1/2 -translate-x-1/2 w-[2.5px] rounded-full pointer-events-none"
-                    style="top: {firstIdx * 44 + 16}px; height: {(lastIdx - firstIdx) * 44}px; background: {active ? 'var(--accent)' : 'var(--text-primary)'};"
+                    style="top: {firstIdx * 44 + 24}px; height: {(lastIdx - firstIdx) * 44}px; background: {active ? 'var(--accent)' : 'var(--text-primary)'};"
                     aria-hidden="true"
                   ></span>
                 {/if}
@@ -428,27 +503,71 @@
           <button type="button" class="btn btn-sm !min-w-0 !px-3 shrink-0" onclick={() => (selectedMask = null)}>{t('graph.showAll')}</button>
         {/if}
       </div>
-      <div class="relative w-full sm:w-64 min-w-0">
-        <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
-        <input
-          type="search"
-          class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full"
-          placeholder={t('common.filterEntries')}
-          bind:value={search}
-          aria-label={t('common.filterEntries')}
-        />
-        {#if search}
+      <div class="flex items-center gap-2 w-full sm:w-auto min-w-0">
+        <div class="relative flex-1 sm:w-64 min-w-0">
+          <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+          <input
+            type="search"
+            class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full"
+            placeholder={t('common.filterEntries')}
+            bind:value={search}
+            aria-label={t('common.filterEntries')}
+          />
+          {#if search}
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+              aria-label="Clear search"
+              onclick={() => (search = '')}
+            >
+              <X size={15} strokeWidth={2.1} />
+            </button>
+          {/if}
+        </div>
+        {#if visibleEntries.length > 0 && project}
           <button
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
-            aria-label="Clear search"
-            onclick={() => (search = '')}
+            class="btn !min-w-0 !px-3.5 shrink-0 {selectMode ? 'btn-primary' : ''}"
+            onclick={toggleSelectMode}
+            aria-pressed={selectMode}
           >
-            <X size={15} strokeWidth={2.1} />
+            <CheckSquare size={16} strokeWidth={1.9} />
+            <span>{selectMode ? t('graph.doneSelecting') : t('graph.select')}</span>
           </button>
         {/if}
       </div>
     </div>
+
+    {#if selectMode && project}
+      <div class="surface-soft px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="pill pill-neutral num !font-semibold">{t('graph.selectedCount', { n: selectedKeys.length })}</span>
+          <button
+            type="button"
+            class="btn btn-sm !min-w-0 !px-3"
+            disabled={selectableVisible.length === 0}
+            onclick={selectAllVisible}
+          >{t('graph.selectAll')}</button>
+          {#if selectedKeys.length > 0}
+            <button
+              type="button"
+              class="btn btn-sm !min-w-0 !px-3"
+              onclick={clearSelection}
+            >{t('graph.clearSelection')}</button>
+          {/if}
+        </div>
+        <button
+          type="button"
+          class="btn btn-sm !min-w-0 !px-3.5 border-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          style="background: var(--err); color: var(--err-text);"
+          disabled={selectedKeys.length === 0}
+          onclick={openDeleteSelected}
+        >
+          <Trash2 size={15} strokeWidth={1.9} />
+          {t('graph.deleteSelected')}
+        </button>
+      </div>
+    {/if}
 
     {#if visibleEntries.length === 0}
       <div class="surface-soft p-6 text-center text-[15px] text-[var(--text-muted)]">
@@ -457,41 +576,126 @@
     {:else}
       <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 min-w-0 w-full">
         {#each visibleEntries as entry (entry.key)}
-          <button
-            type="button"
-            class="group surface-soft p-4 text-left flex flex-col gap-3 min-w-0 w-full max-w-full overflow-hidden transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
-            onclick={() => onOpenFile?.(entry.path, entry.label)}
+          {@const selected = selectedKeys.includes(entry.key)}
+          <div
+            role="button"
+            tabindex="0"
+            class="group surface-soft p-4 text-left flex flex-col gap-3 min-w-0 w-full max-w-full overflow-hidden transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] {selectMode && entry.isProtected
+              ? 'opacity-60 cursor-not-allowed'
+              : selected
+                ? 'border-[var(--accent)] bg-[var(--bg-card-tint)] cursor-pointer'
+                : 'hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer'}"
+            onclick={() => {
+              if (selectMode) {
+                if (!entry.isProtected) toggleSelected(entry.key);
+              } else {
+                onOpenFile?.(entry.path, entry.label);
+              }
+            }}
+            onkeydown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (selectMode) {
+                  if (!entry.isProtected) toggleSelected(entry.key);
+                } else {
+                  onOpenFile?.(entry.path, entry.label);
+                }
+              }
+            }}
+            aria-pressed={selectMode ? selected : undefined}
           >
-            <div class="min-w-0 w-full">
-              <div class="mono text-[14.5px] font-semibold truncate">{entry.label}</div>
-              <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
-                {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
+            <div class="flex items-start justify-between gap-2 min-w-0 w-full">
+              <div class="min-w-0 flex-1">
+                <div class="mono text-[14.5px] font-semibold truncate">{entry.label}</div>
+                <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
+                  {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
+                </div>
+              </div>
+              {#if selectMode}
+                {#if entry.isProtected}
+                  <span class="pill pill-neutral shrink-0 !px-2 !text-[12px]" title={t('graph.protectedTip')}>
+                    <Lock size={15} strokeWidth={1.9} />
+                  </span>
+                {:else}
+                  <span
+                    class="w-6 h-6 rounded-[8px] border shrink-0 flex items-center justify-center transition-colors {selected
+                      ? 'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-text)]'
+                      : 'bg-[var(--bg-surface)] border-[var(--border-strong)]'}"
+                    aria-hidden="true"
+                  >
+                    {#if selected}
+                      <Check size={15} strokeWidth={2.4} />
+                    {/if}
+                  </span>
+                {/if}
+              {/if}
+            </div>
+            <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-2 items-center min-w-0 w-full">
+              {#if entry.publisher && entry.publisher !== 'local'}
+                <span class="text-[12px] font-medium text-[var(--text-muted)] whitespace-nowrap">
+                  {t('pub.source')}
+                </span>
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <PublisherBadge
+                    publisher={entry.publisher}
+                    publisherName={entry.publisherName}
+                    compact={true}
+                  />
+                </div>
+              {/if}
+              <span class="text-[12px] font-medium text-[var(--text-muted)] whitespace-nowrap">
+                {t('pub.loadedIn')}
+              </span>
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                {#each entry.agents as agId (agId)}
+                  <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
+                    <AgentIcon agent={agId} size={15} />
+                    {agentName(agId)}
+                  </span>
+                {/each}
               </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 min-w-0 w-full">
-              {#if entry.publisher && entry.publisher !== 'local'}
-                <PublisherBadge
-                  publisher={entry.publisher}
-                  publisherName={entry.publisherName}
-                  compact={true}
-                />
+            <div class="w-full flex items-center justify-end gap-2 mt-auto pt-1">
+              {#if !selectMode && project && !entry.isProtected}
+                <button
+                  type="button"
+                  class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-muted)] hover:border-[var(--err)] hover:text-[var(--err)] transition-colors !px-2.5 cursor-pointer"
+                  aria-label="{t('graph.delete')} {entry.label}"
+                  title={t('graph.delete')}
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    openDeleteOne(entry);
+                  }}
+                >
+                  <Trash2 size={15} strokeWidth={1.9} />
+                </button>
               {/if}
-              {#each entry.agents as agId (agId)}
-                <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
-                  <AgentIcon agent={agId} size={15} />
-                  {agentName(agId)}
-                </span>
-              {/each}
+              {#if !selectMode}
+                <button
+                  type="button"
+                  class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3.5 !font-semibold cursor-pointer"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    onOpenFile?.(entry.path, entry.label);
+                  }}
+                >
+                  <FilePenLine size={15} strokeWidth={1.9} />
+                  {t('common.open')}
+                </button>
+              {/if}
             </div>
-            <div class="w-full flex justify-end mt-auto pt-1">
-              <span class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3.5 !font-semibold">
-                <FilePenLine size={15} strokeWidth={1.9} />
-                {t('common.open')}
-              </span>
-            </div>
-          </button>
+          </div>
         {/each}
       </div>
     {/if}
   </section>
 </div>
+
+<DeleteEntriesSheet
+  open={deleteSheetOpen}
+  {project}
+  entries={deleteSheetEntries}
+  agentLabels={agentLabelsMap}
+  onClose={() => (deleteSheetOpen = false)}
+  onDeleted={handleDeleted}
+/>
