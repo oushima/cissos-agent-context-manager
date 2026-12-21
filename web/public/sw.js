@@ -7,6 +7,8 @@ const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
   '/cissos-apple-touch-icon.png',
+  '/cissos-favicon.png',
+  '/cissos-favicon-dark.png',
   '/cissos-icon-192.png',
   '/cissos-icon-512.png',
   '/cissos-icon-dark-192.png',
