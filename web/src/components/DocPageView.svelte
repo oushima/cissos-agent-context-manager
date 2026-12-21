@@ -92,7 +92,7 @@
   <!-- Main page layout: optional sticky TOC on desktop + readable document sheet -->
   <div class="grid gap-4 md:gap-5 lg:grid-cols-[260px_minmax(0,1fr)] items-start min-w-0">
     <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] sticky top-[78px] space-y-3">
-      <div class="print-label px-2">{t('docs.contents')}</div>
+      <div class="print-label px-3.5">{t('docs.contents')}</div>
       <nav class="space-y-1" aria-label={t('docs.contents')}>
         {#each page.sections as sec (sec.id)}
           <button

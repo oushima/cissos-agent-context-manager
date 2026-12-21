@@ -421,7 +421,7 @@
 
     <!-- Desktop-only sticky Inspector Drawer -->
     <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit lg:sticky lg:top-[76px]">
-      <div class="flex items-center justify-between mb-4">
+      <div class="min-h-[34px] flex items-center justify-between gap-2 pl-3 mb-3">
         <span class="print-label">{t('flow.inspector')}</span>
         {#if selected}
           <span class="pill pill-accent mono">{selected.entry.scope}</span>

@@ -171,7 +171,7 @@
 
 <div class="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)] min-w-0">
   <aside class="surface-pill-card p-[var(--card-pad)] h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
-    <div class="flex items-center justify-between gap-2.5">
+    <div class="flex items-center justify-between gap-2.5 pl-3">
       <span class="print-label whitespace-nowrap">{t('editor.store')}</span>
       <button
         class="btn btn-primary shrink-0 !min-w-0 !px-4"
