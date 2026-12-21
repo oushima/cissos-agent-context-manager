@@ -191,11 +191,17 @@ export function postSync(noPush = false, message?: string): Promise<{ committed:
 }
 
 export function formatBytes(bytes: number): string {
-  return `${bytes.toLocaleString('en-US')} B`;
+  if (bytes < 1024) return `${bytes.toLocaleString('en-US')} B`;
+  const kb = bytes / 1024;
+  return `${kb >= 100 ? Math.round(kb) : kb.toFixed(1)} KB`;
+}
+
+export function formatExactBytes(bytes: number): string {
+  return `${bytes.toLocaleString('en-US')} bytes`;
 }
 
 export function formatTokens(tokens: number): string {
-  return `~${tokens.toLocaleString('en-US')} est.`;
+  return `~${tokens.toLocaleString('en-US')} tokens`;
 }
 
 export function shortPath(full: string): string {

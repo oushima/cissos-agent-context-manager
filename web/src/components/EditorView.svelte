@@ -250,9 +250,9 @@
 
     <div class="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[var(--border)] min-h-[380px] md:min-h-[440px]">
       <div class="flex flex-col {mobilePane === 'preview' ? 'hidden md:flex' : 'flex'}">
-        <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5">
+        <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5" title="Saved using standard Unix (LF) line endings">
           <FileText size={15} strokeWidth={2} class="opacity-70" />
-          Markdown Source (LF)
+          Markdown Source
         </div>
         <textarea
           class="flex-1 w-full p-4 mono text-[16px] md:text-[14px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[340px] md:min-h-[380px]"
@@ -263,9 +263,9 @@
         ></textarea>
       </div>
       <div class="flex flex-col min-w-0 {mobilePane === 'write' ? 'hidden md:flex' : 'flex'}">
-        <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5">
+        <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5" title="Safe HTML preview with scripts stripped">
           <Eye size={15} strokeWidth={2} class="opacity-70" />
-          Sanitized Preview
+          Live Preview
         </div>
         <div class="p-4 md:p-5 md-preview overflow-auto min-h-[340px] md:min-h-[380px]">
           {#if previewHtml}

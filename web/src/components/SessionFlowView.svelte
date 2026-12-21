@@ -5,7 +5,8 @@
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
-  import { agentColor, fileName, formatBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
+  import { agentColor, fileName, formatBytes, formatExactBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
+  import { loadModeInfo, originInfo, syncStateInfo } from '../lib/plainTerms';
 
   interface Props {
     report: InspectReport | null;
@@ -145,30 +146,42 @@
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-3 text-[14px] text-[var(--text-secondary)] num">
-              <span>{formatBytes(a.total_bytes)} loaded</span>
-              <span>·</span>
-              <span>{formatTokens(a.total_est_tokens)}</span>
+            <div class="flex flex-wrap items-center gap-2.5 text-[14px] text-[var(--text-secondary)] num">
               {#if a.budget_bytes}
-                <div class="flex items-center gap-2">
-                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
-                    <div
-                      class="h-full rounded-full transition-[width] duration-300"
-                      style="width: {bPct}%; background: {bPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
-                    ></div>
-                  </div>
-                  <span>{formatBytes(a.budget_bytes)}</span>
+                {@const over = a.total_bytes - a.budget_bytes}
+                <span title="{formatExactBytes(a.total_bytes)} loaded of {formatExactBytes(a.budget_bytes)} built-in limit">
+                  {formatBytes(a.total_bytes)} of {formatBytes(a.budget_bytes)} limit
+                </span>
+                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="How full this agent's automatic instruction limit is ({bPct}%)">
+                  <div
+                    class="h-full rounded-full transition-[width] duration-300"
+                    style="width: {bPct}%; background: {over > 0 || bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                  ></div>
                 </div>
+                {#if over > 0}
+                  <span class="pill pill-err !text-[12.5px]" title="Exceeds the agent's {formatExactBytes(a.budget_bytes)} automatic instruction limit by {formatExactBytes(over)} — extra text may be skipped">
+                    Over by {formatBytes(over)}
+                  </span>
+                {/if}
+                <span class="text-[var(--text-muted)]" title="Estimated AI reading cost (roughly 1 token per 4 characters)">· {formatTokens(a.total_est_tokens)}</span>
               {:else if a.budget_est_tokens}
-                <div class="flex items-center gap-2">
-                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
-                    <div
-                      class="h-full rounded-full transition-[width] duration-300"
-                      style="width: {tPct}%; background: {tPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
-                    ></div>
-                  </div>
-                  <span>{formatTokens(a.budget_est_tokens)}</span>
+                {@const overTok = a.total_est_tokens - a.budget_est_tokens}
+                <span title="Estimated AI reading cost (roughly 1 token per 4 characters)">
+                  {formatTokens(a.total_est_tokens)} of {a.budget_est_tokens.toLocaleString('en-US')} limit
+                </span>
+                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="How full this agent's token budget is ({tPct}%)">
+                  <div
+                    class="h-full rounded-full transition-[width] duration-300"
+                    style="width: {tPct}%; background: {overTok > 0 || tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                  ></div>
                 </div>
+                {#if overTok > 0}
+                  <span class="pill pill-err !text-[12.5px]">Over limit</span>
+                {/if}
+              {:else}
+                <span title="{formatExactBytes(a.total_bytes)} loaded automatically">{formatBytes(a.total_bytes)} loaded</span>
+                <span>·</span>
+                <span title="Estimated AI reading cost (roughly 1 token per 4 characters)">{formatTokens(a.total_est_tokens)}</span>
               {/if}
             </div>
           </div>
@@ -198,8 +211,8 @@
                       <span class="font-semibold mono text-[15px] truncate">{entry.skill?.name ?? fileName(entry.path)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="pill !px-2.5 !text-[12px] {badgeClass(entry.load_mode)}">{entry.load_mode}</span>
-                      <span class="pill !px-2.5 !text-[12px] {syncClass(entry.sync_state)}">{entry.sync_state}</span>
+                      <span class="pill !px-2.5 !text-[12px] {badgeClass(entry.load_mode)}" title={loadModeInfo(entry.load_mode).description}>{loadModeInfo(entry.load_mode).label}</span>
+                      <span class="pill !px-2.5 !text-[12px] {syncClass(entry.sync_state)}" title={syncStateInfo(entry.sync_state).description}>{syncStateInfo(entry.sync_state).label}</span>
                     </div>
                   </div>
                   <div class="text-right shrink-0">
@@ -371,7 +384,7 @@
                       fill="var(--text-muted)"
                       font-size="11.5"
                       font-family="var(--sans)"
-                    >{truncateLabel(`${entry.load_mode} · ${entry.sync_state} · ${formatBytes(entry.loaded_bytes)}`, 36)}</text>
+                    >{truncateLabel(`${loadModeInfo(entry.load_mode).label} · ${syncStateInfo(entry.sync_state).label} · ${formatBytes(entry.loaded_bytes)}`, 38)}</text>
                     <text
                       x="498"
                       y={y + 28.5}
@@ -420,9 +433,9 @@
           </div>
 
           <div class="flex flex-wrap gap-1.5">
-            <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
-            <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
-            <span class="pill pill-neutral">{selected.entry.origin}</span>
+            <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
+            <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
+            <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
           </div>
 
           <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[14px]">
@@ -431,20 +444,20 @@
               <div class="font-semibold mt-1">{selected.agent.display_name}</div>
             </div>
             <div>
-              <div class="print-label">Kind</div>
-              <div class="mono mt-1">{selected.entry.kind}</div>
+              <div class="print-label">Type</div>
+              <div class="mt-1 capitalize">{selected.entry.kind}</div>
             </div>
             <div>
-              <div class="print-label">On Disk</div>
-              <div class="mono mt-1">{formatBytes(selected.entry.bytes)}</div>
+              <div class="print-label">File size</div>
+              <div class="mono mt-1" title={formatExactBytes(selected.entry.bytes)}>{formatBytes(selected.entry.bytes)}</div>
             </div>
             <div>
-              <div class="print-label">Loaded</div>
-              <div class="mono mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
+              <div class="print-label">Loaded into chat</div>
+              <div class="mono mt-1" title={formatExactBytes(selected.entry.loaded_bytes)}>{formatBytes(selected.entry.loaded_bytes)}</div>
             </div>
             <div class="col-span-2">
-              <div class="print-label">Estimate</div>
-              <div class="mono font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
+              <div class="print-label">Estimated tokens</div>
+              <div class="mono font-semibold mt-1" style="color: var(--accent);" title="Roughly 1 token per 4 characters">{formatTokens(selected.entry.est_tokens)}</div>
             </div>
           </div>
 
@@ -505,23 +518,23 @@
       <div class="text-[13px] text-[var(--text-muted)] mono break-all">{shortPath(selected.entry.path)}</div>
 
       <div class="flex flex-wrap gap-1.5">
-        <span class="pill {badgeClass(selected.entry.load_mode)}">{selected.entry.load_mode}</span>
-        <span class="pill {syncClass(selected.entry.sync_state)}">{selected.entry.sync_state}</span>
-        <span class="pill pill-neutral">{selected.entry.origin}</span>
+        <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
+        <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
+        <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
       </div>
 
       <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">
         <div>
-          <div class="print-label">Disk</div>
-          <div class="num font-semibold mt-1">{formatBytes(selected.entry.bytes)}</div>
+          <div class="print-label">Size</div>
+          <div class="num font-semibold mt-1" title={formatExactBytes(selected.entry.bytes)}>{formatBytes(selected.entry.bytes)}</div>
         </div>
         <div>
           <div class="print-label">Loaded</div>
-          <div class="num font-semibold mt-1">{formatBytes(selected.entry.loaded_bytes)}</div>
+          <div class="num font-semibold mt-1" title={formatExactBytes(selected.entry.loaded_bytes)}>{formatBytes(selected.entry.loaded_bytes)}</div>
         </div>
         <div>
           <div class="print-label">Tokens</div>
-          <div class="num font-semibold mt-1" style="color: var(--ht-cyan);">{formatTokens(selected.entry.est_tokens)}</div>
+          <div class="num font-semibold mt-1" style="color: var(--accent);">{formatTokens(selected.entry.est_tokens)}</div>
         </div>
       </div>
 

@@ -7,12 +7,14 @@
   import {
     fileName,
     formatBytes,
+    formatExactBytes,
     formatTokens,
     getDiff,
     postApply,
     postPlan,
     postPull,
   } from '../lib/api';
+  import { syncStateInfo } from '../lib/plainTerms';
 
   interface Props {
     report: InspectReport | null;
@@ -188,7 +190,7 @@
                 </div>
                 {#if entry}
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span class="pill !px-2.5 !text-[12px] {pillClass(entry.sync_state)}">{entry.sync_state}</span>
+                    <span class="pill !px-2.5 !text-[12px] {pillClass(entry.sync_state)}" title={syncStateInfo(entry.sync_state).description}>{syncStateInfo(entry.sync_state).label}</span>
                     <span class="text-[13px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                   </div>
                 {:else}
@@ -258,8 +260,8 @@
                 {#if entry}
                   <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="pill {pillClass(entry.sync_state)}">{entry.sync_state}</span>
-                      <span class="text-[14px] num text-[var(--text-secondary)]">{formatBytes(entry.loaded_bytes)}</span>
+                      <span class="pill {pillClass(entry.sync_state)}" title={syncStateInfo(entry.sync_state).description}>{syncStateInfo(entry.sync_state).label}</span>
+                      <span class="text-[14px] num text-[var(--text-secondary)]" title={formatExactBytes(entry.loaded_bytes)}>{formatBytes(entry.loaded_bytes)}</span>
                       <span class="text-[14px] num text-[var(--text-muted)]">{formatTokens(entry.est_tokens)}</span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">

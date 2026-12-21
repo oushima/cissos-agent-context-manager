@@ -144,22 +144,22 @@
     >
       <div class="md:hidden sheet-handle absolute top-1.5 left-1/2 -translate-x-1/2 !m-0 pointer-events-none" aria-hidden="true"></div>
       <div
-        class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 touch-none md:touch-auto select-none md:select-auto"
+        class="p-[var(--sheet-pad)] border-b border-[var(--border)] space-y-2 touch-none md:touch-auto select-none md:select-auto"
         onpointerdown={sheetDrag.onPointerDown}
         onpointermove={sheetDrag.onPointerMove}
         onpointerup={sheetDrag.onPointerUp}
         onpointercancel={sheetDrag.onPointerCancel}
       >
-        <div class="min-w-0">
-          <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight">{title}</h3>
-          {#if subtitle}
-            <p class="text-[14px] text-[var(--text-secondary)] m-0 mt-1 leading-snug">{subtitle}</p>
-          {/if}
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight min-w-0 truncate">{title}</h3>
+          <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
+            <X size={17} strokeWidth={2} />
+            Close
+          </button>
         </div>
-        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
-          <X size={17} strokeWidth={2} />
-          Close
-        </button>
+        {#if subtitle}
+          <p class="text-[14px] text-[var(--text-secondary)] m-0 leading-relaxed">{subtitle}</p>
+        {/if}
       </div>
 
       <div class="p-[var(--sheet-pad)] overflow-y-auto space-y-4">

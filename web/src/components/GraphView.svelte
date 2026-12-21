@@ -182,7 +182,7 @@
       <div>
         <h2 class="text-[20px] font-bold tracking-tight m-0">Context Overlap Explorer</h2>
         <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0 mt-0.5">
-          Exact set-intersection breakdown (UpSet &amp; Venn) — click any intersection to inspect its exact rules and skills.
+          See which rules and skills belong to one agent or are shared across several — click any bar or region to filter.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">

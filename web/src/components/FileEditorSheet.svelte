@@ -629,29 +629,29 @@
 
       <!-- Top drawer header (uniform 16px concentric padding around 42px Close pill; drag down on mobile to dismiss) -->
       <header
-        class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--bg-surface)] touch-none md:touch-auto select-none md:select-auto"
+        class="p-[var(--sheet-pad)] border-b border-[var(--border)] space-y-1.5 shrink-0 bg-[var(--bg-surface)] touch-none md:touch-auto select-none md:select-auto"
         onpointerdown={sheetDrag.onPointerDown}
         onpointermove={sheetDrag.onPointerMove}
         onpointerup={sheetDrag.onPointerUp}
         onpointercancel={sheetDrag.onPointerCancel}
       >
-        <div class="flex items-start gap-3 min-w-0 flex-1">
-          <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
-            <FileText size={22} strokeWidth={1.9} class="opacity-80" />
-          </span>
-          <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
+              <FileText size={22} strokeWidth={1.9} class="opacity-80" />
+            </span>
             <h3 class="text-[19px] font-bold tracking-tight m-0 leading-tight truncate">
               {title || (path ? fileName(path) : 'Context File')}
             </h3>
-            {#if path}
-              <p class="mono text-[13px] text-[var(--text-muted)] m-0 mt-0.5 truncate">{path}</p>
-            {/if}
           </div>
+          <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={() => void requestClose()}>
+            <X size={17} strokeWidth={2} />
+            Close
+          </button>
         </div>
-        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={() => void requestClose()}>
-          <X size={17} strokeWidth={2} />
-          Close
-        </button>
+        {#if path}
+          <p class="mono text-[13px] text-[var(--text-muted)] m-0 truncate" title={path}>{path}</p>
+        {/if}
       </header>
 
       <!-- Document / History bar + Word-style compact formatting ribbon + live Auto-save & Undo -->
