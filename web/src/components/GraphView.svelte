@@ -187,12 +187,12 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 min-w-0">
-        <span class="pill pill-neutral num">
-          <FileStack size={15} strokeWidth={1.9} class="shrink-0 opacity-75" />
+        <span class="pill pill-neutral num !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">
+          <FileStack size={16} strokeWidth={1.9} class="shrink-0 opacity-75" />
           {t('graph.unique', { n: data.entries.length })}
         </span>
-        <span class="pill pill-accent num">
-          <Share2 size={15} strokeWidth={1.9} class="shrink-0" />
+        <span class="pill pill-accent num !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">
+          <Share2 size={16} strokeWidth={1.9} class="shrink-0" />
           {t('graph.shared', { n: data.sharedCount })}
         </span>
         {#if data.agents.length === 3}

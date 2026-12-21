@@ -571,6 +571,7 @@
               <button
                 type="button"
                 class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+                style="color: {check.ok ? 'var(--ok)' : 'var(--err)'};"
                 onclick={() => (findingsOpen = true)}
                 title={t('findings.title')}
               >

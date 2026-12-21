@@ -141,19 +141,19 @@
 <div class="space-y-5">
   <div>
     <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <h2 class="text-[20px] font-bold tracking-tight m-0">{t('parity.title')}</h2>
-        <span class="pill pill-neutral num">{t('summary.rows', { n: rows.length })}</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-[20px] font-bold tracking-tight m-0 mr-1">{t('parity.title')}</h2>
+        <span class="pill pill-neutral num !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">{t('summary.rows', { n: rows.length })}</span>
         {#if check}
           <button
             type="button"
-            class="pill cursor-pointer transition-opacity hover:opacity-85 {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}"
+            class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}"
             onclick={() => onOpenFindings?.()}
             title={t('findings.title')}
           >
             {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
           </button>
-          <span class="pill {check.summary.warnings > 0 ? 'pill-warn' : 'pill-neutral'}">
+          <span class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold {check.summary.warnings > 0 ? 'pill-warn' : 'pill-neutral'}">
             {t('summary.warningMany', { n: check.summary.warnings })}
           </span>
         {/if}
