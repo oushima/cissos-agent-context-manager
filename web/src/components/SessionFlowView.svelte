@@ -107,6 +107,13 @@
     return Math.min(100, Math.round((used / budget) * 100));
   }
 
+  /** Match each agent's official logo color or exact SVG gradient. */
+  function agentStroke(agentId: string): string {
+    if (agentId === 'codex') return 'url(#flow-grad-codex)';
+    if (agentId === 'antigravity') return 'url(#flow-grad-antigravity)';
+    return agentColor(agentId);
+  }
+
   async function selectNode(agent: AgentReport, entry: ContextEntry, openSheet = false) {
     selectedKey = `${agent.agent}:${entry.path}`;
     if (openSheet) sheetOpen = true;
@@ -151,22 +158,58 @@
               <span>{formatTokens(a.total_est_tokens)}</span>
               {#if a.budget_bytes}
                 <div class="flex items-center gap-2">
-                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
-                    <div
-                      class="h-full rounded-full transition-[width] duration-300"
-                      style="width: {bPct}%; background: {bPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
-                    ></div>
-                  </div>
+                  <svg class="w-24 h-2 rounded-full overflow-hidden block" viewBox="0 0 96 8" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="bar-grad-codex-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#B1A7FF" />
+                        <stop offset="50%" stop-color="#7A9DFF" />
+                        <stop offset="100%" stop-color="#3941FF" />
+                      </linearGradient>
+                      <linearGradient id="bar-grad-antigravity-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#3186FF" />
+                        <stop offset="38%" stop-color="#00B95C" />
+                        <stop offset="72%" stop-color="#FBBC04" />
+                        <stop offset="100%" stop-color="#FC413D" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="0" y="0" width="96" height="8" rx="4" fill="var(--border)" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={Math.max(4, (bPct / 100) * 96)}
+                      height="8"
+                      rx="4"
+                      fill={bPct >= 90 ? 'var(--ht-pink)' : a.agent === 'codex' ? `url(#bar-grad-codex-${a.agent})` : a.agent === 'antigravity' ? `url(#bar-grad-antigravity-${a.agent})` : agentColor(a.agent)}
+                    />
+                  </svg>
                   <span>{formatBytes(a.budget_bytes)}</span>
                 </div>
               {:else if a.budget_est_tokens}
                 <div class="flex items-center gap-2">
-                  <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden">
-                    <div
-                      class="h-full rounded-full transition-[width] duration-300"
-                      style="width: {tPct}%; background: {tPct >= 90 ? 'var(--ht-pink)' : agentColor(a.agent)}"
-                    ></div>
-                  </div>
+                  <svg class="w-24 h-2 rounded-full overflow-hidden block" viewBox="0 0 96 8" preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="bar-grad-codex-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#B1A7FF" />
+                        <stop offset="50%" stop-color="#7A9DFF" />
+                        <stop offset="100%" stop-color="#3941FF" />
+                      </linearGradient>
+                      <linearGradient id="bar-grad-antigravity-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#3186FF" />
+                        <stop offset="38%" stop-color="#00B95C" />
+                        <stop offset="72%" stop-color="#FBBC04" />
+                        <stop offset="100%" stop-color="#FC413D" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="0" y="0" width="96" height="8" rx="4" fill="var(--border)" />
+                    <rect
+                      x="0"
+                      y="0"
+                      width={Math.max(4, (tPct / 100) * 96)}
+                      height="8"
+                      rx="4"
+                      fill={tPct >= 90 ? 'var(--ht-pink)' : a.agent === 'codex' ? `url(#bar-grad-codex-${a.agent})` : a.agent === 'antigravity' ? `url(#bar-grad-antigravity-${a.agent})` : agentColor(a.agent)}
+                    />
+                  </svg>
                   <span>{formatTokens(a.budget_est_tokens)}</span>
                 </div>
               {/if}
@@ -228,6 +271,36 @@
                   >
                     <circle cx="6" cy="6" r="1.05" fill="var(--border-strong)" opacity="0.55" />
                   </pattern>
+                  {#if a.agent === 'codex'}
+                    <!-- Exact OpenAI Codex logo gradient (#B1A7FF -> #7A9DFF -> #3941FF) -->
+                    <linearGradient
+                      id="flow-grad-codex"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2={Math.max(112, lane.shown.length * 58 + 32)}
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stop-color="#B1A7FF" />
+                      <stop offset="50%" stop-color="#7A9DFF" />
+                      <stop offset="100%" stop-color="#3941FF" />
+                    </linearGradient>
+                  {:else if a.agent === 'antigravity'}
+                    <!-- Exact Google Antigravity logo gradient (#3186FF -> #00B95C -> #FBBC04 -> #FC413D) -->
+                    <linearGradient
+                      id="flow-grad-antigravity"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2={Math.max(112, lane.shown.length * 58 + 32)}
+                      gradientUnits="userSpaceOnUse"
+                    >
+                      <stop offset="0%" stop-color="#3186FF" />
+                      <stop offset="35%" stop-color="#00B95C" />
+                      <stop offset="70%" stop-color="#FBBC04" />
+                      <stop offset="100%" stop-color="#FC413D" />
+                    </linearGradient>
+                  {/if}
                 </defs>
                 <rect
                   x="0"
@@ -246,7 +319,7 @@
                   height="64"
                   rx="32"
                   fill="var(--bg-surface)"
-                  stroke={agentColor(a.agent)}
+                  stroke={agentStroke(a.agent)}
                   stroke-width="2"
                 />
                 {#if a.agent === 'claude' || a.agent === 'codex' || a.agent === 'antigravity'}
@@ -283,7 +356,7 @@
                   {@const cy = y + 24}
                   {@const isSelected = selectedKey === `${a.agent}:${entry.path}`}
                   {@const muted = entry.load_mode === 'shadowed' || entry.load_mode === 'demoted_to_pointer'}
-                  {@const strokeCol = isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
+                  {@const strokeCol = isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentStroke(a.agent)}
                   {@const midConnX = 522 + (lane.agentX - 522) * 0.5}
 
                   <!-- Scope pill -->
@@ -355,7 +428,7 @@
                       cx="172"
                       cy={cy}
                       r="5.5"
-                      fill={isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
+                      fill={isSelected ? 'var(--ht-pink)' : muted ? 'var(--border-strong)' : a.agent === 'codex' ? 'url(#flow-grad-codex)' : a.agent === 'antigravity' ? 'url(#flow-grad-antigravity)' : agentColor(a.agent)}
                     />
                     <text
                       x="188"

@@ -13,33 +13,33 @@
   --text-secondary: #47474f;
   --text-muted: #6e6e78;
 
-  /* Dionysian Kissos accents (zero green): Ivy Berry Plum, Wine Claret, Aegean Slate */
+  /* Cissos accents (zero green): Apple Blue (#007AFF), Wine Claret, Aegean Slate */
   --ht-white: #ffffff;
-  --ht-mist: #f2eff8;
+  --ht-mist: #edf4fd;
   --ht-pink: #a4284b;
   --ht-pink-soft: #f9edf1;
-  --ht-cyan: #5b3e96;
-  --ht-cyan-soft: #f1edf9;
-  --ht-cobalt: #3c2666;
+  --ht-cyan: #007aff;
+  --ht-cyan-soft: #eaf3ff;
+  --ht-cobalt: #0062cc;
   --ht-cobalt-soft: #edf1f6;
 
   /* Semantic accents */
-  --accent: #5b3e96;
-  --accent-strong: #3c2666;
-  --accent-soft: #f1edf9;
+  --accent: #007aff;
+  --accent-strong: #0062cc;
+  --accent-soft: #eaf3ff;
   --accent-text: #ffffff;
-  --ok: #5b3e96;
-  --ok-soft: #f1edf9;
+  --ok: #007aff;
+  --ok-soft: #eaf3ff;
   --warn: #9e6b24;
   --warn-soft: #faf3e8;
   --err: #a4284b;
   --err-soft: #f9edf1;
   --err-text: #ffffff;
 
-  /* Agent palette: Dionysian Wine, Ivy Berry Plum, Aegean Slate */
-  --claude: #a4284b;
-  --codex: #5b3e96;
-  --antigravity: #3a5878;
+  /* Agent palette: exact official logo colors (Claude terracotta, Codex periwinkle-indigo, Antigravity blue) */
+  --claude: #d97757;
+  --codex: #5e73ff;
+  --antigravity: #3186ff;
 
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, sans-serif;
   --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -92,24 +92,24 @@
     --text-muted: #7a7a83;
 
     --ht-pink-soft: #28151c;
-    --ht-cyan-soft: #1f192b;
+    --ht-cyan-soft: #10243d;
     --ht-cobalt-soft: #181e26;
 
-    --accent: #9a7fe0;
-    --accent-strong: #b8a3f0;
-    --accent-soft: #1f192b;
-    --accent-text: #0c0a12;
-    --ok: #b098ec;
-    --ok-soft: #1f192b;
+    --accent: #007aff;
+    --accent-strong: #3395ff;
+    --accent-soft: #10243d;
+    --accent-text: #ffffff;
+    --ok: #4da3ff;
+    --ok-soft: #10243d;
     --warn: #dfb160;
     --warn-soft: #241e13;
     --err: #e06082;
     --err-soft: #28151c;
     --err-text: #12060a;
 
-    --claude: #e06082;
-    --codex: #9a7fe0;
-    --antigravity: #7ba0c7;
+    --claude: #e28c6e;
+    --codex: #7a9dff;
+    --antigravity: #5a9eff;
   }
 }
 
@@ -127,24 +127,24 @@
   --text-muted: #7a7a83;
 
   --ht-pink-soft: #28151c;
-  --ht-cyan-soft: #1f192b;
+  --ht-cyan-soft: #10243d;
   --ht-cobalt-soft: #181e26;
 
-  --accent: #9a7fe0;
-  --accent-strong: #b8a3f0;
-  --accent-soft: #1f192b;
-  --accent-text: #0c0a12;
-  --ok: #b098ec;
-  --ok-soft: #1f192b;
+  --accent: #007aff;
+  --accent-strong: #3395ff;
+  --accent-soft: #10243d;
+  --accent-text: #ffffff;
+  --ok: #4da3ff;
+  --ok-soft: #10243d;
   --warn: #dfb160;
   --warn-soft: #241e13;
   --err: #e06082;
   --err-soft: #28151c;
   --err-text: #12060a;
 
-  --claude: #e06082;
-  --codex: #9a7fe0;
-  --antigravity: #7ba0c7;
+  --claude: #e28c6e;
+  --codex: #7a9dff;
+  --antigravity: #5a9eff;
 }
 
 @media (display-mode: standalone), (display-mode: fullscreen) {
@@ -464,7 +464,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 .pill-ok {
   background: var(--accent-soft);
   color: var(--ok);
-  border-color: rgba(154, 127, 224, 0.28);
+  border-color: rgba(0, 122, 255, 0.28);
 }
 
 .pill-warn {
@@ -494,7 +494,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 .pill-accent {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(154, 127, 224, 0.32);
+  border-color: rgba(0, 122, 255, 0.32);
 }
 
 /* Rounded form controls (16px on mobile to prevent iOS Safari auto-zoom) */

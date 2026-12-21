@@ -228,13 +228,13 @@
     const buckets: { color: string; dots: Array<[number, number, number]> }[] = dark
       ? [
           { color: '#17171C', dots: [] }, // ultra-faint ambient dust
-          { color: '#2E2547', dots: [] }, // muted Ivy Berry Plum
+          { color: '#18304F', dots: [] }, // muted Apple Blue
           { color: '#3E1E2B', dots: [] }, // faint Dionysian Wine
           { color: '#212D3B', dots: [] }, // soft Aegean Slate
         ]
       : [
           { color: '#ECECF1', dots: [] }, // ultra-faint mist dust
-          { color: '#CBC2DE', dots: [] }, // whisper Ivy Berry Plum
+          { color: '#C2DCF7', dots: [] }, // whisper Apple Blue
           { color: '#DFC0CA', dots: [] }, // whisper Dionysian Wine
           { color: '#C2CEDB', dots: [] }, // whisper Aegean Slate
         ];
