@@ -142,10 +142,6 @@
     { id: 'graph', label: t('nav.graph'), icon: Network },
   ]);
 
-  const viewIndex = $derived(
-    String(Math.max(1, viewOptions.findIndex((o) => o.id === view) + 1)).padStart(2, '0')
-  );
-
   const agentOptions = $derived.by(() => {
     const counts: Record<string, number> = {};
     if (report) {
@@ -561,7 +557,6 @@
         <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
         <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-3 min-w-0">
-            <span class="print-label num">{viewIndex}/04</span>
             <MorphTabs
               options={viewOptions}
               value={view}
