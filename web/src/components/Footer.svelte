@@ -30,7 +30,7 @@
   aria-label="Footer"
 >
   <div class="flex flex-wrap items-center gap-3 min-w-0">
-    <BrandIcon sizeClass="w-[var(--h-control)] h-[var(--h-control)]" radiusClass="rounded-full" px={42} />
+    <BrandIcon sizeClass="w-[var(--h-control)] h-[var(--h-control)]" radiusClass="rounded-[12px]" px={42} />
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-display font-bold text-[16px] tracking-tight text-[var(--text-primary)]">Cissos</span>
