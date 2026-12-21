@@ -570,15 +570,15 @@
             {#if check}
               <button
                 type="button"
-                class="pill cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+                class="pill !h-[var(--h-control)] !px-4 !text-[var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
                 onclick={() => (findingsOpen = true)}
                 title={t('findings.title')}
               >
                 {#if check.ok}
-                  <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
+                  <CheckCircle2 size={16} strokeWidth={2} class="shrink-0" />
                   {t('summary.checkOk')}
                 {:else}
-                  <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
+                  <AlertCircle size={16} strokeWidth={2} class="shrink-0" />
                   {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
                 {/if}
               </button>
