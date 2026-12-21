@@ -595,11 +595,14 @@
         <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center min-w-0">
           <SelectMenu
             ariaLabel="Project directory"
-            options={projects.map((p) => ({
-              value: p.path,
-              label: p.repo_fingerprint ?? p.path,
-              sublabel: p.repo_fingerprint ? p.path : undefined,
-            }))}
+            options={projects.map((p) => {
+              const base = p.path.split(/[\\/]/).filter(Boolean).pop() ?? p.path;
+              return {
+                value: p.path,
+                label: p.repo_fingerprint ?? base,
+                sublabel: p.path,
+              };
+            })}
             value={selectedProject}
             onchange={(next) => {
               selectedProject = next;

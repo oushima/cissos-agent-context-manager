@@ -97,17 +97,29 @@
 </script>
 
 <div class="relative w-full min-w-0" bind:this={rootEl}>
-  <!-- Mobile (< 768px): genuine native OS select picker -->
-  <select
-    class="md:hidden h-[var(--h-control)] px-4 w-full min-w-0 mono truncate"
-    aria-label={ariaLabel}
-    {value}
-    onchange={(e) => onchange((e.currentTarget as HTMLSelectElement).value)}
-  >
-    {#each options as opt (opt.value)}
-      <option value={opt.value}>{opt.label}</option>
-    {/each}
-  </select>
+  <!-- Mobile (< 768px): genuine native OS select picker styled symmetrically to match desktop -->
+  <div class="relative md:hidden w-full min-w-0">
+    <FolderGit2
+      size={17}
+      strokeWidth={1.9}
+      class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+    />
+    <select
+      class="appearance-none h-[var(--h-control)] !pl-10 !pr-10 w-full min-w-0 truncate cursor-pointer"
+      aria-label={ariaLabel}
+      {value}
+      onchange={(e) => onchange((e.currentTarget as HTMLSelectElement).value)}
+    >
+      {#each options as opt (opt.value)}
+        <option value={opt.value}>{opt.label}</option>
+      {/each}
+    </select>
+    <ChevronDown
+      size={16}
+      strokeWidth={1.9}
+      class="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+    />
+  </div>
 
   <!-- Desktop & tablet (>= 768px): custom Cissos concentric dropdown with motion springs -->
   <button
