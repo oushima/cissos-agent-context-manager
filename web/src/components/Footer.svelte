@@ -30,7 +30,7 @@
   aria-label="Footer"
 >
   <div class="flex flex-wrap items-center gap-3 min-w-0">
-    <BrandIcon />
+    <BrandIcon sizeClass="w-[var(--h-control)] h-[var(--h-control)]" radiusClass="rounded-full" px={42} />
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-display font-bold text-[16px] tracking-tight text-[var(--text-primary)]">Cissos</span>
@@ -51,11 +51,11 @@
       {@const active = activeDoc === item.id}
       <a
         href="/{item.id}"
-        class="btn btn-sm !min-w-0 !px-3.5 no-underline {active ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent-strong)]' : ''}"
+        class="btn !min-w-0 !px-4 no-underline {active ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent-strong)]' : ''}"
         aria-current={active ? 'page' : undefined}
         onclick={(e) => handleNav(e, item.id)}
       >
-        <Icon size={16} strokeWidth={1.9} />
+        <Icon size={17} strokeWidth={1.9} />
         {t(item.labelKey)}
       </a>
     {/each}
