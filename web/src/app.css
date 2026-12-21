@@ -13,20 +13,20 @@
   --text-secondary: #47474f;
   --text-muted: #6e6e78;
 
-  /* Cissos accents (zero green): Apple Blue (#007AFF), Wine Claret, Aegean Slate */
+  /* Cissos monochrome accents: tint of black in light mode (inverted in dark mode) */
   --ht-white: #ffffff;
-  --ht-mist: #edf4fd;
+  --ht-mist: #f1f1f4;
   --ht-pink: #a4284b;
   --ht-pink-soft: #f9edf1;
-  --ht-cyan: #007aff;
-  --ht-cyan-soft: #eaf3ff;
+  --ht-cyan: #18181b;
+  --ht-cyan-soft: #ececf0;
   --ht-cobalt: #0062cc;
   --ht-cobalt-soft: #edf1f6;
 
-  /* Semantic accents — standard Apple HIG colors */
-  --accent: #007aff;
-  --accent-strong: #0062cc;
-  --accent-soft: #eaf3ff;
+  /* UI accent (monochrome) + standard Apple HIG semantic colors */
+  --accent: #18181b;
+  --accent-strong: #09090b;
+  --accent-soft: #ececf0;
   --accent-text: #ffffff;
   --info: #007aff;
   --info-soft: #eaf3ff;
@@ -94,13 +94,14 @@
     --text-muted: #7a7a83;
 
     --ht-pink-soft: #28151c;
-    --ht-cyan-soft: #10243d;
+    --ht-cyan: #f4f4f5;
+    --ht-cyan-soft: #27272c;
     --ht-cobalt-soft: #181e26;
 
-    --accent: #007aff;
-    --accent-strong: #3395ff;
-    --accent-soft: #10243d;
-    --accent-text: #ffffff;
+    --accent: #f4f4f5;
+    --accent-strong: #ffffff;
+    --accent-soft: #27272c;
+    --accent-text: #0a0a0b;
     --info: #4da3ff;
     --info-soft: #10243d;
     --ok: #30d158;
@@ -131,13 +132,14 @@
   --text-muted: #7a7a83;
 
   --ht-pink-soft: #28151c;
-  --ht-cyan-soft: #10243d;
+  --ht-cyan: #f4f4f5;
+  --ht-cyan-soft: #27272c;
   --ht-cobalt-soft: #181e26;
 
-  --accent: #007aff;
-  --accent-strong: #3395ff;
-  --accent-soft: #10243d;
-  --accent-text: #ffffff;
+  --accent: #f4f4f5;
+  --accent-strong: #ffffff;
+  --accent-soft: #27272c;
+  --accent-text: #0a0a0b;
   --info: #4da3ff;
   --info-soft: #10243d;
   --ok: #30d158;
@@ -512,7 +514,7 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 .pill-accent {
   background: var(--accent-soft);
   color: var(--accent-strong);
-  border-color: rgba(0, 122, 255, 0.32);
+  border-color: var(--border-strong);
 }
 
 /* Rounded form controls (16px on mobile to prevent iOS Safari auto-zoom) */

@@ -12,7 +12,7 @@
 - Keep repo 100% open-source clean (no personal paths, tokens, or secrets). Run `./scripts/privacy-check.sh` before finishing.
 - Enforce concentric corner radii (`R_outer = R_inner + padding + 1px border`) across sheets, cards, and dropdown menus.
 - Maintain uniform icon proportions (`15px` minimum floor, `16–18px` in buttons/tabs/inputs, optical scaling for heterogeneous brand marks).
-- Primary UI accent is Apple Blue (`#007AFF`); agent data series use each agent's primary brand color (`--claude`, `--codex`, `--antigravity`).
+- Primary UI accent is monochrome: tint of black (`#18181b`, `#ffffff` text) in light mode and inverted tint of white (`#f4f4f5`, `#0a0a0b` text) in dark mode. Semantic states stay standard Apple HIG colors (`--info` blue, `--ok` green, `--warn` yellow/amber, `--err` red); agent data series use each agent's primary brand color (`--claude`, `--codex`, `--antigravity`).
 - Never end input placeholders with `...` or `…`.
 
 ## GUI ↔ MCP Parity & Microsoft Rust Guidelines (Standing Rule)

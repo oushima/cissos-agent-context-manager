@@ -77,7 +77,7 @@
     <span
       bind:this={pillEl}
       class="absolute top-1.5 bottom-1.5 left-0 rounded-full pointer-events-none will-change-transform"
-      style="background: var(--ht-cyan); opacity: 0; z-index: 0;"
+      style="background: var(--accent); opacity: 0; z-index: 0;"
       aria-hidden="true"
     ></span>
 

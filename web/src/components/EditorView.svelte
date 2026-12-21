@@ -190,7 +190,7 @@
         {#each files as f (f)}
           <button
             class="w-full h-11 text-left px-4 rounded-full text-[14px] mono truncate border cursor-pointer transition-colors {activePath === f
-              ? 'bg-[var(--ht-cyan-soft)] border-[var(--ht-cyan)] text-[var(--ok)] font-semibold'
+              ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--text-primary)] font-semibold'
               : 'border-transparent hover:bg-[var(--bg-subtle)] text-[var(--text-secondary)]'}"
             onclick={() => openFile(f)}
           >{f}</button>
@@ -244,7 +244,7 @@
     </div>
 
     {#if notice}
-      <div class="px-5 py-2.5 text-[14px] font-medium border-b border-[var(--border)] {notice.kind === 'ok' ? 'text-[var(--ok)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] bg-[var(--ht-pink-soft)]'}">
+      <div class="px-5 py-2.5 text-[14px] font-medium border-b border-[var(--border)] {notice.kind === 'ok' ? 'text-[var(--ok)] bg-[var(--ok-soft)]' : 'text-[var(--err)] bg-[var(--err-soft)]'}">
         {notice.text}
       </div>
     {/if}
