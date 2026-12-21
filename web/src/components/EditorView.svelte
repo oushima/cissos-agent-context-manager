@@ -289,15 +289,19 @@
     </div>
 
     <div
-      class="px-5 py-2.5 border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-2 text-[13px] num text-[var(--text-secondary)]"
+      class="p-[var(--card-pad)] border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-2"
       title={t('doc.charsNoSpaces', { n: editorStats.charsNoSpaces.toLocaleString('en-US') })}
     >
-      <div class="flex flex-wrap items-center gap-2">
-        <span>{editorStats.words === 1 ? t('doc.wordOne') : t('doc.wordMany', { n: editorStats.words.toLocaleString('en-US') })}</span>
+      <span class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num">
+        {editorStats.words === 1 ? t('doc.wordOne') : t('doc.wordMany', { n: editorStats.words.toLocaleString('en-US') })}
         <span class="opacity-45">·</span>
-        <span>{editorStats.chars === 1 ? t('doc.charOne') : t('doc.charMany', { n: editorStats.chars.toLocaleString('en-US') })}</span>
-      </div>
-      <span class="text-[var(--text-muted)]">{editorStats.bytes.toLocaleString('en-US')} B · ~{Math.round(editorStats.bytes / 4).toLocaleString('en-US')} tokens</span>
+        {editorStats.chars === 1 ? t('doc.charOne') : t('doc.charMany', { n: editorStats.chars.toLocaleString('en-US') })}
+      </span>
+      <span class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num text-[var(--text-muted)]">
+        {editorStats.bytes.toLocaleString('en-US')} B
+        <span class="opacity-45">·</span>
+        ~{Math.round(editorStats.bytes / 4).toLocaleString('en-US')} tokens
+      </span>
     </div>
   </section>
 </div>
