@@ -237,6 +237,32 @@ pub enum Origin {
     UnmanagedSurprise,
 }
 
+/// Verified on-disk publisher or vendor of a discovered context file.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Publisher {
+    /// Official Anthropic plugin marketplace cache (`claude-plugins-official`).
+    Anthropic,
+    /// Official OpenAI Codex built-in system skills (`.codex/skills/.system`).
+    Openai,
+    /// Official Google Antigravity built-in skills (`.gemini/antigravity/builtin`).
+    Google,
+    /// Third-party plugin directory (`*/plugins/<name>/`).
+    Plugin,
+    /// Local, custom, or repo-authored file without a verified vendor marker.
+    #[default]
+    Local,
+}
+
+impl Publisher {
+    /// Whether this publisher is the default unattributed local classification.
+    #[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes `&T`.
+    pub fn is_local(&self) -> bool {
+        matches!(self, Self::Local)
+    }
+}
+
 /// How an agent loads a discovered file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

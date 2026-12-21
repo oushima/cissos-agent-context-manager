@@ -3,6 +3,7 @@
   import AgentIcon from './AgentIcon.svelte';
   import InfoButton from './InfoButton.svelte';
   import MorphTabs from './MorphTabs.svelte';
+  import PublisherBadge from './PublisherBadge.svelte';
   import type { ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
@@ -18,6 +19,8 @@
     label: string;
     kind: ContextEntry['kind'];
     scope: ContextEntry['scope'];
+    publisher?: ContextEntry['publisher'];
+    publisherName?: string;
     estTokens: number;
     loadedBytes: number;
     agents: string[];
@@ -74,6 +77,8 @@
             label: e.skill?.name ?? fileName(e.path),
             kind: e.kind,
             scope: e.scope,
+            publisher: e.publisher,
+            publisherName: e.publisher_name,
             estTokens: e.est_tokens,
             loadedBytes: e.loaded_bytes,
             agents: [],
@@ -82,7 +87,11 @@
           map.set(key, rec);
         }
         if (!rec.agents.includes(a.agent)) rec.agents.push(a.agent);
-        rec.estTokens = Math.max(rec.estTokens, e.est_tokens);
+            if (!rec.publisher || rec.publisher === 'local') {
+              rec.publisher = e.publisher;
+              rec.publisherName = e.publisher_name;
+            }
+            rec.estTokens = Math.max(rec.estTokens, e.est_tokens);
         rec.loadedBytes = Math.max(rec.loadedBytes, e.loaded_bytes);
       }
     }
@@ -460,6 +469,13 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 min-w-0 w-full">
+              {#if entry.publisher && entry.publisher !== 'local'}
+                <PublisherBadge
+                  publisher={entry.publisher}
+                  publisherName={entry.publisherName}
+                  compact={true}
+                />
+              {/if}
               {#each entry.agents as agId (agId)}
                 <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
                   <AgentIcon agent={agId} size={15} />

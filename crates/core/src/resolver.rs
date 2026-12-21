@@ -23,7 +23,9 @@ use crate::schema::adapter::{
 };
 use crate::schema::lock::LockFile;
 use crate::tokens;
-use crate::types::{EntryKind, LoadMode, Origin, RenderKind, Scope, Sha256Hex, SyncState};
+use crate::types::{
+    EntryKind, LoadMode, Origin, Publisher, RenderKind, Scope, Sha256Hex, SyncState,
+};
 
 /// Directories never descended into during discovery walks.
 pub(crate) const HARD_SKIPS: [&str; 7] = [
@@ -206,6 +208,7 @@ struct AgentResolver<'a> {
     meta: Vec<EntryMeta>,
     seen_rules: HashSet<PathBuf>,
     seen_skills: HashSet<PathBuf>,
+    seen_skill_content: HashSet<(Scope, String, Sha256Hex)>,
     include_stack: Vec<PathBuf>,
     diagnostics: Vec<Diagnostic>,
     trace: Vec<TraceLine>,
@@ -217,6 +220,61 @@ fn is_hard_skip(name: &std::ffi::OsStr) -> bool {
 
 fn has_glob_meta(s: &str) -> bool {
     s.contains(['*', '?', '[', '{'])
+}
+
+/// Classify the verified on-disk publisher/vendor of a discovered file or symlink.
+fn classify_publisher(
+    path: &Path,
+    canonical: &Path,
+    symlink_target: Option<&str>,
+) -> (Publisher, Option<String>) {
+    let mut candidates = Vec::with_capacity(3);
+    candidates.push(fsio::path_string(path).replace('\\', "/"));
+    candidates.push(fsio::path_string(canonical).replace('\\', "/"));
+    if let Some(target) = symlink_target {
+        candidates.push(target.replace('\\', "/"));
+    }
+
+    for c in &candidates {
+        if c.contains("/plugins/cache/claude-plugins-official/")
+            || c.contains("/.claude/plugins/marketplaces/claude-plugins-official/")
+        {
+            return (Publisher::Anthropic, None);
+        }
+        if c.contains("/.codex/skills/.system/") {
+            return (Publisher::Openai, None);
+        }
+        if c.contains("/.gemini/antigravity/builtin/") {
+            return (Publisher::Google, None);
+        }
+    }
+
+    for c in &candidates {
+        if let Some(name) = extract_plugin_name(c) {
+            return (Publisher::Plugin, Some(name));
+        }
+    }
+
+    (Publisher::Local, None)
+}
+
+fn extract_plugin_name(normalized_path: &str) -> Option<String> {
+    if let Some((_, rest)) = normalized_path.split_once("/plugins/cache/") {
+        let mut parts = rest.split('/');
+        let _marketplace = parts.next()?;
+        let plugin = parts.next()?;
+        if !plugin.is_empty() {
+            return Some(plugin.to_owned());
+        }
+    }
+    if let Some((_, rest)) = normalized_path.split_once("/plugins/") {
+        let name = rest.split('/').next()?;
+        let skip = matches!(name, "" | "cache" | "marketplaces" | "synced" | "data" | "store");
+        if !skip {
+            return Some(name.to_owned());
+        }
+    }
+    None
 }
 
 /// Resolve the effective context of one agent.
@@ -240,6 +298,7 @@ pub(crate) fn resolve_agent(input: &ResolveInput<'_>, adapter: &Adapter) -> Reso
         meta: Vec::new(),
         seen_rules: HashSet::new(),
         seen_skills: HashSet::new(),
+        seen_skill_content: HashSet::new(),
         include_stack: Vec::new(),
         diagnostics: codex_diag.into_iter().collect(),
         trace: Vec::new(),
@@ -814,6 +873,8 @@ impl AgentResolver<'_> {
             (0, None, None)
         };
         let counts = text.is_some() && mode != LoadMode::Shadowed;
+        let (publisher, publisher_name) =
+            classify_publisher(path, &canonical, symlink_target.as_deref());
         let entry = ContextEntry {
             path: fsio::path_string(path),
             canonical_path: Some(fsio::path_string(&canonical)),
@@ -821,6 +882,8 @@ impl AgentResolver<'_> {
             kind: req.kind,
             scope: req.scope,
             origin,
+            publisher,
+            publisher_name,
             load_mode: mode,
             sync_state: sync,
             bytes,
@@ -1165,6 +1228,28 @@ impl AgentResolver<'_> {
         }
     }
 
+    fn is_duplicate_skill_content(
+        &mut self,
+        dir: &Path,
+        scope: Scope,
+        dir_name: &str,
+        content_sha: Option<&Sha256Hex>,
+    ) -> bool {
+        if let Some(sha) = content_sha
+            && !self
+                .seen_skill_content
+                .insert((scope, dir_name.to_ascii_lowercase(), sha.clone()))
+        {
+            self.note(
+                dir,
+                "duplicate",
+                "identical skill copy already discovered via another directory".into(),
+            );
+            return true;
+        }
+        false
+    }
+
     fn add_skill(&mut self, dir: &Path, scope: Scope, label: &str) {
         let manifest = dir.join(&self.spec.skills.manifest_filename);
         if fsio::node_kind(&manifest) == NodeKind::Missing {
@@ -1220,11 +1305,17 @@ impl AgentResolver<'_> {
             }
         };
         let (meta, loaded, est) = self.skill_meta(&manifest, text.as_deref(), &dir_name);
+        let content_sha = text.as_deref().map(sha256_text_lf);
+        if self.is_duplicate_skill_content(dir, scope, &dir_name, content_sha.as_ref()) {
+            return;
+        }
         let (origin, mut sync) = self.classify(&canonical_dir, scope, None, true);
         if text.is_none() {
             sync = SyncState::CloudPlaceholder;
         }
         let canonical_manifest = canonical_dir.join(&self.spec.skills.manifest_filename);
+        let (publisher, publisher_name) =
+            classify_publisher(&manifest, &canonical_manifest, symlink_target.as_deref());
         self.entries.push(ContextEntry {
             path: fsio::path_string(&manifest),
             canonical_path: Some(fsio::path_string(&canonical_manifest)),
@@ -1232,6 +1323,8 @@ impl AgentResolver<'_> {
             kind: EntryKind::Skill,
             scope,
             origin,
+            publisher,
+            publisher_name,
             load_mode: LoadMode::MetadataOnly,
             sync_state: sync,
             bytes,
@@ -1242,7 +1335,7 @@ impl AgentResolver<'_> {
             included_by: None,
             include_depth: 0,
             skill: Some(meta),
-            content_sha256: text.as_deref().map(sha256_text_lf),
+            content_sha256: content_sha,
         });
         self.meta.push(EntryMeta {
             body: text,
@@ -1326,6 +1419,8 @@ impl AgentResolver<'_> {
                     Scope::Project
                 },
                 origin: Origin::CentralManaged,
+                publisher: Publisher::Local,
+                publisher_name: None,
                 load_mode: if is_skill {
                     LoadMode::MetadataOnly
                 } else {
@@ -1386,5 +1481,53 @@ impl AgentResolver<'_> {
             trace: self.trace,
             per_file_warn_bytes,
         }
+    }
+}
+
+#[cfg(test)]
+mod publisher_tests {
+    use super::*;
+
+    #[test]
+    fn classifies_official_vendors_plugins_and_local() {
+        let (p, n) = classify_publisher(
+            Path::new("/x/.codex/skills/add-app/SKILL.md"),
+            Path::new("/x/.codex/skills/add-app/SKILL.md"),
+            Some("/x/.claude/plugins/cache/claude-plugins-official/mcp-apps/0.1.0/skills/add-app"),
+        );
+        assert_eq!(p, Publisher::Anthropic);
+        assert!(n.is_none());
+
+        let (p, n) = classify_publisher(
+            Path::new("/x/.codex/skills/.system/openai-docs/SKILL.md"),
+            Path::new("/x/.codex/skills/.system/openai-docs/SKILL.md"),
+            None,
+        );
+        assert_eq!(p, Publisher::Openai);
+        assert!(n.is_none());
+
+        let (p, n) = classify_publisher(
+            Path::new("/x/.gemini/antigravity/builtin/skills/run-workflow/SKILL.md"),
+            Path::new("/x/.gemini/antigravity/builtin/skills/run-workflow/SKILL.md"),
+            None,
+        );
+        assert_eq!(p, Publisher::Google);
+        assert!(n.is_none());
+
+        let (p, n) = classify_publisher(
+            Path::new("/x/.gemini/config/plugins/cloudflare/skills/wrangler/SKILL.md"),
+            Path::new("/x/.gemini/config/plugins/cloudflare/skills/wrangler/SKILL.md"),
+            None,
+        );
+        assert_eq!(p, Publisher::Plugin);
+        assert_eq!(n.as_deref(), Some("cloudflare"));
+
+        let (p, n) = classify_publisher(
+            Path::new("/x/.agents/skills/my-custom/SKILL.md"),
+            Path::new("/x/.agents/skills/my-custom/SKILL.md"),
+            None,
+        );
+        assert_eq!(p, Publisher::Local);
+        assert!(n.is_none());
     }
 }

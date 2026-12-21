@@ -54,5 +54,6 @@ pub use report::{
     InspectReport, ProjectReport,
 };
 pub use types::{
-    AgentId, EntryKind, LoadMode, Origin, ProfileId, RenderKind, Scope, Severity, SyncState,
+    AgentId, EntryKind, LoadMode, Origin, ProfileId, Publisher, RenderKind, Scope, Severity,
+    SyncState,
 };

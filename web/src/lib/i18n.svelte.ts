@@ -204,6 +204,13 @@ const EN_US = {
   'prompt.copied': 'Copied',
   'prompt.tooltip': 'Copy a ready-to-paste prompt for Claude Code, Codex, or Antigravity',
 
+  // Verified on-disk publisher badges
+  'pub.anthropic': 'Official · Anthropic',
+  'pub.openai': 'Official · OpenAI',
+  'pub.google': 'Official · Google',
+  'pub.plugin': 'Plugin · {name}',
+  'pub.local': 'Local file',
+
   // Plain terms
   'term.load.always_on': 'Always loaded',
   'term.load.always_on.desc': 'Read in full at the start of every chat (always_on)',
@@ -470,6 +477,13 @@ const NL: Record<MessageKey, string> = {
   'prompt.copied': 'Gekopieerd',
   'prompt.tooltip': 'Kopieer een kant-en-klare prompt voor Claude Code, Codex of Antigravity',
 
+  // Verified on-disk publisher badges
+  'pub.anthropic': 'Officieel · Anthropic',
+  'pub.openai': 'Officieel · OpenAI',
+  'pub.google': 'Officieel · Google',
+  'pub.plugin': 'Plug-in · {name}',
+  'pub.local': 'Lokaal bestand',
+
   // Plain terms
   'term.load.always_on': 'Altijd geladen',
   'term.load.always_on.desc': 'Wordt aan het begin van elke chat volledig gelezen (always_on)',
@@ -733,6 +747,13 @@ const JA: Record<MessageKey, string> = {
   'prompt.askAll': '一括修正プロンプト',
   'prompt.copied': 'コピー済み',
   'prompt.tooltip': 'Claude Code・Codex・Antigravityにそのまま貼れるプロンプトをコピー',
+
+  // Verified on-disk publisher badges
+  'pub.anthropic': '公式 · Anthropic',
+  'pub.openai': '公式 · OpenAI',
+  'pub.google': '公式 · Google',
+  'pub.plugin': 'プラグイン · {name}',
+  'pub.local': 'ローカル',
 
   // Plain terms
   'term.load.always_on': '常時読み込み',

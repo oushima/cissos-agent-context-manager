@@ -5,8 +5,11 @@
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
   import CopyPromptButton from './CopyPromptButton.svelte';
+  import HelpTopicSheet from './HelpTopicSheet.svelte';
   import InfoButton from './InfoButton.svelte';
+  import PublisherBadge from './PublisherBadge.svelte';
   import { buildBudgetPrompt, buildEntryPrompt } from '../lib/agentPrompts';
+  import type { HelpTopicId } from '../lib/helpTopics';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatExactBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
   import { loadModeInfo, originInfo, syncStateInfo } from '../lib/plainTerms';
@@ -24,6 +27,11 @@
   let selectedKey = $state<string | null>(null);
   let drawerContentEl = $state<HTMLElement | null>(null);
   let sheetOpen = $state(false);
+  let scopeHelp = $state<HelpTopicId | null>(null);
+
+  function openScopeHelp(scope: ContextEntry['scope']) {
+    scopeHelp = scope === 'global' ? 'scope_global' : scope === 'project' ? 'scope_project' : 'scope_policy';
+  }
 
   const visibleAgents = $derived.by(() => {
     if (!report) return [];
@@ -376,26 +384,44 @@
                   {@const strokeCol = isSelected ? 'var(--accent)' : muted ? 'var(--border-strong)' : agentColor(a.agent)}
                   {@const midConnX = 522 + (lane.agentX - 522) * 0.5}
 
-                  <!-- Scope pill -->
-                  <rect
-                    x="12"
-                    y={y + 8}
-                    width="102"
-                    height="32"
-                    rx="16"
-                    fill="var(--bg-surface)"
-                    stroke="var(--border-strong)"
-                    stroke-width="1"
-                  />
-                  <text
-                    x="63"
-                    y={y + 28.5}
-                    text-anchor="middle"
-                    fill="var(--text-secondary)"
-                    font-size="12"
-                    font-weight="600"
-                    font-family="var(--sans)"
-                  >{entry.scope}</text>
+                  <!-- Scope pill (clickable to explain scope in plain language) -->
+                  <g
+                    role="button"
+                    tabindex="0"
+                    class="cursor-pointer transition-opacity hover:opacity-80"
+                    aria-label="{t('help.explain')}: {entry.scope}"
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      openScopeHelp(entry.scope);
+                    }}
+                    onkeydown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openScopeHelp(entry.scope);
+                      }
+                    }}
+                  >
+                    <title>{t('help.explain')}: {entry.scope}</title>
+                    <rect
+                      x="12"
+                      y={y + 8}
+                      width="102"
+                      height="32"
+                      rx="16"
+                      fill="var(--bg-surface)"
+                      stroke="var(--border-strong)"
+                      stroke-width="1"
+                    />
+                    <text
+                      x="63"
+                      y={y + 28.5}
+                      text-anchor="middle"
+                      fill="var(--text-secondary)"
+                      font-size="12"
+                      font-weight="600"
+                      font-family="var(--sans)"
+                    >{entry.scope}</text>
+                  </g>
 
                   <!-- Connector: Scope -> Entry -->
                   <path
@@ -515,6 +541,11 @@
             <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
             <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
             <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
+            <PublisherBadge
+              publisher={selected.entry.publisher}
+              publisherName={selected.entry.publisher_name}
+              showLocal={true}
+            />
           </div>
 
           <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[14px]">
@@ -615,6 +646,11 @@
         <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
         <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
         <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
+        <PublisherBadge
+          publisher={selected.entry.publisher}
+          publisherName={selected.entry.publisher_name}
+          showLocal={true}
+        />
       </div>
 
       <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">
@@ -677,4 +713,10 @@
       {/if}
     {/snippet}
   </ActionSheet>
+
+  <HelpTopicSheet
+    open={scopeHelp !== null}
+    topic={scopeHelp ?? 'scope_global'}
+    onClose={() => (scopeHelp = null)}
+  />
 {/if}

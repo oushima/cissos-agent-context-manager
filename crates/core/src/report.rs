@@ -3,7 +3,9 @@
 
 use serde::Serialize;
 
-use crate::types::{AgentId, EntryKind, LoadMode, Origin, Scope, Severity, Sha256Hex, SyncState};
+use crate::types::{
+    AgentId, EntryKind, LoadMode, Origin, Publisher, Scope, Severity, Sha256Hex, SyncState,
+};
 
 /// Current report schema version.
 pub const REPORT_SCHEMA_VERSION: u32 = 1;
@@ -40,6 +42,12 @@ pub struct ContextEntry {
     pub scope: Scope,
     /// Origin classification.
     pub origin: Origin,
+    /// Verified on-disk publisher (`anthropic`, `openai`, `google`, `plugin`, or `local`).
+    #[serde(default, skip_serializing_if = "Publisher::is_local")]
+    pub publisher: Publisher,
+    /// Third-party plugin name when `publisher` is `plugin`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publisher_name: Option<String>,
     /// Load mode.
     pub load_mode: LoadMode,
     /// Sync state vs `lock.json`.

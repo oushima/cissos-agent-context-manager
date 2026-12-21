@@ -4,9 +4,12 @@
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
   import CopyPromptButton from './CopyPromptButton.svelte';
+  import HelpTopicSheet from './HelpTopicSheet.svelte';
   import InfoButton from './InfoButton.svelte';
   import MotionBanner from './MotionBanner.svelte';
+  import PublisherBadge from './PublisherBadge.svelte';
   import { buildDriftPrompt, buildFindingPrompt } from '../lib/agentPrompts';
+  import type { HelpTopicId } from '../lib/helpTopics';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
   import {
     fileName,
@@ -35,7 +38,12 @@
   let { report, check, agentFilter, activeProfile, search, onOpenFile, onOpenFindings, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
+  let scopeHelp = $state<HelpTopicId | null>(null);
   let busy = $state(false);
+
+  function openScopeHelp(scope: ContextEntry['scope']) {
+    scopeHelp = scope === 'global' ? 'scope_global' : scope === 'project' ? 'scope_project' : 'scope_policy';
+  }
   let toast = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   interface MatrixRow {
@@ -186,7 +194,12 @@
             <div class="font-bold mono text-[14px] truncate">{row.name}</div>
             <div class="text-[12px] text-[var(--text-muted)]">{row.kind}</div>
           </div>
-          <span class="pill pill-neutral shrink-0">{row.scope}</span>
+          <button
+            type="button"
+            class="pill pill-neutral shrink-0 cursor-pointer hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
+            title="{t('help.explain')}: {row.scope}"
+            onclick={() => openScopeHelp(row.scope)}
+          >{row.scope}</button>
         </div>
 
         <div class="space-y-2">
@@ -273,10 +286,24 @@
           >
             <td class="px-5 py-4 align-middle">
               <div class="font-semibold mono text-[15px]">{row.name}</div>
-              <div class="text-[14px] text-[var(--text-muted)] mt-0.5">{row.kind}</div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                <span class="text-[14px] text-[var(--text-muted)]">{row.kind}</span>
+                {#each Object.values(row.byAgent).filter((e) => e.publisher && e.publisher !== 'local').slice(0, 1) as pubEntry (pubEntry.path)}
+                  <PublisherBadge
+                    publisher={pubEntry.publisher}
+                    publisherName={pubEntry.publisher_name}
+                    compact={true}
+                  />
+                {/each}
+              </div>
             </td>
             <td class="px-4 py-4 align-middle">
-              <span class="pill pill-neutral">{row.scope}</span>
+              <button
+                type="button"
+                class="pill pill-neutral cursor-pointer hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors"
+                title="{t('help.explain')}: {row.scope}"
+                onclick={() => openScopeHelp(row.scope)}
+              >{row.scope}</button>
             </td>
             {#each agentIds as a (a.id)}
               {@const entry = row.byAgent[a.id]}
@@ -409,3 +436,9 @@
     {/if}
   {/snippet}
 </ActionSheet>
+
+<HelpTopicSheet
+  open={scopeHelp !== null}
+  topic={scopeHelp ?? 'scope_global'}
+  onClose={() => (scopeHelp = null)}
+/>

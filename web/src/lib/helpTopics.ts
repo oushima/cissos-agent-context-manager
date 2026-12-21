@@ -1,6 +1,15 @@
 import type { ResolvedLocale } from './types';
 
-export type HelpTopicId = 'flow' | 'parity' | 'store' | 'sync' | 'overlap' | 'charts';
+export type HelpTopicId =
+  | 'flow'
+  | 'parity'
+  | 'store'
+  | 'sync'
+  | 'overlap'
+  | 'charts'
+  | 'scope_global'
+  | 'scope_project'
+  | 'scope_policy';
 
 export interface HelpTerm {
   term: string;
@@ -166,6 +175,66 @@ const EN_US: Record<HelpTopicId, HelpTopic> = {
     ],
     tip: 'Use UpSet Plot to spot the largest gaps quickly at a glance, or Venn Diagram for a familiar visual picture. Both are clickable to filter the list below.',
   },
+
+  scope_global: {
+    title: 'Global Scope',
+    subtitle: 'Personal rules and skills loaded across every project on this computer.',
+    summary:
+      'A global entry applies to every chat session regardless of which repository you open. It is meant for your personal coding style, UI preferences, and reusable skills.',
+    items: [
+      {
+        term: 'Where it lives',
+        meaning: 'Inside your user-level agent folders (such as ~/.claude, ~/.codex, or ~/.gemini), or managed from your Cissos Central Store.',
+      },
+      {
+        term: 'How it interacts with Project files',
+        meaning: 'Global rules load alongside project rules. When a repository has its own instructions, project-specific rules narrow or override general habits for that repo.',
+      },
+      {
+        term: 'Best practice',
+        meaning: 'Adopt global rules into your Central Store so Claude Code, OpenAI Codex, and Gemini Antigravity stay aligned across machines.',
+      },
+    ],
+    tip: 'Use profiles (such as personal or work) to choose which global rules are active on this machine.',
+  },
+
+  scope_project: {
+    title: 'Project Scope',
+    subtitle: 'Instructions that apply only to the currently selected repository.',
+    summary:
+      'A project entry belongs directly to this codebase (such as AGENTS.md, CLAUDE.md, or .claude/rules/). It tells your agents how this specific project is structured, tested, and deployed.',
+    items: [
+      {
+        term: 'Where it lives',
+        meaning: 'Inside the repository folder on disk (or a parent directory inside a monorepo). Cissos always reads project files live from disk.',
+      },
+      {
+        term: 'Why it stays in the repo',
+        meaning: 'Keeping project rules in Git ensures teammates, branches, and CI always see the exact instructions matching that version of the code.',
+      },
+      {
+        term: 'Local overrides',
+        meaning: 'Gitignored files like CLAUDE.local.md are also scoped to this project so you can keep private notes for one repo without committing them.',
+      },
+    ],
+  },
+
+  scope_policy: {
+    title: 'Managed Policy Scope',
+    subtitle: 'System-wide or organization-level rules enforced across all sessions.',
+    summary:
+      'A managed policy entry is installed at the operating system level (for example by an employer or IT policy). It applies automatically to every session and cannot be overwritten by Cissos.',
+    items: [
+      {
+        term: 'Read-only visibility',
+        meaning: 'Cissos inspects and displays managed policy files so you can see every instruction entering your context with zero blind spots.',
+      },
+      {
+        term: 'Highest precedence',
+        meaning: 'System policies take priority over personal global rules and project files.',
+      },
+    ],
+  },
 };
 
 const NL: Record<HelpTopicId, HelpTopic> = {
@@ -319,6 +388,66 @@ const NL: Record<HelpTopicId, HelpTopic> = {
     ],
     tip: 'Gebruik de UpSet-grafiek om snel de grootste verschillen te zien, of het venndiagram voor een vertrouwd beeld. Beide zijn klikbaar.',
   },
+
+  scope_global: {
+    title: 'Globaal bereik (global)',
+    subtitle: 'Persoonlijke regels en skills die voor elk project op deze computer gelden.',
+    summary:
+      'Een globaal bestand wordt in elke chatsessie geladen, ongeacht welke repository je opent. Ideaal voor je eigen codeerstijl, voorkeuren en herbruikbare skills.',
+    items: [
+      {
+        term: 'Waar het staat',
+        meaning: 'In je gebruikersmappen per agent (zoals ~/.claude, ~/.codex of ~/.gemini), of beheerd vanuit je centrale Cissos-opslag.',
+      },
+      {
+        term: 'Samenwerking met projectbestanden',
+        meaning: 'Globale regels laden samen met projectregels. Heeft een repository eigen afspraken, dan vullen projectregels je algemene voorkeuren aan.',
+      },
+      {
+        term: 'Aanrader',
+        meaning: 'Importeer globale regels in je centrale opslag zodat Claude Code, OpenAI Codex en Gemini Antigravity op elke machine gelijk blijven.',
+      },
+    ],
+    tip: 'Gebruik profielen (zoals personal of work) om te kiezen welke globale regels op deze computer actief zijn.',
+  },
+
+  scope_project: {
+    title: 'Projectbereik (project)',
+    subtitle: 'Instructies die alleen gelden voor de gekozen repository.',
+    summary:
+      'Een projectbestand hoort rechtstreeks bij deze codebase (zoals AGENTS.md, CLAUDE.md of .claude/rules/). Het vertelt je agents hoe dit specifieke project in elkaar zit en wordt getest.',
+    items: [
+      {
+        term: 'Waar het staat',
+        meaning: 'In de projectmap op schijf (of een bovenliggende map binnen een monorepo). Cissos leest projectbestanden altijd live vanaf schijf.',
+      },
+      {
+        term: 'Waarom het in de repo blijft',
+        meaning: 'Door projectregels in Git te houden zien teamgenoten, branches en CI altijd de regels die bij precies die versie van de code horen.',
+      },
+      {
+        term: 'Lokale aanvullingen',
+        meaning: 'Bestanden zoals CLAUDE.local.md (buiten Git) gelden ook alleen voor dit project, handig voor persoonlijke aantekeningen.',
+      },
+    ],
+  },
+
+  scope_policy: {
+    title: 'Beheerd beleid (managed_policy)',
+    subtitle: 'Systeembrede of organisatieregels die voor elke sessie gelden.',
+    summary:
+      'Een beheerd beleidsbestand staat op besturingssysteemniveau (bijvoorbeeld vanuit je werkgever). Het wordt automatisch geladen en door Cissos alleen-lezen getoond.',
+    items: [
+      {
+        term: 'Alleen-lezen inzicht',
+        meaning: 'Cissos toont deze bestanden zodat je precies ziet welke regels er meekomen zonder blinde vlekken.',
+      },
+      {
+        term: 'Hoogste prioriteit',
+        meaning: 'Systeembeleid gaat vóór persoonlijke globale regels en projectbestanden.',
+      },
+    ],
+  },
 };
 
 const JA: Record<HelpTopicId, HelpTopic> = {
@@ -471,6 +600,66 @@ const JA: Record<HelpTopicId, HelpTopic> = {
       },
     ],
     tip: '件数の偏りや抜け漏れを素早く見つけたい時はUpSet図、全体の重なりを感覚的に見たい時はベン図が便利です。',
+  },
+
+  scope_global: {
+    title: 'グローバル範囲（global）',
+    subtitle: 'このPC内のすべてのプロジェクトに共通して適用される個人ルール・スキルです。',
+    summary:
+      'どのリポジトリを開いていても毎回読み込まれるユーザー共通の設定です。自分のコーディング方針、UIの好み、汎用スキルを置くのに向いています。',
+    items: [
+      {
+        term: '保存場所',
+        meaning: 'ユーザーフォルダ配下の各エージェント設定（~/.claude・~/.codex・~/.gemini など）、またはCissosの共有ストアから配信されます。',
+      },
+      {
+        term: 'プロジェクト設定との関係',
+        meaning: 'プロジェクト固有のルールとあわせて読み込まれます。リポジトリ側に具体的な指示がある場合はそちらが優先されます。',
+      },
+      {
+        term: 'おすすめの使い方',
+        meaning: 'グローバルルールは共有ストアへ取り込んでおくと、Claude・Codex・Antigravity間や別PCとのズレを防げます。',
+      },
+    ],
+    tip: '仕事用・個人用などのプロファイルを使うと、端末ごとに有効にするグローバルルールを切り替えられます。',
+  },
+
+  scope_project: {
+    title: 'プロジェクト範囲（project）',
+    subtitle: '現在選択しているリポジトリだけに適用される指示ファイルです。',
+    summary:
+      'このコードベース固有のルール（AGENTS.md・CLAUDE.md・.claude/rules/ など）です。ディレクトリ構成、テスト手順、設計方針などをエージェントに伝えます。',
+    items: [
+      {
+        term: '保存場所',
+        meaning: 'リポジトリのフォルダ内（またはモノレポ内の親ディレクトリ）に配置されます。Cissosは常にディスク上の実ファイルを直接読み込みます。',
+      },
+      {
+        term: 'リポジトリ内に残す理由',
+        meaning: 'Gitでコードと一緒に管理することで、チームメンバー・ブランチ・CIが常に同じルールを参照できます。',
+      },
+      {
+        term: 'ローカル専用の上書き',
+        meaning: 'CLAUDE.local.md のようなGit管理外ファイルもこのプロジェクト範囲に含まれ、自分だけのメモを残せます。',
+      },
+    ],
+  },
+
+  scope_policy: {
+    title: '管理ポリシー範囲（managed_policy）',
+    subtitle: 'OSや組織レベルで全セッションに適用されるルールです。',
+    summary:
+      '企業やシステム管理者がOS配下に配置したポリシーファイルです。すべてのチャットに自動で適用され、Cissosからは読み取り専用で表示されます。',
+    items: [
+      {
+        term: '読み取り専用で可視化',
+        meaning: '変更はできませんが、見落としがないようコンテキストの一部としてCissosに表示されます。',
+      },
+      {
+        term: '最優先で適用',
+        meaning: '個人のグローバル設定やプロジェクト設定よりも高い優先度で扱われます。',
+      },
+    ],
   },
 };
 

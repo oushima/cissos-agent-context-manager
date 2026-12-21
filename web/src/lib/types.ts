@@ -24,6 +24,8 @@ export interface ContextEntry {
   kind: 'rule' | 'include' | 'skill';
   scope: 'managed_policy' | 'global' | 'project';
   origin: 'central_managed' | 'repo_local' | 'repo_committed' | 'unmanaged_surprise';
+  publisher?: 'anthropic' | 'openai' | 'google' | 'plugin' | 'local';
+  publisher_name?: string;
   load_mode:
     | 'always_on'
     | 'conditional_glob'
