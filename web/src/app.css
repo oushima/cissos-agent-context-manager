@@ -23,17 +23,19 @@
   --ht-cobalt: #0062cc;
   --ht-cobalt-soft: #edf1f6;
 
-  /* Semantic accents */
+  /* Semantic accents — standard Apple HIG colors */
   --accent: #007aff;
   --accent-strong: #0062cc;
   --accent-soft: #eaf3ff;
   --accent-text: #ffffff;
-  --ok: #007aff;
-  --ok-soft: #eaf3ff;
-  --warn: #9e6b24;
-  --warn-soft: #faf3e8;
-  --err: #a4284b;
-  --err-soft: #f9edf1;
+  --info: #007aff;
+  --info-soft: #eaf3ff;
+  --ok: #1d8a38;
+  --ok-soft: #e9f8ed;
+  --warn: #b26b00;
+  --warn-soft: #fff6e5;
+  --err: #ff3b30;
+  --err-soft: #feeceb;
   --err-text: #ffffff;
 
   /* Agent palette: exact official logo colors (Claude terracotta, Codex periwinkle-indigo, Antigravity blue) */
@@ -99,13 +101,15 @@
     --accent-strong: #3395ff;
     --accent-soft: #10243d;
     --accent-text: #ffffff;
-    --ok: #4da3ff;
-    --ok-soft: #10243d;
-    --warn: #dfb160;
-    --warn-soft: #241e13;
-    --err: #e06082;
-    --err-soft: #28151c;
-    --err-text: #12060a;
+    --info: #4da3ff;
+    --info-soft: #10243d;
+    --ok: #30d158;
+    --ok-soft: #102817;
+    --warn: #ffd60a;
+    --warn-soft: #29200e;
+    --err: #ff453a;
+    --err-soft: #2b1413;
+    --err-text: #ffffff;
 
     --claude: #e28c6e;
     --codex: #7a9dff;
@@ -134,13 +138,15 @@
   --accent-strong: #3395ff;
   --accent-soft: #10243d;
   --accent-text: #ffffff;
-  --ok: #4da3ff;
-  --ok-soft: #10243d;
-  --warn: #dfb160;
-  --warn-soft: #241e13;
-  --err: #e06082;
-  --err-soft: #28151c;
-  --err-text: #12060a;
+  --info: #4da3ff;
+  --info-soft: #10243d;
+  --ok: #30d158;
+  --ok-soft: #102817;
+  --warn: #ffd60a;
+  --warn-soft: #29200e;
+  --err: #ff453a;
+  --err-soft: #2b1413;
+  --err-text: #ffffff;
 
   --claude: #e28c6e;
   --codex: #7a9dff;
@@ -397,6 +403,12 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   cursor: not-allowed;
 }
 
+.btn > svg,
+.pill > svg,
+.morph-btn > svg {
+  flex-shrink: 0;
+}
+
 .btn-primary {
   background: var(--accent);
   border-color: var(--accent);
@@ -462,21 +474,27 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
 }
 
 .pill-ok {
-  background: var(--accent-soft);
+  background: var(--ok-soft);
   color: var(--ok);
-  border-color: rgba(0, 122, 255, 0.28);
+  border-color: rgba(48, 209, 88, 0.34);
+}
+
+.pill-info {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: rgba(0, 122, 255, 0.3);
 }
 
 .pill-warn {
   background: var(--warn-soft);
   color: var(--warn);
-  border-color: rgba(223, 177, 96, 0.3);
+  border-color: rgba(255, 196, 0, 0.42);
 }
 
 .pill-err {
   background: var(--err-soft);
   color: var(--err);
-  border-color: rgba(224, 96, 130, 0.32);
+  border-color: rgba(255, 59, 48, 0.34);
 }
 
 .pill-cobalt {

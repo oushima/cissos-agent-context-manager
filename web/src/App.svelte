@@ -22,6 +22,7 @@
   import ProfileMenu from './components/ProfileMenu.svelte';
   import ActionSheet from './components/ActionSheet.svelte';
   import FileEditorSheet from './components/FileEditorSheet.svelte';
+  import FindingsSheet from './components/FindingsSheet.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
@@ -79,6 +80,7 @@
   let syncStatus = $state<SyncStatus | null>(null);
   let error = $state<string | null>(null);
   let confirmReset = $state(false);
+  let findingsOpen = $state(false);
   let syncSheetOpen = $state(false);
   let editorSheet = $state<{ open: boolean; path: string | null; title?: string }>({
     open: false,
@@ -354,9 +356,14 @@
         </div>
       </div>
       {#if check}
-        <span class="pill shrink-0 {check.ok ? 'pill-ok' : 'pill-err'}">
+        <button
+          type="button"
+          class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+          onclick={() => (findingsOpen = true)}
+          title={t('findings.title')}
+        >
           {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-        </span>
+        </button>
       {/if}
     </div>
 
@@ -382,7 +389,12 @@
           <span>·</span>
           <span>{formatTokens(summary.tokens)}</span>
           {#if check}
-            <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
+            <button
+              type="button"
+              class="pill cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+              onclick={() => (findingsOpen = true)}
+              title={t('findings.title')}
+            >
               {#if check.ok}
                 <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
                 {t('summary.checkOk')}
@@ -390,7 +402,7 @@
                 <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
                 {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
               {/if}
-            </span>
+            </button>
           {/if}
         </div>
       </div>
@@ -487,6 +499,7 @@
           {activeProfile}
           {search}
           onOpenFile={(path, title) => openContextFile(path, title)}
+          onOpenFindings={() => (findingsOpen = true)}
           onRefresh={() => void reloadStoreAndProjects()}
         />
       {:else if view === 'editor'}
@@ -521,6 +534,15 @@
   title={editorSheet.title}
   onClose={() => (editorSheet = { ...editorSheet, open: false })}
   onSaved={() => void refreshProject(selectedProject)}
+/>
+
+<FindingsSheet
+  open={findingsOpen}
+  {check}
+  onClose={() => (findingsOpen = false)}
+  onOpenFile={(path, title) => openContextFile(path, title)}
+  onOpenParity={() => void switchView('parity')}
+  onAutoFix={() => void switchView('editor')}
 />
 
 <SyncSetupSheet

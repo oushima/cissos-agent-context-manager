@@ -160,12 +160,12 @@
   />
 </div>
 
-<div class="grid gap-5 lg:grid-cols-[260px_1fr]">
+<div class="grid gap-5 lg:grid-cols-[300px_1fr]">
   <aside class="surface-pill-card p-[var(--card-pad)] h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
-    <div class="flex items-center justify-between gap-2">
-      <span class="print-label">{t('editor.store')}</span>
+    <div class="flex items-center justify-between gap-2.5">
+      <span class="print-label whitespace-nowrap">{t('editor.store')}</span>
       <button
-        class="btn btn-primary"
+        class="btn btn-primary shrink-0 !min-w-0 !px-4"
         onclick={() => {
           activePath = 'rules/new-rule.md';
           content = '---\nid: new-rule\ndescription: New rule\nscope: global\nload_mode: always_on\npriority: 100\n---\nWrite your rule here.\n';
@@ -211,14 +211,14 @@
         />
         <button
           type="button"
-          class="pill cursor-pointer transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--text-muted)] {syncPillClass}"
+          class="pill !h-[var(--h-control)] !px-4 !text-[var(--text-ui)] cursor-pointer transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--text-muted)] {syncPillClass}"
           title={syncTooltip(syncStatus?.label)}
           onclick={() => onOpenSync?.()}
         >
           {#if syncStatus?.label === 'synced'}
-            <Cloud size={15} strokeWidth={2} class="shrink-0" />
+            <Cloud size={17} strokeWidth={1.9} class="shrink-0" />
           {:else}
-            <HardDrive size={15} strokeWidth={2} class="shrink-0" />
+            <HardDrive size={17} strokeWidth={1.9} class="shrink-0" />
           {/if}
           {syncDisplayLabel(syncStatus?.label)}
         </button>

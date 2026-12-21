@@ -175,6 +175,19 @@ const EN_US = {
   'doc.restore': 'Restore This Version',
   'doc.restoring': 'Restoring',
 
+  // Findings sheet
+  'findings.title': 'Issues & Parity Checks',
+  'findings.subtitle': 'Click any file to read it on A4 paper, or let Cissos import and sync missing rules across all agents.',
+  'findings.allClearTitle': 'No issues found',
+  'findings.allClearBody': 'Every agent rule looks consistent right now.',
+  'findings.severityError': 'Error',
+  'findings.severityWarning': 'Warning',
+  'findings.canFixHint': 'Cissos can fix missing or drifted rules automatically by importing them into your shared store (with backups) and syncing every agent.',
+  'findings.missingRuleExplain': 'This global rule is missing from {agent}.',
+  'findings.openFile': 'Open file',
+  'findings.openParity': 'Open Parity & Drift',
+  'findings.fixAction': 'Review Auto-Fix',
+
   // Plain terms
   'term.load.always_on': 'Always loaded',
   'term.load.always_on.desc': 'Read in full at the start of every chat (always_on)',
@@ -373,6 +386,19 @@ const NL: Record<MessageKey, string> = {
   'doc.restore': 'Deze versie terugzetten',
   'doc.restoring': 'Terugzetten',
 
+  // Findings sheet
+  'findings.title': 'Meldingen & controles',
+  'findings.subtitle': 'Open een bestand om het direct te lezen, of laat Cissos ontbrekende regels veilig over alle agents gelijktrekken.',
+  'findings.allClearTitle': 'Alles ziet er goed uit',
+  'findings.allClearBody': 'Alle regels zijn op dit moment consistent over je agents.',
+  'findings.severityError': 'Fout',
+  'findings.severityWarning': 'Waarschuwing',
+  'findings.canFixHint': 'Cissos kan ontbrekende of afwijkende regels automatisch gelijktrekken door ze met back-up in je centrale opslag te importeren en te synchroniseren.',
+  'findings.missingRuleExplain': 'Deze globale regel ontbreekt bij {agent}.',
+  'findings.openFile': 'Openen',
+  'findings.openParity': 'Open Vergelijken',
+  'findings.fixAction': 'Automatisch oplossen',
+
   // Plain terms
   'term.load.always_on': 'Altijd geladen',
   'term.load.always_on.desc': 'Wordt aan het begin van elke chat volledig gelezen (always_on)',
@@ -568,6 +594,19 @@ const JA: Record<MessageKey, string> = {
   'doc.pickSnapshot': '履歴を選ぶと内容をプレビューできます。',
   'doc.restore': 'このバージョンに戻す',
   'doc.restoring': '復元中',
+
+  // Findings sheet
+  'findings.title': 'エラーと確認項目',
+  'findings.subtitle': 'ファイルを開いて内容を確認するか、不足しているルールを共有ストアへ取り込んで全エージェントで揃えられます。',
+  'findings.allClearTitle': '問題はありません',
+  'findings.allClearBody': 'すべてのルールは整合しています。',
+  'findings.severityError': 'エラー',
+  'findings.severityWarning': '警告',
+  'findings.canFixHint': '不足や差分のあるルールは、バックアップ付きで共有ストアに取り込み、全エージェントへ自動同期できます。',
+  'findings.missingRuleExplain': 'このグローバルルールは {agent} にまだありません。',
+  'findings.openFile': '開く',
+  'findings.openParity': '差分チェックを開く',
+  'findings.fixAction': '自動修正を確認',
 
   // Plain terms
   'term.load.always_on': '常時読み込み',

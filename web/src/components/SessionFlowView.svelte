@@ -399,15 +399,17 @@
                 {/each}
               </svg>
               {#if lane.entries.length > 12}
-                <p class="mt-3 text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
-                  {t('flow.moreShown', { n: lane.entries.length })}
-                </p>
+                <div class="mt-[var(--card-pad)] min-h-[var(--h-control)] px-5 py-2.5 rounded-[var(--r-inner)] bg-[var(--bg-card-tint)] border border-[var(--border)] flex items-center">
+                  <p class="text-[14px] text-[var(--text-secondary)] leading-snug m-0">
+                    {t('flow.moreShown', { n: lane.entries.length })}
+                  </p>
+                </div>
               {/if}
             </div>
           {/if}
 
           {#if a.warnings.length > 0}
-            <div class="px-5 py-3.5 border-t border-[var(--border)] bg-[var(--ht-pink-soft)] text-[14px] text-[var(--err)] space-y-1">
+            <div class="mx-[var(--card-pad)] mb-[var(--card-pad)] rounded-[var(--r-inner)] border border-[var(--err)]/25 bg-[var(--err-soft)] px-5 py-3 text-[14px] text-[var(--err)] space-y-1">
               {#each a.warnings as w}
                 <div class="mono">{w}</div>
               {/each}

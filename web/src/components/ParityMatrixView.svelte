@@ -3,6 +3,7 @@
   import { Download, FilePenLine, GitCompareArrows, ListChecks, ShieldAlert, Upload } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import MotionBanner from './MotionBanner.svelte';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
   import {
     fileName,
@@ -24,10 +25,11 @@
     activeProfile: string;
     search: string;
     onOpenFile?: (path: string, title?: string) => void;
+    onOpenFindings?: () => void;
     onRefresh: () => void;
   }
 
-  let { report, check, agentFilter, activeProfile, search, onOpenFile, onRefresh }: Props = $props();
+  let { report, check, agentFilter, activeProfile, search, onOpenFile, onOpenFindings, onRefresh }: Props = $props();
   let diffModal = $state<DiffReport | null>(null);
   let planModal = $state<PlanReport | null>(null);
   let busy = $state(false);
@@ -137,36 +139,39 @@
 </script>
 
 <div class="space-y-5">
-  <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
-    <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="text-[20px] font-bold tracking-tight m-0">{t('parity.title')}</h2>
-      <span class="pill pill-neutral num">{t('summary.rows', { n: rows.length })}</span>
-      {#if check}
-        <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
-          {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-        </span>
-        <span class="pill {check.summary.warnings > 0 ? 'pill-warn' : 'pill-neutral'}">
-          {t('summary.warningMany', { n: check.summary.warnings })}
-        </span>
-      {/if}
+  <div>
+    <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <h2 class="text-[20px] font-bold tracking-tight m-0">{t('parity.title')}</h2>
+        <span class="pill pill-neutral num">{t('summary.rows', { n: rows.length })}</span>
+        {#if check}
+          <button
+            type="button"
+            class="pill cursor-pointer transition-opacity hover:opacity-85 {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}"
+            onclick={() => onOpenFindings?.()}
+            title={t('findings.title')}
+          >
+            {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
+          </button>
+          <span class="pill {check.summary.warnings > 0 ? 'pill-warn' : 'pill-neutral'}">
+            {t('summary.warningMany', { n: check.summary.warnings })}
+          </span>
+        {/if}
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button class="btn" disabled={busy} onclick={runPlan}>
+          <ListChecks size={17} strokeWidth={1.9} />
+          {t('parity.plan')}
+        </button>
+        <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>
+          <Upload size={17} strokeWidth={1.9} />
+          {t('parity.apply')}
+        </button>
+      </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <button class="btn" disabled={busy} onclick={runPlan}>
-        <ListChecks size={17} strokeWidth={1.9} />
-        {t('parity.plan')}
-      </button>
-      <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>
-        <Upload size={17} strokeWidth={1.9} />
-        {t('parity.apply')}
-      </button>
-    </div>
-  </div>
 
-  {#if toast}
-    <div class="surface px-5 py-3 text-[14px] font-medium {toast.kind === 'ok' ? 'text-[var(--ok)] border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]' : 'text-[var(--err)] border-[var(--ht-pink)] bg-[var(--ht-pink-soft)]'}">
-      {toast.text}
-    </div>
-  {/if}
+    <MotionBanner message={toast} onDismiss={() => (toast = null)} padClass="pt-4" />
+  </div>
 
   <!-- Mobile-only stacked native drift cards (zero horizontal scroll on iPhone SE) -->
   <div class="md:hidden space-y-3">

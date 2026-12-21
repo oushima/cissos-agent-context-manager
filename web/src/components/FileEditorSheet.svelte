@@ -21,6 +21,7 @@
   } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import MorphTabs from './MorphTabs.svelte';
+  import MotionBanner from './MotionBanner.svelte';
   import {
     fileName,
     formatBytes,
@@ -741,18 +742,7 @@
 
       <!-- Scrollable A4 desk surface -->
       <div class="a4-desk flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 pb-12 flex flex-col items-center gap-4">
-        {#if notice}
-          <div
-            class="w-full max-w-[794px] shrink-0 surface-soft px-4 py-2.5 text-[14px] font-medium flex items-center gap-2 bg-[var(--bg-surface)] {notice.kind === 'ok'
-              ? 'text-[var(--ok)] border-[var(--accent)]'
-              : 'text-[var(--err)] border-[var(--err)]'}"
-          >
-            {#if notice.kind === 'ok'}
-              <Check size={17} strokeWidth={2.2} />
-            {/if}
-            <span>{notice.text}</span>
-          </div>
-        {/if}
+        <MotionBanner message={notice} onDismiss={() => (notice = null)} className="max-w-[794px] shrink-0" />
 
         {#if loading}
           <div class="a4-paper px-6 py-10 sm:px-14 sm:py-12 flex items-center justify-center text-[15px] text-[var(--text-muted)]">
