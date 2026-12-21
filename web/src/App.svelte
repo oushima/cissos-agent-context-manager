@@ -9,6 +9,7 @@
     FileCode2,
     GitCompareArrows,
     HardDrive,
+    Menu,
     Network,
     RotateCcw,
     Search,
@@ -27,6 +28,7 @@
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
+  import MobileNavDrawer from './components/MobileNavDrawer.svelte';
   import Footer from './components/Footer.svelte';
   import DocPageView from './components/DocPageView.svelte';
   import InstallAppSheet from './components/InstallAppSheet.svelte';
@@ -117,6 +119,8 @@
   let activeDoc = $state<DocPageId | null>(readDocFromUrl());
   let isInstalled = $state(detectStandaloneInstalled());
   let installSheetOpen = $state(false);
+  let mobileMenuOpen = $state(false);
+  let profileMenuRef = $state<ReturnType<typeof ProfileMenu> | null>(null);
   let deferredPrompt = $state<BeforeInstallPromptEvent | null>(null);
   let editorSheet = $state<{ open: boolean; path: string | null; title?: string }>({
     open: false,
@@ -439,6 +443,7 @@
         </button>
         <div class="hidden sm:block shrink-0">
           <ProfileMenu
+            bind:this={profileMenuRef}
             {profiles}
             value={activeProfile}
             onChange={(next, updated) => {
@@ -487,8 +492,19 @@
             <span class="hidden sm:inline">{t('pwa.install')}</span>
           </button>
         {/if}
-        <LanguageMenu value={language} onchange={applyLanguage} />
-        <ThemeMenu value={theme} onchange={applyTheme} />
+        <div class="hidden sm:flex items-center gap-2 shrink-0">
+          <LanguageMenu value={language} onchange={applyLanguage} />
+          <ThemeMenu value={theme} onchange={applyTheme} />
+        </div>
+        <button
+          type="button"
+          class="sm:hidden btn !h-9 !w-9 !p-0 !min-w-0 shrink-0"
+          aria-label={t('nav.menu')}
+          aria-expanded={mobileMenuOpen}
+          onclick={() => (mobileMenuOpen = true)}
+        >
+          <Menu size={19} strokeWidth={2} />
+        </button>
       </div>
     </div>
   </header>
@@ -513,8 +529,8 @@
         />
       </div>
     {:else}
-      <!-- Mobile-only compact summary strip (includes profile switcher on narrow phones so header never collides) -->
-      <div class="md:hidden surface px-4 py-3.5 space-y-2.5 min-w-0 w-full">
+      <!-- Mobile-only compact summary strip (single clean row — Profile/Sync/Language/Theme live in the motion side menu) -->
+      <div class="md:hidden surface px-4 py-3.5 min-w-0 w-full">
         <div class="flex items-center justify-between gap-2 min-w-0">
           <div class="min-w-0">
             <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
@@ -530,32 +546,6 @@
               title={t('findings.title')}
             >
               {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-            </button>
-          {/if}
-        </div>
-        <div class="sm:hidden pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-          <ProfileMenu
-            {profiles}
-            value={activeProfile}
-            onChange={(next, updated) => {
-              if (updated) profiles = updated;
-              activeProfile = next;
-            }}
-          />
-          {#if syncStatus}
-            <button
-              type="button"
-              class="btn !h-9 !min-w-0 !px-3.5 text-[13.5px] font-medium shrink-0"
-              onclick={() => (syncSheetOpen = true)}
-            >
-              {#if syncStatus.label === 'synced'}
-                <Cloud size={16} strokeWidth={1.9} style="color: var(--ok);" class="shrink-0" />
-              {:else if syncStatus.label === 'conflict'}
-                <CloudAlert size={16} strokeWidth={1.9} style="color: var(--err);" class="shrink-0" />
-              {:else}
-                <HardDrive size={16} strokeWidth={1.9} class="opacity-65 shrink-0" />
-              {/if}
-              {syncDisplayLabel(syncStatus.label)}
             </button>
           {/if}
         </div>
@@ -725,6 +715,24 @@
     />
   {/if}
 </div>
+
+<MobileNavDrawer
+  open={mobileMenuOpen}
+  {profiles}
+  {activeProfile}
+  {language}
+  {theme}
+  {syncStatus}
+  {isInstalled}
+  onClose={() => (mobileMenuOpen = false)}
+  onSelectProfile={(prof) => (activeProfile = prof)}
+  onCreateProfile={() => profileMenuRef?.openCreate()}
+  onSelectLanguage={applyLanguage}
+  onSelectTheme={applyTheme}
+  onOpenSync={() => (syncSheetOpen = true)}
+  onInstall={() => void triggerInstall()}
+  onOpenDoc={(doc) => void openDoc(doc)}
+/>
 
 <InstallAppSheet
   open={installSheetOpen}

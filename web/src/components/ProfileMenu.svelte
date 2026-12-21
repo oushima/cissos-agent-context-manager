@@ -81,7 +81,7 @@
     void closeMenu();
   }
 
-  function openCreate() {
+  export function openCreate() {
     void closeMenu();
     newName = '';
     formError = null;

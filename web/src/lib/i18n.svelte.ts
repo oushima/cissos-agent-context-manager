@@ -92,6 +92,8 @@ const EN_US = {
   'nav.graph': 'Graph',
   'nav.graphShort': 'Graph',
   'nav.live': 'Live',
+  'nav.menu': 'Menu',
+  'nav.sync': 'Store Sync',
 
   // Summary & Reset
   'summary.entries': '{n} entries',
@@ -341,6 +343,8 @@ const NL: Record<MessageKey, string> = {
   'nav.graph': 'Overzicht',
   'nav.graphShort': 'Grafiek',
   'nav.live': 'Live',
+  'nav.menu': 'Menu',
+  'nav.sync': 'Synchronisatie',
 
   // Summary & Reset
   'summary.entries': '{n} items',
@@ -588,6 +592,8 @@ const JA: Record<MessageKey, string> = {
   'nav.graph': '重なり分析',
   'nav.graphShort': '分析',
   'nav.live': 'ライブ',
+  'nav.menu': 'メニュー',
+  'nav.sync': '同期設定',
 
   // Summary & Reset
   'summary.entries': '{n} 件',
