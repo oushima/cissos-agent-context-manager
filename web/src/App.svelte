@@ -23,6 +23,7 @@
   import ActionSheet from './components/ActionSheet.svelte';
   import FileEditorSheet from './components/FileEditorSheet.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
+  import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
@@ -30,6 +31,7 @@
   import GraphView from './components/GraphView.svelte';
   import { idbGet, idbSet } from './lib/idb';
   import { subscribeContextEvents } from './lib/events';
+  import { localeState, setLocalePreference, t } from './lib/i18n.svelte';
   import { applyPwaUpdate, registerPwaUpdates, syncThemeColorMeta } from './lib/pwa';
   import {
     formatBytes,
@@ -45,6 +47,7 @@
   import type {
     CheckReport,
     InspectReport,
+    LocalePreference,
     ProjectReport,
     SyncStatus,
     ThemeMode,
@@ -54,6 +57,7 @@
 
   const DEFAULT_PREFS: WorkspacePrefs = {
     theme: 'auto',
+    language: 'auto',
     view: 'flow',
     agentFilter: 'all',
     selectedProject: '',
@@ -61,6 +65,7 @@
   };
 
   let theme = $state<ThemeMode>('auto');
+  let language = $state<LocalePreference>('auto');
   let view = $state<ViewId>('flow');
   let agentFilter = $state<string>('all');
   let selectedProject = $state<string>('');
@@ -89,12 +94,12 @@
 
   let viewContainer = $state<HTMLElement | null>(null);
 
-  const viewOptions = [
-    { id: 'flow', label: 'Session Flow', icon: Workflow },
-    { id: 'parity', label: 'Parity & Drift', icon: GitCompareArrows },
-    { id: 'editor', label: 'Store Editor', icon: FileCode2 },
-    { id: 'graph', label: 'Graph', icon: Network },
-  ];
+  const viewOptions = $derived([
+    { id: 'flow', label: t('nav.flow'), icon: Workflow },
+    { id: 'parity', label: t('nav.parity'), icon: GitCompareArrows },
+    { id: 'editor', label: t('nav.editor'), icon: FileCode2 },
+    { id: 'graph', label: t('nav.graph'), icon: Network },
+  ]);
 
   const viewIndex = $derived(
     String(Math.max(1, viewOptions.findIndex((o) => o.id === view) + 1)).padStart(2, '0')
@@ -108,7 +113,7 @@
       }
     }
     return [
-      { id: 'all', label: 'All' },
+      { id: 'all', label: t('common.all') },
       { id: 'claude', label: 'Claude', agent: 'claude', count: counts.claude },
       { id: 'codex', label: 'Codex', agent: 'codex', count: counts.codex },
       { id: 'antigravity', label: 'Antigravity', agent: 'antigravity', count: counts.antigravity },
@@ -134,6 +139,11 @@
     syncThemeColorMeta(next);
   }
 
+  function applyLanguage(next: LocalePreference) {
+    language = next;
+    setLocalePreference(next);
+  }
+
   async function switchView(nextId: string) {
     if (nextId === view) return;
     view = nextId as ViewId;
@@ -151,6 +161,7 @@
     if (!prefsReady) return;
     void idbSet<WorkspacePrefs>('workspace', {
       theme,
+      language,
       view,
       agentFilter,
       selectedProject,
@@ -161,6 +172,7 @@
 
   $effect(() => {
     void theme;
+    void language;
     void view;
     void agentFilter;
     void selectedProject;
@@ -238,6 +250,7 @@
       const saved = await idbGet<WorkspacePrefs>('workspace');
       const prefs = { ...DEFAULT_PREFS, ...saved };
       applyTheme(prefs.theme);
+      applyLanguage(prefs.language ?? 'auto');
       view = prefs.view;
       agentFilter = prefs.agentFilter;
       selectedProject = prefs.selectedProject;
@@ -310,11 +323,12 @@
 
       <div class="flex items-center gap-2 shrink-0">
         {#if liveConnected}
-          <span class="hidden sm:inline-flex pill pill-ok" title="Event-driven live updates active (zero polling)">
+          <span class="hidden xl:inline-flex pill pill-ok" title="Event-driven live updates active (zero polling)">
             <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
-            Live
+            {t('nav.live')}
           </span>
         {/if}
+        <LanguageMenu value={language} onchange={applyLanguage} />
         <ThemeMenu value={theme} onchange={applyTheme} />
       </div>
     </div>
@@ -326,8 +340,8 @@
   >
     {#if updateReady}
       <div class="surface-pill-card p-[var(--card-pad)] flex items-center justify-between gap-3 border-[var(--ht-cyan)] bg-[var(--ht-cyan-soft)]">
-        <span class="text-[14px] font-semibold">Fresh update available</span>
-        <button class="btn btn-primary" onclick={() => void applyPwaUpdate()}>Reload</button>
+        <span class="text-[14px] font-semibold">{t('common.updateReady')}</span>
+        <button class="btn btn-primary" onclick={() => void applyPwaUpdate()}>{t('common.reload')}</button>
       </div>
     {/if}
 
@@ -336,12 +350,12 @@
       <div class="min-w-0">
         <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
         <div class="text-[14px] font-semibold num truncate mt-0.5">
-          {summary.entries} entries · {formatTokens(summary.tokens)}
+          {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
         </div>
       </div>
       {#if check}
         <span class="pill shrink-0 {check.ok ? 'pill-ok' : 'pill-err'}">
-          {check.ok ? 'OK' : `${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
+          {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
         </span>
       {/if}
     </div>
@@ -362,7 +376,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
-          <span>{summary.entries} entries</span>
+          <span>{t('summary.entries', { n: summary.entries })}</span>
           <span>·</span>
           <span>{formatBytes(summary.bytes)}</span>
           <span>·</span>
@@ -371,10 +385,10 @@
             <span class="pill {check.ok ? 'pill-ok' : 'pill-err'}">
               {#if check.ok}
                 <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
-                Check OK
+                {t('summary.checkOk')}
               {:else}
                 <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
-                {`${check.summary.errors} ${check.summary.errors === 1 ? 'error' : 'errors'}`}
+                {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
               {/if}
             </span>
           {/if}
@@ -403,15 +417,15 @@
             <input
               type="search"
               class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full min-w-0"
-              placeholder="Filter entries"
+              placeholder={t('common.filterEntries')}
               bind:value={search}
-              aria-label="Filter context entries"
+              aria-label={t('common.filterEntries')}
             />
             {#if search}
               <button
                 type="button"
                 class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
-                aria-label="Clear search"
+                aria-label={t('common.clearSearch')}
                 onclick={() => (search = '')}
               >
                 <X size={15} strokeWidth={2.1} />
@@ -424,7 +438,7 @@
             disabled={agentFilter === 'all' && search === ''}
           >
             <RotateCcw size={17} strokeWidth={1.9} />
-            Reset
+            {t('common.reset')}
           </button>
         </div>
 
@@ -435,7 +449,7 @@
             value={agentFilter}
             onchange={(id) => (agentFilter = id)}
             variant="surface"
-            ariaLabel="Agent filter"
+            ariaLabel={t('flow.agent')}
           />
           <div class="shrink-0 w-1 sm:hidden" aria-hidden="true"></div>
         </div>
@@ -446,7 +460,7 @@
           disabled={agentFilter === 'all' && search === ''}
         >
           <RotateCcw size={17} strokeWidth={1.9} />
-          Reset
+          {t('common.reset')}
         </button>
       </div>
     </section>
@@ -518,16 +532,16 @@
 
 <ActionSheet
   open={confirmReset}
-  title="Reset filters?"
-  subtitle="This clears your search query and switches the agent filter back to All."
+  title={t('reset.title')}
+  subtitle={t('reset.subtitle')}
   maxWidthClass="md:max-w-[24rem]"
   onClose={() => (confirmReset = false)}
 >
   <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
-    Your saved project, profile, and theme settings will stay untouched.
+    {t('reset.body')}
   </p>
   {#snippet footer()}
-    <button type="button" class="btn" onclick={() => (confirmReset = false)}>Cancel</button>
-    <button type="button" class="btn btn-pink" onclick={resetFilters}>Reset Filters</button>
+    <button type="button" class="btn" onclick={() => (confirmReset = false)}>{t('common.cancel')}</button>
+    <button type="button" class="btn btn-pink" onclick={resetFilters}>{t('reset.confirm')}</button>
   {/snippet}
 </ActionSheet>

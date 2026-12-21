@@ -1,3 +1,4 @@
+import { t } from './i18n.svelte';
 import type {
   ApplyReport,
   CheckReport,
@@ -42,21 +43,19 @@ export function getProjects(): Promise<{
 }
 
 export function syncDisplayLabel(label?: string): string {
-  if (!label || label === 'local' || label === 'offline') return 'Local only';
-  if (label === 'synced') return 'Synced';
-  if (label === 'conflict') return 'Sync conflict';
-  if (label === 'dirty') return 'Unsaved changes';
+  if (!label || label === 'local' || label === 'offline') return t('sync.local');
+  if (label === 'synced') return t('sync.synced');
+  if (label === 'conflict') return t('sync.conflict');
+  if (label === 'dirty') return t('sync.dirty');
   return label;
 }
 
 export function syncTooltip(label?: string): string {
-  if (!label || label === 'local' || label === 'offline') {
-    return 'Stored on this computer. Connect a Git remote to sync across machines.';
-  }
-  if (label === 'synced') return 'Central store matches your remote Git repository.';
-  if (label === 'conflict') return 'Git sync conflict needs attention before pushing.';
-  if (label === 'dirty') return 'Local changes have not been committed to Git yet.';
-  return 'Central store sync status.';
+  if (!label || label === 'local' || label === 'offline') return t('sync.localTip');
+  if (label === 'synced') return t('sync.syncedTip');
+  if (label === 'conflict') return t('sync.conflictTip');
+  if (label === 'dirty') return t('sync.dirtyTip');
+  return t('sync.sheetTitle');
 }
 
 export function getInspect(project: string, agent = 'all'): Promise<InspectReport> {

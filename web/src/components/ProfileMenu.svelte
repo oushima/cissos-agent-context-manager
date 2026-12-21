@@ -4,6 +4,7 @@
   import { onMount, tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postCreateProfile, prefersReducedMotion } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
 
   interface Props {
     profiles: string[];
@@ -169,7 +170,7 @@
           <div class="min-w-0 flex-1">
             <div class="text-[15px] font-semibold text-[var(--text-primary)] truncate">{formatLabel(prof)}</div>
             <div class="text-[13px] text-[var(--text-muted)] truncate">
-              {prof === 'personal' ? 'Default ruleset profile' : 'Custom ruleset profile'}
+              {prof === 'personal' ? t('profile.defaultDesc') : t('profile.customDesc')}
             </div>
           </div>
           {#if active}
@@ -189,7 +190,7 @@
           <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background: var(--accent-soft);">
             <Plus size={15} strokeWidth={2.3} />
           </span>
-          New profile
+          {t('profile.new')}
         </button>
       </div>
     </div>
@@ -199,8 +200,8 @@
 <!-- Mobile native slide-up profile picker -->
 <ActionSheet
   open={mobileSheetOpen}
-  title="Rule Profiles"
-  subtitle="Switch which ruleset Cissos uses when planning or applying."
+  title={t('profile.title')}
+  subtitle={t('profile.subtitle')}
   onClose={() => (mobileSheetOpen = false)}
 >
   <div class="space-y-2">
@@ -216,7 +217,7 @@
         <div class="min-w-0 flex-1">
           <div class="text-[15px] font-semibold truncate">{formatLabel(prof)}</div>
           <div class="text-[13px] text-[var(--text-muted)]">
-            {prof === 'personal' ? 'Default ruleset profile' : 'Custom ruleset profile'}
+            {prof === 'personal' ? t('profile.defaultDesc') : t('profile.customDesc')}
           </div>
         </div>
         {#if active}
@@ -228,15 +229,15 @@
     {/each}
   </div>
   {#snippet footer()}
-    <button type="button" class="btn btn-primary w-full" onclick={openCreate}>New Profile</button>
+    <button type="button" class="btn btn-primary w-full" onclick={openCreate}>{t('profile.new')}</button>
   {/snippet}
 </ActionSheet>
 
 <!-- Cross-device Create Profile modal/sheet -->
 <ActionSheet
   open={createOpen}
-  title="New Profile"
-  subtitle="Create a separate ruleset profile (for example work, client, or experiments)."
+  title={t('profile.newTitle')}
+  subtitle={t('profile.newSubtitle')}
   onClose={() => (createOpen = false)}
 >
   <form
@@ -247,13 +248,13 @@
     }}
   >
     <label class="block space-y-1.5">
-      <span class="print-label">Profile name</span>
+      <span class="print-label">{t('profile.nameLabel')}</span>
       <input
         type="text"
         class="h-[var(--h-control)] px-4 w-full"
         placeholder="work"
         bind:value={newName}
-        aria-label="New profile name"
+        aria-label={t('profile.nameLabel')}
       />
     </label>
     {#if formError}
@@ -261,9 +262,9 @@
     {/if}
   </form>
   {#snippet footer()}
-    <button type="button" class="btn" onclick={() => (createOpen = false)}>Cancel</button>
+    <button type="button" class="btn" onclick={() => (createOpen = false)}>{t('common.cancel')}</button>
     <button type="button" class="btn btn-primary" disabled={creating} onclick={() => void submitCreate()}>
-      {creating ? 'Creating' : 'Create Profile'}
+      {creating ? t('profile.creating') : t('profile.create')}
     </button>
   {/snippet}
 </ActionSheet>

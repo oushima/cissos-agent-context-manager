@@ -7,6 +7,7 @@
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatExactBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
   import { loadModeInfo, originInfo, syncStateInfo } from '../lib/plainTerms';
+  import { t } from '../lib/i18n.svelte';
 
   interface Props {
     report: InspectReport | null;
@@ -125,7 +126,7 @@
 
 {#if !report}
   <div class="surface p-10 text-center text-[var(--text-secondary)]">
-    Loading live context resolution
+    {t('flow.loading')}
   </div>
 {:else}
   <div class="grid gap-5 lg:grid-cols-[1fr_336px]">
@@ -141,7 +142,7 @@
                 <AgentIcon agent={a.agent} size={25} />
               </span>
               <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
-              <span class="pill pill-neutral num">{a.entry_count} entries</span>
+              <span class="pill pill-neutral num">{t('summary.entries', { n: a.entry_count })}</span>
               {#if a.truncated_count > 0}
                 <span class="pill pill-err">{a.truncated_count} truncated</span>
               {/if}
@@ -149,46 +150,46 @@
             <div class="flex flex-wrap items-center gap-2.5 text-[14px] text-[var(--text-secondary)] num">
               {#if a.budget_bytes}
                 {@const over = a.total_bytes - a.budget_bytes}
-                <span title="{formatExactBytes(a.total_bytes)} loaded of {formatExactBytes(a.budget_bytes)} built-in limit">
-                  {formatBytes(a.total_bytes)} of {formatBytes(a.budget_bytes)} limit
+                <span title="{formatExactBytes(a.total_bytes)} / {formatExactBytes(a.budget_bytes)}">
+                  {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
                 </span>
-                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="How full this agent's automatic instruction limit is ({bPct}%)">
+                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="{bPct}%">
                   <div
                     class="h-full rounded-full transition-[width] duration-300"
                     style="width: {bPct}%; background: {over > 0 || bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
                   ></div>
                 </div>
                 {#if over > 0}
-                  <span class="pill pill-err !text-[12.5px]" title="Exceeds the agent's {formatExactBytes(a.budget_bytes)} automatic instruction limit by {formatExactBytes(over)} — extra text may be skipped">
-                    Over by {formatBytes(over)}
+                  <span class="pill pill-err !text-[12.5px]">
+                    {t('flow.overBy', { size: formatBytes(over) })}
                   </span>
                 {/if}
-                <span class="text-[var(--text-muted)]" title="Estimated AI reading cost (roughly 1 token per 4 characters)">· {formatTokens(a.total_est_tokens)}</span>
+                <span class="text-[var(--text-muted)]">· {formatTokens(a.total_est_tokens)}</span>
               {:else if a.budget_est_tokens}
                 {@const overTok = a.total_est_tokens - a.budget_est_tokens}
-                <span title="Estimated AI reading cost (roughly 1 token per 4 characters)">
-                  {formatTokens(a.total_est_tokens)} of {a.budget_est_tokens.toLocaleString('en-US')} limit
+                <span>
+                  {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
                 </span>
-                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="How full this agent's token budget is ({tPct}%)">
+                <div class="w-24 h-2 rounded-full bg-[var(--border)] overflow-hidden" title="{tPct}%">
                   <div
                     class="h-full rounded-full transition-[width] duration-300"
                     style="width: {tPct}%; background: {overTok > 0 || tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
                   ></div>
                 </div>
                 {#if overTok > 0}
-                  <span class="pill pill-err !text-[12.5px]">Over limit</span>
+                  <span class="pill pill-err !text-[12.5px]">{t('flow.overLimit')}</span>
                 {/if}
               {:else}
-                <span title="{formatExactBytes(a.total_bytes)} loaded automatically">{formatBytes(a.total_bytes)} loaded</span>
+                <span title={formatExactBytes(a.total_bytes)}>{t('flow.loaded', { size: formatBytes(a.total_bytes) })}</span>
                 <span>·</span>
-                <span title="Estimated AI reading cost (roughly 1 token per 4 characters)">{formatTokens(a.total_est_tokens)}</span>
+                <span>{formatTokens(a.total_est_tokens)}</span>
               {/if}
             </div>
           </div>
 
           {#if lane.entries.length === 0}
             <div class="px-5 py-8 text-[15px] text-[var(--text-muted)]">
-              No matching context entries discovered for this agent.
+              {t('flow.empty')}
             </div>
           {:else}
             <!-- Mobile-only native iOS grouped inset card list (concentric inside .surface-pill-card) -->
@@ -399,7 +400,7 @@
               </svg>
               {#if lane.entries.length > 12}
                 <p class="mt-3 text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
-                  Showing first 12 of {lane.entries.length} entries in the flow print. Switch to Parity &amp; Drift for the complete matrix.
+                  {t('flow.moreShown', { n: lane.entries.length })}
                 </p>
               {/if}
             </div>
@@ -419,7 +420,7 @@
     <!-- Desktop-only sticky Inspector Drawer -->
     <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit lg:sticky lg:top-[76px]">
       <div class="flex items-center justify-between mb-4">
-        <span class="print-label">Inspector</span>
+        <span class="print-label">{t('flow.inspector')}</span>
         {#if selected}
           <span class="pill pill-accent mono">{selected.entry.scope}</span>
         {/if}
@@ -440,29 +441,29 @@
 
           <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[14px]">
             <div>
-              <div class="print-label">Agent</div>
+              <div class="print-label">{t('flow.agent')}</div>
               <div class="font-semibold mt-1">{selected.agent.display_name}</div>
             </div>
             <div>
-              <div class="print-label">Type</div>
+              <div class="print-label">{t('flow.type')}</div>
               <div class="mt-1 capitalize">{selected.entry.kind}</div>
             </div>
             <div>
-              <div class="print-label">File size</div>
+              <div class="print-label">{t('flow.fileSize')}</div>
               <div class="mono mt-1" title={formatExactBytes(selected.entry.bytes)}>{formatBytes(selected.entry.bytes)}</div>
             </div>
             <div>
-              <div class="print-label">Loaded into chat</div>
+              <div class="print-label">{t('flow.loadedChat')}</div>
               <div class="mono mt-1" title={formatExactBytes(selected.entry.loaded_bytes)}>{formatBytes(selected.entry.loaded_bytes)}</div>
             </div>
             <div class="col-span-2">
-              <div class="print-label">Estimated tokens</div>
-              <div class="mono font-semibold mt-1" style="color: var(--accent);" title="Roughly 1 token per 4 characters">{formatTokens(selected.entry.est_tokens)}</div>
+              <div class="print-label">{t('flow.tokens')}</div>
+              <div class="mono font-semibold mt-1" style="color: var(--accent);">{formatTokens(selected.entry.est_tokens)}</div>
             </div>
           </div>
 
           <div>
-            <div class="print-label mb-1">Reason</div>
+            <div class="print-label mb-1">{t('flow.reason')}</div>
             <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">{selected.entry.reason}</p>
           </div>
 
@@ -490,7 +491,7 @@
               onclick={() => onOpenFile?.(selected.entry.path, selected.entry.skill?.name ?? fileName(selected.entry.path))}
             >
               <FilePenLine size={17} strokeWidth={1.9} />
-              Read &amp; Edit File
+              {t('flow.openDoc')}
             </button>
           {/if}
         </div>
@@ -500,7 +501,7 @@
             <MousePointerClick size={24} strokeWidth={1.9} />
           </div>
           <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0">
-            Tap any capsule node to inspect its origin, load mode, sync state, and byte accounting.
+            {t('flow.inspectorHint')}
           </p>
         </div>
       {/if}
@@ -564,7 +565,7 @@
           }}
         >
           <FilePenLine size={16} />
-          Read &amp; Edit File
+          {t('flow.openDoc')}
         </button>
       {/if}
     {/snippet}

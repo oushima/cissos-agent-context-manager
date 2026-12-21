@@ -2,6 +2,7 @@
   import { onMount, tick } from 'svelte';
   import { FileCode2, GitCompareArrows, Network, Workflow } from '@lucide/svelte';
   import { createPillGlide } from '../lib/pillGlide';
+  import { t } from '../lib/i18n.svelte';
   import type { ViewId } from '../lib/types';
 
   interface Props {
@@ -18,12 +19,12 @@
   let hoverId = $state<string | null>(null);
   let pendingId = $state<string | null>(null);
 
-  const tabs: { id: ViewId; label: string }[] = [
-    { id: 'flow', label: 'Flow' },
-    { id: 'parity', label: 'Parity' },
-    { id: 'editor', label: 'Editor' },
-    { id: 'graph', label: 'Graph' },
-  ];
+  const tabs = $derived<{ id: ViewId; label: string }[]>([
+    { id: 'flow', label: t('nav.flowShort') },
+    { id: 'parity', label: t('nav.parityShort') },
+    { id: 'editor', label: t('nav.editorShort') },
+    { id: 'graph', label: t('nav.graphShort') },
+  ]);
 
   const visualActive = $derived(dragging && hoverId ? hoverId : (pendingId ?? value));
 
@@ -42,6 +43,7 @@
   });
 
   $effect(() => {
+    void tabs.map((t) => `${t.id}:${t.label}`).join('|');
     glide.onParentValueChange(value);
   });
 

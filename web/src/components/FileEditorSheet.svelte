@@ -34,6 +34,7 @@
   } from '../lib/api';
   import { htmlElementToMarkdown, joinFrontmatter, splitFrontmatter } from '../lib/htmlToMarkdown';
   import { createSheetDrag } from '../lib/sheetDrag';
+  import { localeState, t } from '../lib/i18n.svelte';
   import type { HistorySnapshot } from '../lib/types';
 
   interface Props {
@@ -94,8 +95,8 @@
 
   const canUndo = $derived(writable && (latestMarkdown !== savedContent || undoStack.length > 0));
   const tabOptions = $derived([
-    { id: 'document', label: 'Document', icon: FileText },
-    { id: 'history', label: snapshots.length > 0 ? `History (${snapshots.length})` : 'History', icon: History },
+    { id: 'document', label: t('doc.document'), icon: FileText },
+    { id: 'history', label: snapshots.length > 0 ? `${t('doc.history')} (${snapshots.length})` : t('doc.history'), icon: History },
   ]);
 
   function friendlyError(err: unknown, fallback: string): string {
@@ -239,15 +240,18 @@
   }
 
   const statusKey = $derived(
+    `${localeState.resolved}:${!writable ? 'readonly' : saveState === 'saving' || saveState === 'pending' ? 'saving' : saveState === 'error' ? 'error' : 'saved'}`
+  );
+  const statusKind = $derived(
     !writable ? 'readonly' : saveState === 'saving' || saveState === 'pending' ? 'saving' : saveState === 'error' ? 'error' : 'saved'
   );
 
   const statusPillClass = $derived(
-    statusKey === 'readonly'
+    statusKind === 'readonly'
       ? 'pill-warn'
-      : statusKey === 'saving'
+      : statusKind === 'saving'
         ? 'pill-accent'
-        : statusKey === 'error'
+        : statusKind === 'error'
           ? 'pill-err cursor-pointer'
           : 'pill-neutral'
   );
@@ -646,7 +650,7 @@
           </div>
           <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={() => void requestClose()}>
             <X size={17} strokeWidth={2} />
-            Close
+            {t('common.close')}
           </button>
         </div>
         {#if path}
@@ -699,29 +703,29 @@
           <button
             bind:this={statusPillEl}
             type="button"
-            disabled={statusKey !== 'error'}
-            class="pill !px-0 !gap-0 justify-center overflow-hidden shrink-0 transition-[background-color,border-color,color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] {statusPillClass} {statusKey === 'error' ? '' : '!cursor-default'}"
-            title={statusKey === 'error'
-              ? saveError ?? 'Retry auto-save'
-              : statusKey === 'readonly'
-                ? 'This file is read-only'
-                : 'Changes are saved automatically to disk with a 30-day Time Machine snapshot'}
+            disabled={statusKind !== 'error'}
+            class="pill !px-0 !gap-0 justify-center overflow-hidden shrink-0 transition-[background-color,border-color,color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] {statusPillClass} {statusKind === 'error' ? '' : '!cursor-default'}"
+            title={statusKind === 'error'
+              ? saveError ?? t('doc.retrySave')
+              : statusKind === 'readonly'
+                ? t('doc.readOnly')
+                : t('doc.historyNote')}
             onclick={() => {
-              if (statusKey === 'error') void persistNow(latestMarkdown, true);
+              if (statusKind === 'error') void persistNow(latestMarkdown, true);
             }}
           >
             <span bind:this={statusInnerEl} class="inline-flex items-center gap-1.5 px-[13px] whitespace-nowrap">
-              {#if statusKey === 'readonly'}
-                Read-only
-              {:else if statusKey === 'saving'}
+              {#if statusKind === 'readonly'}
+                {t('doc.readOnly')}
+              {:else if statusKind === 'saving'}
                 <LoaderCircle size={15} strokeWidth={2} class="animate-spin shrink-0" />
-                Saving
-              {:else if statusKey === 'error'}
+                {t('doc.saving')}
+              {:else if statusKind === 'error'}
                 <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
-                Retry save
+                {t('doc.retrySave')}
               {:else}
                 <Check size={15} strokeWidth={2.2} style="color: var(--ok);" class="shrink-0" />
-                Saves automatically
+                {t('doc.autoSave')}
               {/if}
             </span>
           </button>
@@ -729,7 +733,7 @@
           {#if canUndo && tab === 'document'}
             <button type="button" class="btn btn-sm !min-w-0 !px-3.5" onclick={() => void undoLastChange()}>
               <Undo2 size={16} strokeWidth={1.9} />
-              Undo
+              {t('common.undo')}
             </button>
           {/if}
         </div>
@@ -752,7 +756,7 @@
 
         {#if loading}
           <div class="a4-paper px-6 py-10 sm:px-14 sm:py-12 flex items-center justify-center text-[15px] text-[var(--text-muted)]">
-            Opening document
+            {t('doc.opening')}
           </div>
         {:else if loadError}
           <div class="a4-paper px-6 py-12 sm:px-14 sm:py-16 flex flex-col items-center justify-center text-center gap-4">
@@ -760,13 +764,13 @@
               <X size={26} strokeWidth={2.1} />
             </div>
             <div class="space-y-1 max-w-md">
-              <div class="text-[17px] font-bold">Could not load this file</div>
+              <div class="text-[17px] font-bold">{t('doc.loadErrTitle')}</div>
               <p class="text-[15px] text-[var(--text-secondary)] m-0 leading-relaxed">{loadError}</p>
             </div>
             {#if path}
               <button type="button" class="btn btn-primary" onclick={() => path && void loadAll(path)}>
                 <RefreshCw size={17} strokeWidth={1.9} />
-                Retry
+                {t('common.retry')}
               </button>
             {/if}
           </div>
@@ -775,7 +779,7 @@
             {#if frontmatter}
               <div class="rounded-[12px] border border-[var(--border)] bg-[var(--bg-card-tint)] px-4 py-2.5 text-[12.5px] text-[var(--text-muted)] flex items-center gap-2 select-none" title="YAML frontmatter is preserved untouched on every auto-save">
                 <FileText size={15} strokeWidth={1.9} class="shrink-0 opacity-75" />
-                <span class="truncate">Metadata header preserved automatically on save</span>
+                <span class="truncate">{t('doc.frontmatter')}</span>
               </div>
             {/if}
 
@@ -796,12 +800,12 @@
           <div class="w-full max-w-[920px] shrink-0 space-y-3">
             <div class="text-[14px] text-[var(--text-secondary)] flex items-center gap-2">
               <History size={17} strokeWidth={1.9} class="shrink-0" />
-              <span>Automatic local snapshots are kept for 30 days whenever you edit or restore.</span>
+              <span>{t('doc.historyNote')}</span>
             </div>
 
             {#if snapshots.length === 0}
               <div class="a4-paper mx-auto px-6 py-14 sm:px-14 text-center text-[15px] text-[var(--text-muted)]">
-                No previous versions yet. Type anywhere on the document — your first snapshot will be saved automatically.
+                {t('doc.noHistory')}
               </div>
             {:else}
               <div class="grid gap-4 lg:grid-cols-[240px_1fr] items-start">
@@ -827,7 +831,7 @@
                     {@html selectedSnapHtml}
                   {:else}
                     <p class="text-[15px] text-[var(--text-muted)] m-0">
-                      Select a snapshot to preview it on A4 paper before restoring.
+                      {t('doc.pickSnapshot')}
                     </p>
                   {/if}
                 </article>
@@ -842,7 +846,7 @@
         <footer class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-end gap-2 shrink-0">
           <button type="button" class="btn btn-primary" disabled={restoring} onclick={() => void restoreSelected()}>
             <RotateCcw size={17} strokeWidth={1.9} />
-            {restoring ? 'Restoring' : 'Restore This Version'}
+            {restoring ? t('doc.restoring') : t('doc.restore')}
           </button>
         </footer>
       {/if}

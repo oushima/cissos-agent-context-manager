@@ -3,6 +3,7 @@
   import { Check, ChevronDown, Monitor, Moon, Sun } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
   import type { ThemeMode } from '../lib/types';
 
   interface Props {
@@ -17,13 +18,13 @@
   let rootEl = $state<HTMLElement | null>(null);
   let menuEl = $state<HTMLElement | null>(null);
 
-  const items: { id: ThemeMode; label: string; desc: string }[] = [
-    { id: 'auto', label: 'Auto', desc: 'Match system' },
-    { id: 'light', label: 'Light', desc: 'Off-white canvas' },
-    { id: 'dark', label: 'Dark', desc: 'Neutral obsidian' },
-  ];
+  const items = $derived<{ id: ThemeMode; label: string; desc: string }[]>([
+    { id: 'auto', label: t('theme.auto'), desc: t('theme.autoDesc') },
+    { id: 'light', label: t('theme.light'), desc: t('theme.lightDesc') },
+    { id: 'dark', label: t('theme.dark'), desc: t('theme.darkDesc') },
+  ]);
 
-  const currentLabel = $derived(items.find((i) => i.id === value)?.label ?? 'Auto');
+  const currentLabel = $derived(items.find((i) => i.id === value)?.label ?? t('theme.auto'));
 
   async function openMenu() {
     closing = false;
@@ -98,7 +99,7 @@
     class="btn !h-9 !min-w-0 !px-3.5 md:!h-[var(--h-control)] md:!px-4 gap-2"
     aria-haspopup="menu"
     aria-expanded={open}
-    aria-label="Theme menu"
+    aria-label={t('theme.aria')}
     onclick={() => void toggle()}
   >
     {#if value === 'light'}
@@ -108,7 +109,7 @@
     {:else}
       <Monitor size={17} strokeWidth={1.9} />
     {/if}
-    <span>{currentLabel}</span>
+    <span class="hidden sm:inline">{currentLabel}</span>
     <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 {open ? 'rotate-180' : ''}" />
   </button>
 

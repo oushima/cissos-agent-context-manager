@@ -3,6 +3,7 @@
   import { X } from '@lucide/svelte';
   import { onMount, tick, type Snippet } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
   import { createSheetDrag } from '../lib/sheetDrag';
 
   interface Props {
@@ -154,7 +155,7 @@
           <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight min-w-0 truncate">{title}</h3>
           <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
             <X size={17} strokeWidth={2} />
-            Close
+            {t('common.close')}
           </button>
         </div>
         {#if subtitle}

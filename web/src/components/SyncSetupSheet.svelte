@@ -2,6 +2,7 @@
   import { Link2, RefreshCw } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postConfigureRemote, postSync, syncDisplayLabel, syncTooltip } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
   import type { SyncStatus } from '../lib/types';
 
   interface Props {
@@ -61,13 +62,13 @@
 
 <ActionSheet
   {open}
-  title="Store Sync"
+  title={t('sync.sheetTitle')}
   subtitle={syncTooltip(status?.label)}
   onClose={onClose}
 >
   <div class="surface-soft p-4 flex items-center justify-between gap-3">
     <div class="min-w-0">
-      <div class="print-label">Current status</div>
+      <div class="print-label">{t('sync.currentStatus')}</div>
       <div class="text-[15px] font-semibold mt-0.5">{syncDisplayLabel(status?.label)}</div>
       {#if status?.remote}
         <div class="text-[13px] text-[var(--text-muted)] mono mt-0.5 truncate">
@@ -88,7 +89,7 @@
     }}
   >
     <label class="block space-y-1.5">
-      <span class="print-label">{status?.has_remote ? 'Update Git remote URL' : 'Connect a Git repository'}</span>
+      <span class="print-label">{status?.has_remote ? t('sync.updateLabel') : t('sync.connectLabel')}</span>
       <input
         type="text"
         class="h-[var(--h-control)] px-4 w-full"
@@ -98,7 +99,7 @@
       />
     </label>
     <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
-      Use a private GitHub, GitLab, or self-hosted repo to back up and share your rules across computers.
+      {t('sync.connectHelp')}
     </p>
   </form>
 
@@ -112,12 +113,12 @@
     {#if status?.has_remote}
       <button type="button" class="btn" disabled={busy} onclick={() => void runSync()}>
         <RefreshCw size={17} strokeWidth={1.9} />
-        {busy ? 'Syncing' : 'Sync Now'}
+        {busy ? t('sync.syncing') : t('sync.syncNow')}
       </button>
     {/if}
     <button type="button" class="btn btn-primary" disabled={busy} onclick={() => void saveRemote()}>
       <Link2 size={17} strokeWidth={1.9} />
-      {busy ? 'Saving' : status?.has_remote ? 'Update Remote' : 'Connect Remote'}
+      {busy ? t('sync.saving') : status?.has_remote ? t('sync.updateBtn') : t('sync.connectBtn')}
     </button>
   {/snippet}
 </ActionSheet>

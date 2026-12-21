@@ -4,6 +4,7 @@
   import MorphTabs from './MorphTabs.svelte';
   import type { ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
 
   interface Props {
     report: InspectReport | null;
@@ -35,10 +36,10 @@
   let selectedMask = $state<string | null>(null);
   let search = $state('');
 
-  const modeOptions = [
-    { id: 'upset', label: 'UpSet Plot', icon: ChartBar },
-    { id: 'venn', label: 'Venn Diagram', icon: CircleDot },
-  ];
+  const modeOptions = $derived([
+    { id: 'upset', label: t('graph.upset'), icon: ChartBar },
+    { id: 'venn', label: t('graph.venn'), icon: CircleDot },
+  ]);
 
   const data = $derived.by(() => {
     if (!report) {
@@ -180,19 +181,19 @@
   <section class="surface-pill-card p-[var(--card-pad)] space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-[20px] font-bold tracking-tight m-0">Context Overlap Explorer</h2>
+        <h2 class="text-[20px] font-bold tracking-tight m-0">{t('graph.title')}</h2>
         <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0 mt-0.5">
-          See which rules and skills belong to one agent or are shared across several — click any bar or region to filter.
+          {t('graph.subtitle')}
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
         <span class="pill pill-neutral num">
           <FileStack size={15} strokeWidth={1.9} class="shrink-0 opacity-75" />
-          {data.entries.length} unique entries
+          {t('graph.unique', { n: data.entries.length })}
         </span>
         <span class="pill pill-accent num">
           <Share2 size={15} strokeWidth={1.9} class="shrink-0" />
-          {data.sharedCount} shared
+          {t('graph.shared', { n: data.sharedCount })}
         </span>
         {#if data.agents.length === 3}
           <MorphTabs
@@ -216,8 +217,8 @@
         <div class="min-w-[600px] max-w-[920px] mx-auto grid grid-cols-[248px_1fr] gap-x-6 gap-y-4 items-end">
           <!-- Top-left legend header -->
           <div class="pb-1">
-            <div class="print-label">Intersection size</div>
-            <div class="text-[13px] text-[var(--text-muted)] mt-0.5">Click any column to filter</div>
+            <div class="print-label">{t('graph.intersectionSize')}</div>
+            <div class="text-[13px] text-[var(--text-muted)] mt-0.5">{t('graph.clickFilter')}</div>
           </div>
 
           <!-- Top-right: Vertical intersection cardinality bars -->
@@ -406,11 +407,11 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2.5">
         <h3 class="text-[18px] font-bold tracking-tight m-0">
-          {activeBucket ? bucketLabel(activeBucket.agents) : 'All Context Entries'}
+          {activeBucket ? bucketLabel(activeBucket.agents) : t('graph.allEntries')}
         </h3>
-        <span class="pill pill-neutral num">{visibleEntries.length} shown</span>
+        <span class="pill pill-neutral num">{t('graph.shown', { n: visibleEntries.length })}</span>
         {#if activeBucket}
-          <button type="button" class="btn btn-sm !min-w-0 !px-3" onclick={() => (selectedMask = null)}>Show All</button>
+          <button type="button" class="btn btn-sm !min-w-0 !px-3" onclick={() => (selectedMask = null)}>{t('graph.showAll')}</button>
         {/if}
       </div>
       <div class="relative w-full sm:w-64">
@@ -418,9 +419,9 @@
         <input
           type="search"
           class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full"
-          placeholder="Filter entries"
+          placeholder={t('common.filterEntries')}
           bind:value={search}
-          aria-label="Filter intersection entries"
+          aria-label={t('common.filterEntries')}
         />
         {#if search}
           <button
@@ -437,7 +438,7 @@
 
     {#if visibleEntries.length === 0}
       <div class="surface-soft p-6 text-center text-[15px] text-[var(--text-muted)]">
-        No matching entries in this intersection.
+        {t('graph.empty')}
       </div>
     {:else}
       <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -464,7 +465,7 @@
               </div>
               <span class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3 !font-semibold">
                 <FilePenLine size={15} strokeWidth={1.9} />
-                Open
+                {t('common.open')}
               </span>
             </div>
           </button>

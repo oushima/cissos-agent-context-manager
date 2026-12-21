@@ -15,6 +15,7 @@
     postPull,
   } from '../lib/api';
   import { syncStateInfo } from '../lib/plainTerms';
+  import { t } from '../lib/i18n.svelte';
 
   interface Props {
     report: InspectReport | null;
@@ -138,25 +139,25 @@
 <div class="space-y-5">
   <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
     <div class="flex flex-wrap items-center gap-2.5">
-      <h2 class="text-[20px] font-bold tracking-tight m-0">Agent Parity &amp; Drift Matrix</h2>
-      <span class="pill pill-neutral num">{rows.length} rows</span>
+      <h2 class="text-[20px] font-bold tracking-tight m-0">{t('parity.title')}</h2>
+      <span class="pill pill-neutral num">{t('summary.rows', { n: rows.length })}</span>
       {#if check}
         <span class="pill {check.summary.errors > 0 ? 'pill-err' : 'pill-ok'}">
-          {check.summary.errors} errors
+          {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
         </span>
         <span class="pill {check.summary.warnings > 0 ? 'pill-warn' : 'pill-neutral'}">
-          {check.summary.warnings} warnings
+          {t('summary.warningMany', { n: check.summary.warnings })}
         </span>
       {/if}
     </div>
     <div class="flex flex-wrap items-center gap-2">
       <button class="btn" disabled={busy} onclick={runPlan}>
         <ListChecks size={17} strokeWidth={1.9} />
-        Plan Changes
+        {t('parity.plan')}
       </button>
       <button class="btn btn-primary" disabled={busy} onclick={() => runApply(false)}>
         <Upload size={17} strokeWidth={1.9} />
-        Apply Central
+        {t('parity.apply')}
       </button>
     </div>
   </div>
@@ -202,17 +203,17 @@
                   {#if onOpenFile}
                     <button class="btn btn-sm !min-w-0 !px-2.5" onclick={() => onOpenFile?.(entry.path, row.name)} aria-label="Open {row.name}">
                       <FilePenLine size={16} strokeWidth={1.9} />
-                      Open
+                      {t('common.open')}
                     </button>
                   {/if}
                   <button class="btn btn-sm !min-w-0 !px-2.5" disabled={busy} onclick={() => openDiff(entry)}>
                     <GitCompareArrows size={16} strokeWidth={1.9} />
-                    Diff
+                    {t('common.diff')}
                   </button>
                   {#if entry.origin === 'central_managed' && entry.sync_state === 'drifted'}
                     <button class="btn btn-sm btn-pink !min-w-0 !px-3" disabled={busy} onclick={() => runPull(entry)}>
                       <Download size={16} strokeWidth={1.9} />
-                      Pull
+                      {t('common.pull')}
                     </button>
                   {/if}
                 </div>
@@ -229,8 +230,8 @@
     <table class="w-full border-collapse text-[14px] min-w-[720px]">
       <thead>
         <tr class="border-b border-[var(--border)] bg-[var(--bg-card-tint)] text-left">
-          <th class="px-5 py-3.5 print-label">Entry</th>
-          <th class="px-4 py-3.5 print-label w-32">Scope</th>
+          <th class="px-5 py-3.5 print-label">{t('parity.entry')}</th>
+          <th class="px-4 py-3.5 print-label w-32">{t('parity.scope')}</th>
           {#each agentIds as a (a.id)}
             <th class="px-4 py-3.5 print-label">
               <span class="inline-flex items-center gap-1.5">
@@ -299,7 +300,7 @@
       <div class="flex items-center justify-between">
         <h3 class="text-[15px] font-bold tracking-tight m-0 flex items-center gap-2">
           <ShieldAlert size={18} strokeWidth={1.9} style="color: var(--err);" />
-          Check Findings
+          {t('parity.findings')}
         </h3>
         <span class="stamp">{check.findings.length} total</span>
       </div>

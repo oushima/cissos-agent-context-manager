@@ -12,6 +12,7 @@
     syncDisplayLabel,
     syncTooltip,
   } from '../lib/api';
+  import { t } from '../lib/i18n.svelte';
 
   interface Props {
     files: string[];
@@ -162,7 +163,7 @@
 <div class="grid gap-5 lg:grid-cols-[260px_1fr]">
   <aside class="surface-pill-card p-[var(--card-pad)] h-fit space-y-3 {mobilePane === 'files' ? 'block' : 'hidden md:block'}">
     <div class="flex items-center justify-between gap-2">
-      <span class="print-label">Central Store</span>
+      <span class="print-label">{t('editor.store')}</span>
       <button
         class="btn btn-primary"
         onclick={() => {
@@ -172,16 +173,16 @@
         }}
       >
         <FilePlus2 size={17} strokeWidth={1.9} />
-        New Rule
+        {t('editor.newRule')}
       </button>
     </div>
 
     {#if files.length === 0}
       <div class="surface-soft p-4 text-[15px] text-[var(--text-secondary)] leading-relaxed space-y-3">
-        <p class="m-0">No files in your central store yet. Import your existing rules from Claude, Codex, and Antigravity or create a new rule.</p>
+        <p class="m-0">{t('editor.empty')}</p>
         <button type="button" class="btn w-full" disabled={adopting} onclick={() => void previewAdopt()}>
           <FolderInput size={17} strokeWidth={1.9} />
-          {adopting ? 'Scanning' : 'Adopt Existing Rules'}
+          {adopting ? t('editor.scanning') : t('editor.adoptAll')}
         </button>
       </div>
     {:else}
@@ -225,7 +226,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <button class="btn" disabled={adopting} onclick={() => void previewAdopt()}>
           <FolderInput size={17} strokeWidth={1.9} />
-          {adopting ? 'Scanning' : 'Adopt'}
+          {adopting ? t('editor.scanning') : t('common.adopt')}
         </button>
         <button class="btn" disabled={syncing} onclick={runSync}>
           {#if syncStatus?.has_remote}
@@ -233,11 +234,11 @@
           {:else}
             <GitBranch size={17} strokeWidth={1.9} />
           {/if}
-          {syncing ? 'Syncing' : syncStatus?.has_remote ? 'Sync Git' : 'Set Up Sync'}
+          {syncing ? t('sync.syncing') : syncStatus?.has_remote ? t('editor.syncGit') : t('editor.setupSync')}
         </button>
         <button class="btn btn-primary" disabled={saving} onclick={saveLocal}>
           <Save size={17} strokeWidth={1.9} />
-          {saving ? 'Saving' : 'Save Local'}
+          {saving ? t('sync.saving') : t('editor.saveLocal')}
         </button>
       </div>
     </div>
@@ -252,7 +253,7 @@
       <div class="flex flex-col {mobilePane === 'preview' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5" title="Saved using standard Unix (LF) line endings">
           <FileText size={15} strokeWidth={2} class="opacity-70" />
-          Markdown Source
+          {t('editor.source')}
         </div>
         <textarea
           class="flex-1 w-full p-4 mono text-[16px] md:text-[14px] bg-[var(--bg-surface)] !border-0 !rounded-none resize-none min-h-[340px] md:min-h-[380px]"
@@ -265,14 +266,14 @@
       <div class="flex flex-col min-w-0 {mobilePane === 'write' ? 'hidden md:flex' : 'flex'}">
         <div class="px-4 py-2 print-label border-b border-[var(--border)] flex items-center gap-1.5" title="Safe HTML preview with scripts stripped">
           <Eye size={15} strokeWidth={2} class="opacity-70" />
-          Live Preview
+          {t('editor.preview')}
         </div>
         <div class="p-4 md:p-5 md-preview overflow-auto min-h-[340px] md:min-h-[380px]">
           {#if previewHtml}
             <!-- HTML is rendered server-side by pulldown-cmark and sanitized by ammonia::clean -->
             {@html previewHtml}
           {:else}
-            <p class="text-[15px] text-[var(--text-muted)] m-0">Preview appears here as you type.</p>
+            <p class="text-[15px] text-[var(--text-muted)] m-0">{t('editor.previewEmpty')}</p>
           {/if}
         </div>
       </div>

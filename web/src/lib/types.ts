@@ -1,4 +1,6 @@
 export type ThemeMode = 'auto' | 'dark' | 'light';
+export type LocalePreference = 'auto' | 'en-US' | 'nl' | 'ja';
+export type ResolvedLocale = 'en-US' | 'nl' | 'ja';
 export type ViewId = 'flow' | 'parity' | 'editor' | 'graph';
 
 export interface ProjectReport {
@@ -160,6 +162,7 @@ export interface ContextFileResponse {
 
 export interface WorkspacePrefs {
   theme: ThemeMode;
+  language?: LocalePreference;
   view: ViewId;
   agentFilter: string;
   selectedProject: string;

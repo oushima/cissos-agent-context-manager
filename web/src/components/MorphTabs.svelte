@@ -45,7 +45,7 @@
   });
 
   $effect(() => {
-    void options.length;
+    void options.map((o) => `${o.id}:${o.label}:${o.count ?? ''}`).join('|');
     glide.onParentValueChange(value);
   });
 
