@@ -445,7 +445,7 @@
         {#each visibleEntries as entry (entry.key)}
           <button
             type="button"
-            class="group surface-soft p-4 text-left flex flex-col justify-between gap-3 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
+            class="group surface-soft p-4 text-left flex flex-col gap-3 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
             onclick={() => onOpenFile?.(entry.path, entry.label)}
           >
             <div class="min-w-0 w-full">
@@ -454,16 +454,16 @@
                 {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
               </div>
             </div>
-            <div class="w-full flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                {#each entry.agents as agId (agId)}
-                  <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
-                    <AgentIcon agent={agId} size={15} />
-                    {agentName(agId)}
-                  </span>
-                {/each}
-              </div>
-              <span class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3 !font-semibold">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0 w-full">
+              {#each entry.agents as agId (agId)}
+                <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
+                  <AgentIcon agent={agId} size={15} />
+                  {agentName(agId)}
+                </span>
+              {/each}
+            </div>
+            <div class="w-full flex justify-end mt-auto pt-1">
+              <span class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3.5 !font-semibold">
                 <FilePenLine size={15} strokeWidth={1.9} />
                 {t('common.open')}
               </span>
