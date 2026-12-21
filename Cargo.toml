@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.89"
 license = "AGPL-3.0-only"
 authors = ["Dennis Juman"]
-description = "Cissos — Agent Context Manager: inspect, check, and sync AI coding agent context files."
+description = "Cissos: inspect, check, and sync AI coding agent context files."
 
 [workspace.dependencies]
 cissos-platform = { path = "crates/platform", version = "0.1.0" }
