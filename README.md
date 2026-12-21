@@ -1,9 +1,9 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/cissos-icon-dark-master.png" />
-  <source media="(prefers-color-scheme: light)" srcset="assets/cissos-icon-light-master.png" />
-  <img src="assets/cissos-icon-light-master.png" alt="Cissos icon" width="96" height="96" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/cissos-icon-readme-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/cissos-icon-readme-light.png" />
+  <img src="assets/cissos-icon-readme-light.png" alt="Cissos icon" width="96" height="96" />
 </picture>
 
 # Cissos
