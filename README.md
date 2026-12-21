@@ -149,8 +149,10 @@ cissos sync
 # Launch the hardened localhost web UI
 cissos ui
 
-# Run the full-parity stdio MCP server
+# Run the stdio MCP server (full 28-tool parity by default, or lean subsets)
 cissos mcp
+cissos mcp --mode read-only   # 16 strictly read-only tools
+cissos mcp --mode core        # 5 minimal low-token inspection tools
 ```
 
 ### Exit codes
@@ -180,6 +182,8 @@ Register `cissos mcp` as a stdio MCP server in Claude Code, OpenAI Codex, or Gem
 ```
 
 All 16 read-only tools are annotated with `readOnlyHint: true`, `destructiveHint: false`, and `idempotentHint: true`. Project and file tools require absolute paths and reject traversal attempts.
+
+To keep agent context usage minimal, pass `--mode core` (5 inspection tools, ~80% smaller schema) or `--mode read-only` (16 non-mutating tools) in `"args"`.
 
 <details>
 <summary><strong>View all 28 MCP tools</strong></summary>

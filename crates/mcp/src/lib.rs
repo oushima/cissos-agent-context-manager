@@ -802,6 +802,26 @@ where
     }
 }
 
+/// Which tool subset the stdio MCP server exposes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum McpMode {
+    /// Full 1:1 GUI ↔ MCP parity (all 28 tools).
+    #[default]
+    Full,
+    /// Strictly read-only inspection, diff, history, and backup tools (16 tools).
+    ReadOnly,
+    /// Minimal low-token core inspection set (5 tools).
+    Core,
+}
+
+const CORE_TOOLS: &[&str] = &[
+    "check_context",
+    "explain_entry",
+    "inspect_context",
+    "list_adapters",
+    "list_projects",
+];
+
 /// The full-parity Cissos MCP server mirroring every GUI capability.
 #[derive(Debug, Clone)]
 pub struct CissosMcp {
@@ -818,9 +838,30 @@ impl Default for CissosMcp {
 impl CissosMcp {
     /// Build the server with its static full-parity tool catalog.
     pub fn new() -> Self {
-        Self {
-            tool_router: Self::tool_router(),
+        Self::with_mode(McpMode::Full)
+    }
+
+    /// Build the server exposing only the tools allowed by `mode`.
+    pub fn with_mode(mode: McpMode) -> Self {
+        let mut tool_router = Self::tool_router();
+        if mode != McpMode::Full {
+            let remove: Vec<String> = tool_router
+                .list_all()
+                .into_iter()
+                .filter(|tool| match mode {
+                    McpMode::Full => false,
+                    McpMode::ReadOnly => {
+                        tool.annotations.as_ref().and_then(|a| a.read_only_hint) != Some(true)
+                    }
+                    McpMode::Core => !CORE_TOOLS.contains(&tool.name.as_ref()),
+                })
+                .map(|tool| tool.name.into_owned())
+                .collect();
+            for name in remove {
+                tool_router.remove_route(&name);
+            }
         }
+        Self { tool_router }
     }
 
     /// List discovered projects, central store files, profiles, and active default profile.
@@ -1355,12 +1396,20 @@ pub enum McpServeError {
 /// # Errors
 /// Returns [`McpServeError`] if the runtime or handshake fails.
 pub fn run_stdio() -> Result<(), McpServeError> {
+    run_stdio_with_mode(McpMode::Full)
+}
+
+/// Serve MCP over stdin/stdout exposing only the tools allowed by `mode`.
+///
+/// # Errors
+/// Returns [`McpServeError`] if the runtime or handshake fails.
+pub fn run_stdio_with_mode(mode: McpMode) -> Result<(), McpServeError> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(McpServeError::Runtime)?;
     runtime.block_on(async {
-        let service = CissosMcp::new()
+        let service = CissosMcp::with_mode(mode)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| McpServeError::Init(e.to_string()))?;
@@ -1376,6 +1425,40 @@ pub fn run_stdio() -> Result<(), McpServeError> {
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mcp_modes_filter_tool_catalog() {
+        let core = CissosMcp::with_mode(McpMode::Core);
+        let mut core_names: Vec<String> = core
+            .tool_router
+            .list_all()
+            .into_iter()
+            .map(|t| t.name.into_owned())
+            .collect();
+        core_names.sort();
+        assert_eq!(
+            core_names,
+            [
+                "check_context",
+                "explain_entry",
+                "inspect_context",
+                "list_adapters",
+                "list_projects",
+            ]
+        );
+
+        let ro = CissosMcp::with_mode(McpMode::ReadOnly);
+        let ro_tools = ro.tool_router.list_all();
+        assert_eq!(ro_tools.len(), 16);
+        for t in &ro_tools {
+            assert_eq!(
+                t.annotations.as_ref().and_then(|a| a.read_only_hint),
+                Some(true),
+                "non-read-only tool leaked into ReadOnly mode: {}",
+                t.name
+            );
+        }
+    }
 
     #[test]
     fn catalog_matches_full_gui_parity() {

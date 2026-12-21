@@ -35,8 +35,8 @@ enum Command {
     Inspect(InspectArgs),
     /// Run parity, budget, case-collision, and secret/local-path checks.
     Check(CheckArgs),
-    /// Serve the full-parity Cissos MCP server over stdio (no logs on stdout).
-    Mcp,
+    /// Serve the Cissos MCP server over stdio (no logs on stdout).
+    Mcp(McpArgs),
     /// Import unmanaged global rules/skills into the central store (dry-run by default).
     Adopt(AdoptArgs),
     /// Compute the deterministic render/prune plan without touching disk.
@@ -158,6 +158,23 @@ struct SyncArgs {
     /// Output format.
     #[arg(long, value_enum, default_value_t = Format::Text)]
     format: Format,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum McpModeArg {
+    /// Full 1:1 GUI ↔ MCP parity (all 28 tools).
+    Full,
+    /// Strictly read-only inspection, diff, history, and backup tools (16 tools).
+    ReadOnly,
+    /// Minimal low-token core inspection set (5 tools).
+    Core,
+}
+
+#[derive(Debug, Args)]
+struct McpArgs {
+    /// Tool subset to expose (`full`, `read-only`, or `core`).
+    #[arg(long, value_enum, default_value_t = McpModeArg::Full)]
+    mode: McpModeArg,
 }
 
 #[derive(Debug, Args)]
@@ -330,8 +347,13 @@ fn run(cli: &Cli) -> anyhow::Result<u8> {
     match &cli.command {
         Command::Inspect(args) => run_inspect(args),
         Command::Check(args) => run_check(args),
-        Command::Mcp => {
-            cissos_mcp::run_stdio()?;
+        Command::Mcp(args) => {
+            let mode = match args.mode {
+                McpModeArg::Full => cissos_mcp::McpMode::Full,
+                McpModeArg::ReadOnly => cissos_mcp::McpMode::ReadOnly,
+                McpModeArg::Core => cissos_mcp::McpMode::Core,
+            };
+            cissos_mcp::run_stdio_with_mode(mode)?;
             Ok(exit::OK)
         }
         Command::Adopt(args) => run_adopt(args),
