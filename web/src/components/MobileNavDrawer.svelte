@@ -68,7 +68,7 @@
 
   const languages = $derived<Array<{ id: LocalePreference; label: string }>>([
     { id: 'auto', label: t('lang.auto') },
-    { id: 'en-US', label: 'English (US)' },
+    { id: 'en-US', label: 'English' },
     { id: 'nl', label: 'Nederlands' },
     { id: 'ja', label: '日本語' },
   ]);

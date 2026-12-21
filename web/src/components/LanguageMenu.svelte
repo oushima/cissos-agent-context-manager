@@ -21,14 +21,11 @@
 
   const items = $derived<Array<{ id: LocalePreference; label: string; desc?: string }>>([
     { id: 'auto', label: t('lang.auto'), desc: t('lang.autoDesc') },
-    { id: 'en-US', label: 'English (US)' },
+    { id: 'en-US', label: 'English' },
     { id: 'nl', label: 'Nederlands' },
     { id: 'ja', label: '日本語' },
   ]);
 
-  const currentShort = $derived(
-    value === 'nl' ? 'NL' : value === 'ja' ? 'JA' : value === 'en-US' ? 'US' : t('lang.auto')
-  );
   const currentLabel = $derived(items.find((i) => i.id === value)?.label ?? t('lang.auto'));
 
   async function openMenu() {
@@ -102,7 +99,6 @@
     onclick={toggle}
   >
     <FlagIcon locale={value} size={20} />
-    <span class="hidden sm:inline lg:hidden">{currentShort}</span>
     <span class="hidden lg:inline">{currentLabel}</span>
     <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 shrink-0 {open ? 'rotate-180' : ''}" />
   </button>
