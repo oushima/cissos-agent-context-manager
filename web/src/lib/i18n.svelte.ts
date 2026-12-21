@@ -28,6 +28,8 @@ const EN_US = {
   'common.filterEntries': 'Filter entries',
   'common.clearSearch': 'Clear search',
   'common.updateReady': 'Update ready',
+  'help.explain': 'What this means',
+  'help.gotIt': 'Got it',
 
   // Language menu
   'lang.aria': 'Language',
@@ -112,6 +114,7 @@ const EN_US = {
   'flow.empty': 'No matching entries found for this agent.',
   'flow.loaded': '{size} loaded',
   'flow.ofLimit': '{used} of {limit} limit',
+  'flow.ofTarget': '{used} of {target} target',
   'flow.overBy': 'Over by {size}',
   'flow.overLimit': 'Over limit',
   'flow.inspector': 'Inspector',
@@ -149,7 +152,7 @@ const EN_US = {
 
   // Graph Explorer
   'graph.title': 'Context Overlap Explorer',
-  'graph.subtitle': 'See which rules and skills belong to one agent or are shared across several — click any bar or region to filter.',
+  'graph.subtitle': 'See which rules and skills belong to one agent or are shared across several. Click any bar or region to filter.',
   'graph.upset': 'UpSet Plot',
   'graph.venn': 'Venn Diagram',
   'graph.unique': '{n} unique',
@@ -195,6 +198,12 @@ const EN_US = {
   'findings.openParity': 'Open Parity & Drift',
   'findings.fixAction': 'Review Auto-Fix',
 
+  // Ask agent / copy prompt
+  'prompt.askAgent': 'Ask agent',
+  'prompt.askAll': 'Copy fix-all prompt',
+  'prompt.copied': 'Copied',
+  'prompt.tooltip': 'Copy a ready-to-paste prompt for Claude Code, Codex, or Antigravity',
+
   // Plain terms
   'term.load.always_on': 'Always loaded',
   'term.load.always_on.desc': 'Read in full at the start of every chat (always_on)',
@@ -229,6 +238,7 @@ const EN_US = {
 
   // Footer & legal/docs navigation
   'footer.tagline': 'Local-first context manager for AI coding agents.',
+  'footer.why': 'Why Cissos',
   'footer.privacy': 'Privacy Policy',
   'footer.terms': 'Terms of Service',
   'footer.manual': 'Manual',
@@ -284,6 +294,8 @@ const NL: Record<MessageKey, string> = {
   'common.filterEntries': 'Zoek in items',
   'common.clearSearch': 'Zoekopdracht wissen',
   'common.updateReady': 'Update beschikbaar',
+  'help.explain': 'Uitleg',
+  'help.gotIt': 'Begrepen',
 
   // Language menu
   'lang.aria': 'Taal',
@@ -368,6 +380,7 @@ const NL: Record<MessageKey, string> = {
   'flow.empty': 'Geen passende items gevonden voor deze agent.',
   'flow.loaded': '{size} geladen',
   'flow.ofLimit': '{used} van {limit}',
+  'flow.ofTarget': '{used} van {target} richtlijn',
   'flow.overBy': '{size} over limiet',
   'flow.overLimit': 'Over limiet',
   'flow.inspector': 'Details',
@@ -451,6 +464,12 @@ const NL: Record<MessageKey, string> = {
   'findings.openParity': 'Open Vergelijken',
   'findings.fixAction': 'Automatisch oplossen',
 
+  // Ask agent / copy prompt
+  'prompt.askAgent': 'Vraag agent',
+  'prompt.askAll': 'Kopieer herstelprompt',
+  'prompt.copied': 'Gekopieerd',
+  'prompt.tooltip': 'Kopieer een kant-en-klare prompt voor Claude Code, Codex of Antigravity',
+
   // Plain terms
   'term.load.always_on': 'Altijd geladen',
   'term.load.always_on.desc': 'Wordt aan het begin van elke chat volledig gelezen (always_on)',
@@ -485,6 +504,7 @@ const NL: Record<MessageKey, string> = {
 
   // Footer & legal/docs navigation
   'footer.tagline': 'Lokaal eerst voor je AI-codeeragents.',
+  'footer.why': 'Waarom Cissos',
   'footer.privacy': 'Privacybeleid',
   'footer.terms': 'Gebruiksvoorwaarden',
   'footer.manual': 'Handleiding',
@@ -538,6 +558,8 @@ const JA: Record<MessageKey, string> = {
   'common.filterEntries': '項目を検索',
   'common.clearSearch': '検索をクリア',
   'common.updateReady': 'アップデートあり',
+  'help.explain': 'この項目の説明',
+  'help.gotIt': 'わかりました',
 
   // Language menu
   'lang.aria': '言語',
@@ -622,6 +644,7 @@ const JA: Record<MessageKey, string> = {
   'flow.empty': '一致する項目はありません。',
   'flow.loaded': '{size} 読み込み',
   'flow.ofLimit': '{used} / 上限 {limit}',
+  'flow.ofTarget': '{used} / 目安 {target}',
   'flow.overBy': '{size} 超過',
   'flow.overLimit': '上限超過',
   'flow.inspector': '詳細',
@@ -705,6 +728,12 @@ const JA: Record<MessageKey, string> = {
   'findings.openParity': '差分チェックを開く',
   'findings.fixAction': '自動修正を確認',
 
+  // Ask agent / copy prompt
+  'prompt.askAgent': 'エージェントに依頼',
+  'prompt.askAll': '一括修正プロンプト',
+  'prompt.copied': 'コピー済み',
+  'prompt.tooltip': 'Claude Code・Codex・Antigravityにそのまま貼れるプロンプトをコピー',
+
   // Plain terms
   'term.load.always_on': '常時読み込み',
   'term.load.always_on.desc': '会話の開始時に全文を読み込みます（always_on）',
@@ -739,6 +768,7 @@ const JA: Record<MessageKey, string> = {
 
   // Footer & legal/docs navigation
   'footer.tagline': 'AIコーディングエージェント向けのローカル管理ツール。',
+  'footer.why': '開発の背景',
   'footer.privacy': 'プライバシーポリシー',
   'footer.terms': '利用規約',
   'footer.manual': '使い方マニュアル',

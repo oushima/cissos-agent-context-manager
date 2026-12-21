@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { animate } from 'motion';
   import { Link2, RefreshCw } from '@lucide/svelte';
+  import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
-  import { postConfigureRemote, postSync, syncDisplayLabel, syncTooltip } from '../lib/api';
-  import { t } from '../lib/i18n.svelte';
+  import InfoButton from './InfoButton.svelte';
+  import { postConfigureRemote, postSync, prefersReducedMotion, syncDisplayLabel, syncTooltip } from '../lib/api';
+  import { HELP_TOPICS } from '../lib/helpTopics';
+  import { localeState, t } from '../lib/i18n.svelte';
   import type { SyncStatus } from '../lib/types';
 
   interface Props {
@@ -16,10 +20,115 @@
   let remoteUrl = $state('');
   let busy = $state(false);
   let feedback = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  let helpOpen = $state(false);
+  let helpRendered = $state(false);
+  let helpOuterEl = $state<HTMLElement | null>(null);
+  let helpInnerEl = $state<HTMLElement | null>(null);
+  let heightCtrl: ReturnType<typeof animate> | null = null;
+  let innerCtrl: ReturnType<typeof animate> | null = null;
+  let helpAnimSeq = 0;
+
+  const syncHelp = $derived(HELP_TOPICS[localeState.resolved].sync);
+
+  function stopHelpAnims() {
+    heightCtrl?.stop();
+    innerCtrl?.stop();
+    heightCtrl = null;
+    innerCtrl = null;
+  }
+
+  async function expandHelp() {
+    const seq = ++helpAnimSeq;
+    const wasRendered = helpRendered;
+    const prevH = wasRendered && helpOuterEl ? helpOuterEl.getBoundingClientRect().height : 0;
+    stopHelpAnims();
+    helpRendered = true;
+    await tick();
+    if (seq !== helpAnimSeq || !helpOuterEl || !helpInnerEl) return;
+
+    if (prefersReducedMotion()) {
+      helpOuterEl.style.height = 'auto';
+      helpOuterEl.style.overflow = '';
+      helpInnerEl.style.opacity = '1';
+      helpInnerEl.style.transform = '';
+      return;
+    }
+
+    const targetH = helpInnerEl.scrollHeight;
+    helpOuterEl.style.overflow = 'hidden';
+    helpOuterEl.style.height = `${prevH}px`;
+
+    innerCtrl = animate(
+      helpInnerEl,
+      { opacity: [wasRendered ? Number(getComputedStyle(helpInnerEl).opacity) || 0 : 0, 1], transform: ['translateY(-8px) scale(0.985)', 'translateY(0px) scale(1)'] },
+      { type: 'spring', visualDuration: 0.26, bounce: 0 }
+    );
+    heightCtrl = animate(
+      helpOuterEl,
+      { height: [`${prevH}px`, `${targetH}px`] },
+      { type: 'spring', visualDuration: 0.28, bounce: 0 }
+    );
+
+    try {
+      await heightCtrl.finished;
+    } catch {
+      return;
+    }
+    if (seq === helpAnimSeq && helpOpen && helpOuterEl) {
+      helpOuterEl.style.height = 'auto';
+      helpOuterEl.style.overflow = '';
+    }
+  }
+
+  async function collapseHelp() {
+    const seq = ++helpAnimSeq;
+    if (!helpRendered) return;
+    stopHelpAnims();
+    if (prefersReducedMotion() || !helpOuterEl || !helpInnerEl) {
+      helpRendered = false;
+      return;
+    }
+
+    const startH = helpOuterEl.getBoundingClientRect().height;
+    helpOuterEl.style.overflow = 'hidden';
+    helpOuterEl.style.height = `${startH}px`;
+
+    innerCtrl = animate(
+      helpInnerEl,
+      { opacity: [Number(getComputedStyle(helpInnerEl).opacity) || 1, 0], transform: ['translateY(0px) scale(1)', 'translateY(-6px) scale(0.985)'] },
+      { duration: 0.16, ease: 'easeOut' }
+    );
+    heightCtrl = animate(
+      helpOuterEl,
+      { height: [`${startH}px`, '0px'] },
+      { type: 'spring', visualDuration: 0.24, bounce: 0 }
+    );
+
+    try {
+      await heightCtrl.finished;
+    } catch {
+      return;
+    }
+    if (seq === helpAnimSeq && !helpOpen) {
+      helpRendered = false;
+    }
+  }
+
+  function toggleHelp() {
+    helpOpen = !helpOpen;
+    if (helpOpen) {
+      void expandHelp();
+    } else {
+      void collapseHelp();
+    }
+  }
 
   $effect(() => {
     if (open) {
+      stopHelpAnims();
       feedback = null;
+      helpOpen = false;
+      helpRendered = false;
     }
   });
 
@@ -66,19 +175,49 @@
   subtitle={syncTooltip(status?.label)}
   onClose={onClose}
 >
-  <div class="surface-soft p-4 flex items-center justify-between gap-3">
-    <div class="min-w-0">
-      <div class="print-label">{t('sync.currentStatus')}</div>
-      <div class="text-[15px] font-semibold mt-0.5">{syncDisplayLabel(status?.label)}</div>
-      {#if status?.remote}
-        <div class="text-[13px] text-[var(--text-muted)] mono mt-0.5 truncate">
-          Remote: {status.remote}{status.branch ? ` · ${status.branch}` : ''}
+  {#snippet headerActions()}
+    <InfoButton topic="sync" onToggle={toggleHelp} expanded={helpOpen} />
+  {/snippet}
+
+  <div class="min-w-0">
+    {#if helpRendered}
+      <div
+        bind:this={helpOuterEl}
+        class="w-full min-w-0 overflow-hidden"
+        style="height: 0px;"
+      >
+        <div bind:this={helpInnerEl} class="pb-4">
+          <div class="surface-soft p-4 space-y-2.5 border-[var(--border-strong)] break-words">
+            <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
+              {syncHelp.summary}
+            </p>
+            <div class="space-y-2">
+              {#each syncHelp.items as item (item.term)}
+                <div class="space-y-0.5">
+                  <div class="text-[13.5px] font-semibold text-[var(--text-primary)]">{item.term}</div>
+                  <p class="text-[13.5px] text-[var(--text-secondary)] leading-relaxed m-0">{item.meaning}</p>
+                </div>
+              {/each}
+            </div>
+          </div>
         </div>
-      {/if}
+      </div>
+    {/if}
+
+    <div class="surface-soft p-4 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="print-label">{t('sync.currentStatus')}</div>
+        <div class="text-[15px] font-semibold mt-0.5">{syncDisplayLabel(status?.label)}</div>
+        {#if status?.remote}
+          <div class="text-[13px] text-[var(--text-muted)] mono mt-0.5 truncate">
+            Remote: {status.remote}{status.branch ? ` · ${status.branch}` : ''}
+          </div>
+        {/if}
+      </div>
+      <span class="pill shrink-0 {status?.label === 'synced' ? 'pill-ok' : status?.label === 'conflict' ? 'pill-err' : status?.label === 'local' || !status ? 'pill-neutral' : 'pill-warn'}">
+        {syncDisplayLabel(status?.label)}
+      </span>
     </div>
-    <span class="pill shrink-0 {status?.label === 'synced' ? 'pill-ok' : status?.label === 'conflict' ? 'pill-err' : status?.label === 'local' || !status ? 'pill-neutral' : 'pill-warn'}">
-      {syncDisplayLabel(status?.label)}
-    </span>
   </div>
 
   <form

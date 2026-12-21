@@ -69,6 +69,7 @@
   }
 
   const DOC_PATHS: Record<string, DocPageId> = {
+    '/why': 'why',
     '/privacy': 'privacy',
     '/terms': 'terms',
     '/manual': 'manual',
@@ -756,6 +757,7 @@
 <FindingsSheet
   open={findingsOpen}
   {check}
+  projectPath={selectedProject}
   onClose={() => (findingsOpen = false)}
   onOpenFile={(path, title) => openContextFile(path, title)}
   onOpenParity={() => void switchView('parity')}

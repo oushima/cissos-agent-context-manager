@@ -30,6 +30,65 @@ const UPDATED_DATE: Record<ResolvedLocale, string> = {
 };
 
 const EN_US: Record<DocPageId, DocPageContent> = {
+  why: {
+    id: 'why',
+    title: 'Why Cissos Exists',
+    subtitle:
+      'When you code with multiple AI agents at once, your instructions scatter across folders, silently drift, and load unpredictably. Cissos turns invisible markdown context into a system you can actually see and verify.',
+    updated: UPDATED_DATE['en-US'],
+    sections: [
+      {
+        id: 'the-blind-spot',
+        heading: 'The problem: invisible, scattered context',
+        paragraphs: [
+          'Modern developers rarely rely on a single AI coding assistant. You might use Claude Code in one terminal, OpenAI Codex in another, and Gemini Antigravity in your editor, each with its own global folder, discovery order, file naming rules, and skill layout.',
+          'Before long, your personal coding rules, UI preferences, skills, and project guidelines end up scattered across local directories, synced cloud drives, and dozens of repositories. Some files are shared, some are copies, and some were forgotten months ago.',
+          'The result is a complete blind spot: you no longer know what is written in which markdown file, what is shared versus agent-specific, or what any session actually loads into context. You cannot assert anything. You can only guess.',
+        ],
+      },
+      {
+        id: 'silent-failures',
+        heading: 'What breaks silently behind the scenes',
+        bullets: [
+          'Hidden truncation and context bloat: OpenAI Codex silently cuts off project instructions past its byte limit (32 KiB by default), while Gemini Antigravity enforces per-file byte limits (24 KB) and aggregate token budgets (20k tokens) that demote overflow rules without warning.',
+          'Surprise parent files and invisible overrides: Agents walk up ancestor directories, expand @imports, evaluate glob-triggered rules lazily, and let sibling files like AGENTS.override.md shadow AGENTS.md. A forgotten rule high up in your home directory can quietly hijack every repository below it.',
+          'Cross-agent drift and agent self-edits: Updating a rule for Claude leaves Codex and Antigravity outdated. Worse, agents edit their own files (like Claude Code’s /memory appending to CLAUDE.md), so naive copy scripts either wipe those notes or drift forever.',
+          'Cloud-drive and cross-OS traps: Storing agent markdown files in iCloud Drive, OneDrive, or Dropbox creates duplicate conflict copies, breaks symlinks between macOS, Windows, and Linux, and stalls tools on cloud-evicted placeholder files.',
+        ],
+      },
+      {
+        id: 'why-not-dotfiles',
+        heading: 'Why a dotfile manager or rule generator is not enough',
+        paragraphs: [
+          'A traditional dotfile manager is blind to how AI coding agents work: it copies text from A to B without knowing about precedence walks, byte caps, lazy skills, frontmatter differences, or fenced memory blocks.',
+          'One-way template generators solve only the writing half. They generate files out, but they cannot act as a live truth engine that merges your central rules, live repository files, and unmanaged surprises into one verifiable view with pass/fail checks.',
+        ],
+        note: 'Syncing files is only the plumbing. The real job of an Agent Context Manager is understanding, visualizing, and proving what every agent actually loads.',
+      },
+      {
+        id: 'three-boundaries',
+        heading: 'The three-boundary design',
+        paragraphs: [
+          'Cissos separates context cleanly into three strict boundaries so nothing duplicates unnecessarily and nothing breaks across teams or operating systems:',
+        ],
+        steps: [
+          'Central Personal Store: Your personal rules and complete skill directory bundles (including scripts and assets) live in one clean store, never locked to iCloud or any single cloud vendor, with optional decoupled Git sync.',
+          'Live Repository Files: Team and project files (AGENTS.md, CLAUDE.md, .claude/rules/, .agents/rules/) stay inside their own Git repositories so branches, teammates, and CI remain aligned. Cissos reads them directly from disk and matches projects cleanly across macOS, Windows, and Linux.',
+          'Local Machine State & Proof: A local hash lockfile verifies every rendered target byte-for-byte. Fenced blocks protect agent-written notes, anti-clobber checks stop silent overwrites, and pre-commit scans block leaked secrets or hardcoded home paths.',
+        ],
+      },
+      {
+        id: 'engineering-values',
+        heading: 'Built for proof, low RAM, and zero token waste',
+        bullets: [
+          'Zero LLM token overhead: Inspecting, diffing, hashing, and asserting context is 100% deterministic local code. No API keys, no background AI calls, and compact MCP responses when agents check their own context.',
+          'Minimal footprint: One Rust core engine powers the CLI, local Web UI, and read-only MCP server, keeping memory usage to a few megabytes while open and zero when closed.',
+          'Open source and portable: Built cleanly for anyone to adopt without forcing a specific folder layout, cloud drive, or operating system.',
+        ],
+      },
+    ],
+  },
+
   privacy: {
     id: 'privacy',
     title: 'Privacy Policy',
@@ -155,7 +214,7 @@ const EN_US: Record<DocPageId, DocPageContent> = {
         id: 'session-flow',
         heading: 'Session Flow',
         paragraphs: [
-          'Session Flow shows what each coding agent loads at the start of a chat—how large every rule or skill is, approximate token count, whether anything is cut off by a size limit, and whether it matches your central store.',
+          'Session Flow shows what each coding agent loads at the start of a chat: how large every rule or skill is, approximate token count, whether anything is cut off by a size limit, and whether it matches your central store.',
         ],
         bullets: [
           'Click any entry pill to open the Inspector on desktop or a slide-up sheet on mobile.',
@@ -183,7 +242,7 @@ const EN_US: Record<DocPageId, DocPageContent> = {
           'Your central store holds agent-agnostic markdown rules synced cleanly to every selected agent. Use the Central Store tab to create new rules or adopt existing ones from your agent folders.',
         ],
         bullets: [
-          'Click any file across Cissos to edit it straight on the A4 paper sheet—no separate Edit toggle required.',
+          'Click any file across Cissos to edit it straight on the A4 paper sheet, with no separate Edit toggle required.',
           'Formatting buttons (H1, H2, bold, italic, code, lists, and quotes) toggle cleanly on and off and highlight automatically based on your cursor.',
           'Changes auto-save shortly after you pause typing, and every edit or restore keeps a 30-day local snapshot inside the History tab.',
         ],
@@ -322,6 +381,65 @@ const EN_US: Record<DocPageId, DocPageContent> = {
 };
 
 const NL: Record<DocPageId, DocPageContent> = {
+  why: {
+    id: 'why',
+    title: 'Waarom Cissos bestaat',
+    subtitle:
+      'Wie met meerdere AI-codeeragents werkt, ziet instructies al snel verspreid raken over mappen, stilzwijgend uit elkaar lopen en onvoorspelbaar laden. Cissos maakt onzichtbare markdown-context weer zichtbaar en controleerbaar.',
+    updated: UPDATED_DATE.nl,
+    sections: [
+      {
+        id: 'the-blind-spot',
+        heading: 'Het probleem: verspreide, onzichtbare context',
+        paragraphs: [
+          'Steeds meer ontwikkelaars combineren meerdere AI-agents tegelijk: Claude Code in de terminal, OpenAI Codex ernaast en Gemini Antigravity in de editor. Elke agent heeft zijn eigen globale mappen, laadvolgorde, bestandsnamen en skill-structuur.',
+          'Al snel staan je persoonlijke codeerregels, UI-voorkeuren, skills en projectafspraken verspreid over lokale mappen, clouddiensten en tientallen repositories. Sommige bestanden worden gedeeld, andere zijn losse kopieën en weer andere ben je allang vergeten.',
+          'Het gevolg is een blinde vlek: je weet niet meer precies wat in welk markdown-bestand staat, wat gedeeld is en wat een agent bij de start van een sessie echt inlaadt. Je kunt niets met zekerheid vaststellen, dus je blijft gokken.',
+        ],
+      },
+      {
+        id: 'silent-failures',
+        heading: 'Wat er ongemerkt misgaat onder de motorkap',
+        bullets: [
+          'Stilzwijgende afkapping en context-vervuiling: OpenAI Codex kapt projectinstructies automatisch af boven de bytelimiet (standaard 32 KiB), terwijl Gemini Antigravity per bestand (24 KB) en op totaal budget (20k tokens) regels terugzet zonder duidelijke waarschuwing.',
+          'Verborgen bovenliggende bestanden en overschrijvingen: Agents klimmen omhoog door bovenliggende mappen, volgen @imports, laden glob-regels pas achteraf en laten bestanden zoals AGENTS.override.md een gewone AGENTS.md overschrijven. Eén vergeten bestand in je thuismap kan elk project daaronder beïnvloeden.',
+          'Verschillen tussen agents en eigen wijzigingen van de agent: Een regel bijwerken voor Claude past Codex en Antigravity niet aan. Bovendien schrijven agents soms zelf naar hun configuratie (zoals /memory in CLAUDE.md), waardoor simpele kopieerscripts notities overschrijven of permanent uit de pas lopen.',
+          'Valkuilen van cloudopslag en meerdere besturingssystemen: Agent-bestanden synchroniseren via iCloud Drive, OneDrive of Dropbox leidt tot conflict-kopieën, kapotte symlinks tussen macOS, Windows en Linux en vastlopende scans door niet-gedownloade cloudbestanden.',
+        ],
+      },
+      {
+        id: 'why-not-dotfiles',
+        heading: 'Waarom een dotfile-manager of generator niet genoeg is',
+        paragraphs: [
+          'Een klassieke dotfile-manager is blind voor hoe AI-agents werken: hij kopieert tekst van A naar B zonder begrip van voorrangsregels, bytelimieten, lazy skills, frontmatter-verschillen of afgeschermde geheugenblokken.',
+          'Een eenrichtingsgenerator schrijft alleen bestanden weg, maar laat niet live zien wat er daadwerkelijk samenkomt uit je persoonlijke opslag, je Git-repositories en onbeheerde bestanden, laat staan dat je er harde controles op kunt draaien.',
+        ],
+        note: 'Bestanden synchroniseren is slechts het leidingwerk. De echte taak van een Agent Context Manager is begrijpen, zichtbaar maken en aantonen wat elke agent werkelijk laadt.',
+      },
+      {
+        id: 'three-boundaries',
+        heading: 'Het ontwerp met drie duidelijke grenzen',
+        paragraphs: [
+          'Cissos scheidt context in drie heldere lagen zodat niets dubbel wordt opgeslagen en projecten schoon blijven op elk systeem:',
+        ],
+        steps: [
+          'Centrale persoonlijke opslag: Je eigen regels en volledige skill-mappen (inclusief scripts en assets) staan op één overzichtelijke plek, nooit verplicht in iCloud of een vaste clouddienst, met optionele losgekoppelde Git-synchronisatie.',
+          'Live projectbestanden blijven in hun repo: Team- en projectregels (AGENTS.md, CLAUDE.md, .claude/rules/, .agents/rules/) horen in hun eigen Git-repository zodat branches, collega’s en CI altijd synchroon lopen. Cissos leest ze rechtstreeks van schijf en herkent projecten op macOS, Windows en Linux.',
+          'Lokale controle en bewijs: Een lokale hash-lockfile controleert elk gegenereerd bestand op de byte nauwkeurig. Afgebakende blokken beschermen notities van de agent, beveiligingen voorkomen overschrijven bij afwijkingen en controles vóór commit houden geheimen en privépadden buiten Git.',
+        ],
+      },
+      {
+        id: 'engineering-values',
+        heading: 'Gebouwd voor zekerheid, laag geheugengebruik en nul tokenverspilling',
+        bullets: [
+          'Geen LLM-tokens nodig: Inspecteren, vergelijken, hashen en controleren draait volledig deterministisch en lokaal. Zelfs de alleen-lezen MCP-server geeft compacte uitvoer terug zodat agents hun eigen context zuinig kunnen nakijken.',
+          'Ultralicht in gebruik: Eén gedeelde Rust-engine stuurt de CLI, lokale webinterface en MCP-server aan, goed voor enkele megabytes RAM tijdens gebruik en nul wanneer gesloten.',
+          'Open source en flexibel: Schoon opgezet voor iedereen, zonder verplichte mappenstructuur, cloud-lock-in of telemetrie.',
+        ],
+      },
+    ],
+  },
+
   privacy: {
     id: 'privacy',
     title: 'Privacybeleid',
@@ -475,7 +593,7 @@ const NL: Record<DocPageId, DocPageContent> = {
           'De centrale opslag bevat universele markdown-regels die naar elke gekozen agent worden gesynchroniseerd. Je kunt er nieuwe regels schrijven of bestaande importeren.',
         ],
         bullets: [
-          'Klik waar dan ook op een bestand om het direct op A4-papier te bewerken—een losse knop Bewerken is niet nodig.',
+          'Klik waar dan ook op een bestand om het direct op A4-papier te bewerken, zonder losse knop Bewerken.',
           'Opmaakknoppen (H1, H2, vet, cursief, code, lijsten en citaten) schakelen aan/uit en lichten mee met je cursor.',
           'Cissos slaat automatisch op zodra je even stopt met typen en bewaart 30 dagen lang herstelversies onder Geschiedenis.',
         ],
@@ -614,6 +732,65 @@ const NL: Record<DocPageId, DocPageContent> = {
 };
 
 const JA: Record<DocPageId, DocPageContent> = {
+  why: {
+    id: 'why',
+    title: 'Cissosを作った理由',
+    subtitle:
+      '複数のAIコーディングエージェントを使い分けるほど、指示ファイルはあちこちに散らばり、気づかないうちにズレていきます。Cissosは見えにくいMarkdownコンテキストを「目で見て検証できる仕組み」に変えるために生まれました。',
+    updated: UPDATED_DATE.ja,
+    sections: [
+      {
+        id: 'the-blind-spot',
+        heading: '課題：散らばって見えなくなったルールとコンテキスト',
+        paragraphs: [
+          'いまの開発現場では、Claude Code・OpenAI Codex・Gemini Antigravityのように複数のAIエージェントを併用するのが当たり前になりつつあります。しかし、それぞれが参照するグローバルフォルダ、探索順、ファイル名、スキルの配置ルールはバラバラです。',
+          '使い続けるうちに、個人のコーディング規約やUIの好み、スキル、プロジェクト固有の指示がローカルフォルダ・クラウドドライブ・多数のリポジトリに散乱していきます。どれが共有でどれが複製なのか、どこに何を書いたのかさえ追えなくなります。',
+          '結果として、各セッションで実際に何が読み込まれているのか確認できず、何も保証（アサート）できないまま勘に頼って運用する状態に陥ります。',
+        ],
+      },
+      {
+        id: 'silent-failures',
+        heading: '裏側で静かに起きているトラブル',
+        bullets: [
+          '気づかないサイズ制限と切り捨て：OpenAI Codexはプロジェクト指示がバイト上限（既定32 KiB）を超えると後半を静かに切り捨てます。Gemini Antigravityでもファイル上限（24 KB）や総トークン予算（20kトークン）を超えるとルールが参照のみに降格されます。',
+          '親ディレクトリの見落としと上書き：エージェントは親フォルダを遡って探索し、@import展開やglob条件付き読み込み、AGENTS.override.mdによる上書きを行います。ホーム直下に忘れたファイルが配下の全リポジトリに影響することもあります。',
+          'エージェント間のズレと自動編集の衝突：Claude側だけ更新してもCodexやAntigravityには反映されません。さらにClaude Codeの /memory のようにエージェント自身がファイルを書き換えるため、単純な上書きコピーではメモが消えるかズレ続けます。',
+          'クラウド同期とOS差異の落とし穴：iCloud DriveやOneDriveにエージェント設定を置くと、競合コピーの発生、macOS・Windows・Linux間のシンボリックリンク破損、未ダウンロードのクラウドプレースホルダーによる停止が起きやすくなります。',
+        ],
+      },
+      {
+        id: 'why-not-dotfiles',
+        heading: 'なぜ既存のdotfile管理ツールや生成ツールだけでは足りないのか',
+        paragraphs: [
+          '一般的なdotfile管理ツールはファイルをそのまま配置するだけで、各エージェントの読み込み優先順位、バイト上限、遅延読み込みスキル、フロントマターの違い、自動メモ保護の境界までは理解できません。',
+          'また、一方向のルール生成ツールはファイルを書き出すことはできても、個人ルール・リポジトリ内の実ファイル・未管理の親ファイルを統合し、セッションの実態を検証・アサートする「デバッガー」にはなりません。',
+        ],
+        note: 'ファイル同期は土台にすぎません。Agent Context Managerの本質は、各エージェントが実際に何を読み込むかを理解し、可視化し、証明することにあります。',
+      },
+      {
+        id: 'three-boundaries',
+        heading: '重複とズレを防ぐ3層設計',
+        paragraphs: [
+          'Cissosはコンテキストの責任範囲を3つに明確に分けることで、チーム開発でも複数OSでも破綻しない構成にしています。',
+        ],
+        steps: [
+          '共有ストア（個人ルール・スキル）：個人のルールとスクリプトやアセットを含むスキルフォルダ一式を1か所で管理します。iCloudなどの特定クラウドを強制せず、ローカル完結または任意のGitリモートで非同期同期できます。',
+          'リポジトリ内ファイルはそのまま配置：チームやプロジェクト固有のファイル（AGENTS.md・CLAUDE.md・.claude/rules/・.agents/rules/）は各Gitリポジトリ内に残し、ディスクからライブ読み込みします。ブランチやCIとズレず、macOS・Windows・Linux間でも同一プロジェクトとして認識します。',
+          'ローカル検証とロックファイル：生成先ごとにSHA-256ハッシュを記録して改変を検知します。フェンス付きブロックでエージェント自身の追記を守り、コミット前チェックでシークレットや個人パスの混入を防ぎます。',
+        ],
+      },
+      {
+        id: 'engineering-values',
+        heading: '低メモリ・トークン消費ゼロ・オープンソース設計',
+        bullets: [
+          'LLMトークン消費ゼロ：探索・差分確認・ハッシュ検証・アサーションはすべてローカルの決定的な処理で行います。読み取り専用のRust製MCPサーバーもコンパクトな構造化データだけを返し、エージェント側のトークン消費を抑えます。',
+          '極小フットプリント：単一のRustコアエンジンがCLI・ローカルWeb UI・MCPサーバーを共通駆動します。起動中でも数MBのメモリで動作し、閉じれば常駐ゼロです。',
+          '誰でも使えるオープン設計：特定のフォルダ構成やクラウドサービスを押し付けず、macOS・Windows（WSL2含む）・Linuxでそのまま再利用できます。',
+        ],
+      },
+    ],
+  },
+
   privacy: {
     id: 'privacy',
     title: 'プライバシーポリシー',
@@ -911,4 +1088,4 @@ export const DOC_PAGES: Record<ResolvedLocale, Record<DocPageId, DocPageContent>
   ja: JA,
 };
 
-export const DOC_ORDER: DocPageId[] = ['manual', 'uninstall', 'privacy', 'terms'];
+export const DOC_ORDER: DocPageId[] = ['why', 'manual', 'uninstall', 'privacy', 'terms'];

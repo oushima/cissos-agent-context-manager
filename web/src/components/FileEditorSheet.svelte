@@ -16,6 +16,7 @@
     Quote,
     RefreshCw,
     RotateCcw,
+    SquareCode,
     Undo2,
     X,
   } from '@lucide/svelte';
@@ -34,6 +35,11 @@
     putContextFile,
   } from '../lib/api';
   import { htmlElementToMarkdown, joinFrontmatter, splitFrontmatter } from '../lib/htmlToMarkdown';
+  import {
+    applyInlineMarkdownRules,
+    createCodeBlockElement,
+    handleMarkdownKeydown,
+  } from '../lib/markdownShortcuts';
   import { createSheetDrag } from '../lib/sheetDrag';
   import { localeState, t } from '../lib/i18n.svelte';
   import type { HistorySnapshot } from '../lib/types';
@@ -104,6 +110,7 @@
     bold: false,
     italic: false,
     code: false,
+    codeBlock: false,
     ul: false,
     ol: false,
     quote: false,
@@ -383,8 +390,10 @@
 
   function handleEditorInput() {
     if (!editorEl || !writable || !path) return;
+    applyInlineMarkdownRules(editorEl);
     const nextMd = joinFrontmatter(frontmatter, htmlElementToMarkdown(editorEl));
     latestMarkdown = nextMd;
+    updateActiveFormats();
     if (nextMd === savedContent) {
       if (saveTimer) {
         clearTimeout(saveTimer);
@@ -399,6 +408,20 @@
     saveTimer = setTimeout(() => {
       void persistNow(latestMarkdown, true);
     }, 650);
+  }
+
+  function handleEditorKeydown(e: KeyboardEvent) {
+    if (!editorEl || !writable) return;
+    handleMarkdownKeydown(e, editorEl, {
+      formatDoc,
+      toggleBlock,
+      wrapInlineCode,
+      insertCodeBlock,
+      notifyChanged: () => {
+        handleEditorInput();
+        updateActiveFormats();
+      },
+    });
   }
 
   function handlePaste(e: ClipboardEvent) {
@@ -424,15 +447,27 @@
     if (!editorEl) return;
     const sel = window.getSelection();
     if (!sel || !sel.anchorNode || !editorEl.contains(sel.anchorNode)) {
-      activeFmt = { h1: false, h2: false, bold: false, italic: false, code: false, ul: false, ol: false, quote: false };
+      activeFmt = {
+        h1: false,
+        h2: false,
+        bold: false,
+        italic: false,
+        code: false,
+        codeBlock: false,
+        ul: false,
+        ol: false,
+        quote: false,
+      };
       return;
     }
+    const inPre = Boolean(selectionAncestor('pre'));
     activeFmt = {
       h1: Boolean(selectionAncestor('h1')),
       h2: Boolean(selectionAncestor('h2')),
       bold: document.queryCommandState('bold'),
       italic: document.queryCommandState('italic'),
-      code: Boolean(selectionAncestor('code')),
+      code: Boolean(selectionAncestor('code')) && !inPre,
+      codeBlock: inPre,
       ul: document.queryCommandState('insertUnorderedList'),
       ol: document.queryCommandState('insertOrderedList'),
       quote: Boolean(selectionAncestor('blockquote')),
@@ -477,7 +512,7 @@
     updateActiveFormats();
   }
 
-  function toggleBlock(tag: 'h1' | 'h2' | 'blockquote') {
+  function toggleBlock(tag: 'h1' | 'h2' | 'h3' | 'blockquote') {
     if (!editorEl || !writable) return;
     editorEl.focus();
     const existing = selectionAncestor(tag);
@@ -507,6 +542,48 @@
     } else {
       document.execCommand('formatBlock', false, tag);
     }
+    handleEditorInput();
+    updateActiveFormats();
+  }
+
+  function insertCodeBlock(lang = '') {
+    if (!editorEl || !writable) return;
+    editorEl.focus();
+    const existingPre = selectionAncestor('pre');
+    if (existingPre) {
+      const p = document.createElement('p');
+      p.textContent = (existingPre.textContent ?? '').replace(/\n$/, '');
+      if (!p.textContent) p.appendChild(document.createElement('br'));
+      existingPre.replaceWith(p);
+      const sel = window.getSelection();
+      if (sel) {
+        const r = document.createRange();
+        r.selectNodeContents(p);
+        r.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(r);
+      }
+      handleEditorInput();
+      updateActiveFormats();
+      return;
+    }
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    const selectedText = range.toString();
+    const { pre, textNode } = createCodeBlockElement(lang, selectedText);
+    const currentBlock = selectionAncestor('p, div, h1, h2, h3, h4, h5, h6');
+    if (currentBlock && currentBlock !== editorEl && (!selectedText || selectedText === currentBlock.textContent)) {
+      currentBlock.replaceWith(pre);
+    } else {
+      range.deleteContents();
+      range.insertNode(pre);
+    }
+    const nextRange = document.createRange();
+    nextRange.setStart(textNode, selectedText.length);
+    nextRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nextRange);
     handleEditorInput();
     updateActiveFormats();
   }
@@ -699,8 +776,11 @@
               <button type="button" class="a4-fmt-btn" data-active={activeFmt.italic} aria-pressed={activeFmt.italic} title="Italic" aria-label="Italic" onmousedown={(e) => { e.preventDefault(); formatDoc('italic'); }}>
                 <Italic size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" data-active={activeFmt.code} aria-pressed={activeFmt.code} title="Inline code" aria-label="Inline code" onmousedown={(e) => { e.preventDefault(); wrapInlineCode(); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.code} aria-pressed={activeFmt.code} title="Inline code (`code`)" aria-label="Inline code" onmousedown={(e) => { e.preventDefault(); wrapInlineCode(); }}>
                 <Code size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.codeBlock} aria-pressed={activeFmt.codeBlock} title="Code block (```)" aria-label="Code block" onmousedown={(e) => { e.preventDefault(); insertCodeBlock(); }}>
+                <SquareCode size={16} strokeWidth={2} />
               </button>
               <button type="button" class="a4-fmt-btn" data-active={activeFmt.ul} aria-pressed={activeFmt.ul} title="Bullet list" aria-label="Bullet list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertUnorderedList'); }}>
                 <List size={16} strokeWidth={2} />
@@ -796,6 +876,7 @@
               contenteditable={writable ? 'true' : 'false'}
               spellcheck="true"
               data-placeholder="Start writing"
+              onkeydown={handleEditorKeydown}
               oninput={handleEditorInput}
               onpaste={handlePaste}
             ></article>

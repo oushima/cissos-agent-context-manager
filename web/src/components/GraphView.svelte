@@ -1,6 +1,7 @@
 <script lang="ts">
   import { ChartBar, CircleDot, FilePenLine, FileStack, Search, Share2, X } from '@lucide/svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import InfoButton from './InfoButton.svelte';
   import MorphTabs from './MorphTabs.svelte';
   import type { ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatTokens } from '../lib/api';
@@ -204,6 +205,7 @@
             ariaLabel="Overlap chart mode"
           />
         {/if}
+        <InfoButton topic="overlap" variant="subtle" />
       </div>
     </div>
 

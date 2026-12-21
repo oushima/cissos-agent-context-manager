@@ -29,7 +29,7 @@ function escapeInlineCode(text: string): string {
 
 function serializeInline(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) {
-    return node.nodeValue ?? '';
+    return (node.nodeValue ?? '').replace(/\u200B/g, '');
   }
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return '';
@@ -112,7 +112,7 @@ function serializeTable(table: HTMLElement): string {
 
 function serializeBlock(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) {
-    return (node.nodeValue ?? '').trim();
+    return (node.nodeValue ?? '').replace(/\u200B/g, '').trim();
   }
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
@@ -131,7 +131,7 @@ function serializeBlock(node: Node): string {
     const codeEl = el.querySelector('code');
     const langMatch = codeEl?.className.match(/language-([\w-]+)/);
     const lang = langMatch ? langMatch[1] : '';
-    const raw = (codeEl?.textContent ?? el.textContent ?? '').replace(/\n$/, '');
+    const raw = (codeEl?.textContent ?? el.textContent ?? '').replace(/\u200B/g, '').replace(/\n$/, '');
     const maxRun = Math.max(2, ...(raw.match(/`+/g) ?? []).map((s) => s.length));
     const fence = '`'.repeat(Math.max(3, maxRun + 1));
     return `${fence}${lang}\n${raw}\n${fence}`;

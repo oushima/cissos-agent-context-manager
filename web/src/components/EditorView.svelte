@@ -3,6 +3,7 @@
   import type { SyncStatus } from '../lib/types';
   import MorphTabs from './MorphTabs.svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import InfoButton from './InfoButton.svelte';
   import {
     getStoreFile,
     postAdopt,
@@ -249,6 +250,7 @@
           <Save size={17} strokeWidth={1.9} />
           {saving ? t('sync.saving') : t('editor.saveLocal')}
         </button>
+        <InfoButton topic="store" />
       </div>
     </div>
 

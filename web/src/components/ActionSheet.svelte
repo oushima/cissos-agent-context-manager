@@ -12,6 +12,7 @@
     subtitle?: string;
     maxWidthClass?: string;
     onClose: () => void;
+    headerActions?: Snippet;
     children: Snippet;
     footer?: Snippet;
   }
@@ -22,6 +23,7 @@
     subtitle,
     maxWidthClass = 'md:max-w-[28rem]',
     onClose,
+    headerActions,
     children,
     footer,
   }: Props = $props();
@@ -153,10 +155,15 @@
       >
         <div class="flex items-center justify-between gap-3">
           <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight min-w-0 truncate">{title}</h3>
-          <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
-            <X size={17} strokeWidth={2} />
-            {t('common.close')}
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            {#if headerActions}
+              {@render headerActions()}
+            {/if}
+            <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
+              <X size={17} strokeWidth={2} />
+              {t('common.close')}
+            </button>
+          </div>
         </div>
         {#if subtitle}
           <p class="text-[14px] text-[var(--text-secondary)] m-0 leading-relaxed">{subtitle}</p>

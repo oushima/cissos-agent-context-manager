@@ -3,7 +3,10 @@
   import { Download, FilePenLine, GitCompareArrows, ListChecks, ShieldAlert, Upload } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import CopyPromptButton from './CopyPromptButton.svelte';
+  import InfoButton from './InfoButton.svelte';
   import MotionBanner from './MotionBanner.svelte';
+  import { buildDriftPrompt, buildFindingPrompt } from '../lib/agentPrompts';
   import type { CheckReport, ContextEntry, DiffReport, InspectReport, PlanReport } from '../lib/types';
   import {
     fileName,
@@ -167,6 +170,7 @@
           <Upload size={17} strokeWidth={1.9} />
           {t('parity.apply')}
         </button>
+        <InfoButton topic="parity" />
       </div>
     </div>
 
@@ -220,6 +224,20 @@
                       <Download size={16} strokeWidth={1.9} />
                       {t('common.pull')}
                     </button>
+                  {/if}
+                  {#if entry.sync_state !== 'verified'}
+                    <CopyPromptButton
+                      prompt={buildDriftPrompt({
+                        name: row.name,
+                        scope: row.scope,
+                        agentLabel: a.label,
+                        path: entry.path,
+                        syncState: entry.sync_state,
+                        projectPath: report?.project.path ?? '',
+                      })}
+                      size="sm"
+                      iconOnly={true}
+                    />
                   {/if}
                 </div>
               {/if}
@@ -287,6 +305,19 @@
                           Pull
                         </button>
                       {/if}
+                      {#if entry.sync_state !== 'verified'}
+                        <CopyPromptButton
+                          prompt={buildDriftPrompt({
+                            name: row.name,
+                            scope: row.scope,
+                            agentLabel: a.label,
+                            path: entry.path,
+                            syncState: entry.sync_state,
+                            projectPath: report?.project.path ?? '',
+                          })}
+                          size="sm"
+                        />
+                      {/if}
                     </div>
                   </div>
                 {:else}
@@ -311,15 +342,18 @@
       </div>
       <div class="space-y-2">
         {#each check.findings as f}
-          <div class="flex flex-wrap items-center gap-2.5 text-[13px] p-3 surface-soft">
-            <span class="pill {f.severity === 'error' ? 'pill-err' : 'pill-warn'}">{f.code}</span>
-            {#if f.agent}
-              <span class="pill pill-neutral mono">{f.agent}</span>
-            {/if}
-            <span class="text-[var(--text-primary)]">{f.message}</span>
-            {#if f.path}
-              <span class="mono text-[12px] text-[var(--text-muted)] break-all">{fileName(f.path)}{f.line ? `:${f.line}` : ''}</span>
-            {/if}
+          <div class="flex flex-wrap items-center justify-between gap-2.5 text-[13px] p-3 surface-soft">
+            <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+              <span class="pill {f.severity === 'error' ? 'pill-err' : 'pill-warn'}">{f.code}</span>
+              {#if f.agent}
+                <span class="pill pill-neutral mono">{f.agent}</span>
+              {/if}
+              <span class="text-[var(--text-primary)]">{f.message}</span>
+              {#if f.path}
+                <span class="mono text-[12px] text-[var(--text-muted)] break-all">{fileName(f.path)}{f.line ? `:${f.line}` : ''}</span>
+              {/if}
+            </div>
+            <CopyPromptButton prompt={buildFindingPrompt(f, report?.project.path ?? '')} size="sm" />
           </div>
         {/each}
       </div>

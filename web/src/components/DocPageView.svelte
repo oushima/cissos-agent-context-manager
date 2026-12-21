@@ -6,6 +6,7 @@
     Copy,
     FileText,
     Info,
+    Lightbulb,
     ShieldCheck,
     Trash2,
   } from '@lucide/svelte';
@@ -26,7 +27,14 @@
 
   const page = $derived(DOC_PAGES[localeState.resolved][docId]);
 
-  const metaByDoc: Record<DocPageId, { icon: typeof BookOpen; labelKey: 'footer.manual' | 'footer.uninstall' | 'footer.privacy' | 'footer.terms' }> = {
+  const metaByDoc: Record<
+    DocPageId,
+    {
+      icon: typeof BookOpen;
+      labelKey: 'footer.why' | 'footer.manual' | 'footer.uninstall' | 'footer.privacy' | 'footer.terms';
+    }
+  > = {
+    why: { icon: Lightbulb, labelKey: 'footer.why' },
     manual: { icon: BookOpen, labelKey: 'footer.manual' },
     uninstall: { icon: Trash2, labelKey: 'footer.uninstall' },
     privacy: { icon: ShieldCheck, labelKey: 'footer.privacy' },

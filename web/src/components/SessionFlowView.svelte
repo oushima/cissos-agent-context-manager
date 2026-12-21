@@ -4,6 +4,9 @@
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import CopyPromptButton from './CopyPromptButton.svelte';
+  import InfoButton from './InfoButton.svelte';
+  import { buildBudgetPrompt, buildEntryPrompt } from '../lib/agentPrompts';
   import type { AgentReport, ContextEntry, InspectReport } from '../lib/types';
   import { agentColor, fileName, formatBytes, formatExactBytes, formatTokens, prefersReducedMotion, shortPath } from '../lib/api';
   import { loadModeInfo, originInfo, syncStateInfo } from '../lib/plainTerms';
@@ -104,9 +107,21 @@
     return 'pill-neutral';
   }
 
-  function pct(used: number, budget?: number): number {
+  const ADVISORY_TOKEN_TARGET = 15_000;
+
+  function rawPct(used: number, budget?: number): number {
     if (!budget || budget <= 0) return 0;
-    return Math.min(100, Math.round((used / budget) * 100));
+    return Math.round((used / budget) * 100);
+  }
+
+  function barPct(used: number, budget?: number): number {
+    return Math.min(100, rawPct(used, budget));
+  }
+
+  function meterColor(pct: number): string {
+    if (pct >= 90) return 'var(--err)';
+    if (pct >= 70) return 'var(--warn)';
+    return 'var(--ok)';
   }
 
   async function selectNode(agent: AgentReport, entry: ContextEntry, openSheet = false) {
@@ -131,10 +146,12 @@
 {:else}
   <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px] min-w-0">
     <div class="space-y-5 min-w-0">
-      {#each lanes as lane (lane.agent.agent)}
+      {#each lanes as lane, laneIdx (lane.agent.agent)}
         {@const a = lane.agent}
-        {@const bPct = pct(a.total_bytes, a.budget_bytes)}
-        {@const tPct = pct(a.total_est_tokens, a.budget_est_tokens)}
+        {@const bPctRaw = rawPct(a.total_bytes, a.budget_bytes)}
+        {@const bPctBar = barPct(a.total_bytes, a.budget_bytes)}
+        {@const tPctRaw = rawPct(a.total_est_tokens, a.budget_est_tokens)}
+        {@const tPctBar = barPct(a.total_est_tokens, a.budget_est_tokens)}
         <section class="surface-pill-card overflow-hidden">
           <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
             <div class="flex items-center gap-3 min-w-0">
@@ -158,17 +175,32 @@
                     {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
                     <span class="text-[var(--text-muted)]"> · {formatTokens(a.total_est_tokens)}</span>
                   </span>
-                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{bPct}%">
+                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{bPctRaw}%">
                     <span
-                      class="block h-full rounded-full transition-[width] duration-300"
-                      style="width: {bPct}%; background: {over > 0 || bPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="width: {bPctBar}%; background: {over > 0 ? 'var(--err)' : meterColor(bPctRaw)}"
                     ></span>
                   </span>
+                  <span
+                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style="color: {over > 0 ? 'var(--err)' : meterColor(bPctRaw)};"
+                  >{bPctRaw}%</span>
                 </span>
                 {#if over > 0}
                   <span class="pill pill-err !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">
                     {t('flow.overBy', { size: formatBytes(over) })}
                   </span>
+                  <CopyPromptButton
+                    prompt={buildBudgetPrompt({
+                      agentId: a.agent,
+                      agentDisplay: a.display_name,
+                      usedLabel: formatBytes(a.total_bytes),
+                      limitLabel: formatBytes(a.budget_bytes),
+                      overLabel: t('flow.overBy', { size: formatBytes(over) }),
+                      projectPath: report?.project.path ?? '',
+                    })}
+                    size="md"
+                  />
                 {/if}
               {:else if a.budget_est_tokens}
                 {@const overTok = a.total_est_tokens - a.budget_est_tokens}
@@ -176,25 +208,57 @@
                   <span>
                     {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
                   </span>
-                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{tPct}%">
+                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{tPctRaw}%">
                     <span
-                      class="block h-full rounded-full transition-[width] duration-300"
-                      style="width: {tPct}%; background: {overTok > 0 || tPct >= 90 ? 'var(--err)' : agentColor(a.agent)}"
+                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="width: {tPctBar}%; background: {overTok > 0 ? 'var(--err)' : meterColor(tPctRaw)}"
                     ></span>
                   </span>
+                  <span
+                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style="color: {overTok > 0 ? 'var(--err)' : meterColor(tPctRaw)};"
+                  >{tPctRaw}%</span>
                 </span>
                 {#if overTok > 0}
                   <span class="pill pill-err !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold">{t('flow.overLimit')}</span>
+                  <CopyPromptButton
+                    prompt={buildBudgetPrompt({
+                      agentId: a.agent,
+                      agentDisplay: a.display_name,
+                      usedLabel: formatTokens(a.total_est_tokens),
+                      limitLabel: a.budget_est_tokens.toLocaleString('en-US'),
+                      overLabel: t('flow.overLimit'),
+                      projectPath: report?.project.path ?? '',
+                    })}
+                    size="md"
+                  />
                 {/if}
               {:else}
+                {@const advPctRaw = rawPct(a.total_est_tokens, ADVISORY_TOKEN_TARGET)}
+                {@const advPctBar = barPct(a.total_est_tokens, ADVISORY_TOKEN_TARGET)}
                 <span
-                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num"
-                  title={formatExactBytes(a.total_bytes)}
+                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5"
+                  title="{formatExactBytes(a.total_bytes)} · Advisory context target: {ADVISORY_TOKEN_TARGET.toLocaleString('en-US')} tokens (no hard cutoff)"
                 >
-                  {t('flow.loaded', { size: formatBytes(a.total_bytes) })}
-                  <span class="opacity-45">·</span>
-                  {formatTokens(a.total_est_tokens)}
+                  <span>
+                    {formatBytes(a.total_bytes)}
+                    <span class="opacity-45"> · </span>
+                    {t('flow.ofTarget', { used: formatTokens(a.total_est_tokens), target: ADVISORY_TOKEN_TARGET.toLocaleString('en-US') })}
+                  </span>
+                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{advPctRaw}%">
+                    <span
+                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="width: {advPctBar}%; background: {meterColor(advPctRaw)}"
+                    ></span>
+                  </span>
+                  <span
+                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style="color: {meterColor(advPctRaw)};"
+                  >{advPctRaw}%</span>
                 </span>
+              {/if}
+              {#if laneIdx === 0}
+                <InfoButton topic="flow" variant="subtle" />
               {/if}
             </div>
           </div>
@@ -498,16 +562,31 @@
               <div class="text-[11px] mono break-all text-[var(--text-secondary)] surface-soft p-2.5">{selected.entry.symlink_target}</div>
             </div>
           {/if}
-          {#if onOpenFile}
-            <button
-              type="button"
-              class="btn btn-primary w-full"
-              onclick={() => onOpenFile?.(selected.entry.path, selected.entry.skill?.name ?? fileName(selected.entry.path))}
-            >
-              <FilePenLine size={17} strokeWidth={1.9} />
-              {t('flow.openDoc')}
-            </button>
-          {/if}
+          <div class="space-y-2">
+            {#if onOpenFile}
+              <button
+                type="button"
+                class="btn btn-primary w-full"
+                onclick={() => onOpenFile?.(selected.entry.path, selected.entry.skill?.name ?? fileName(selected.entry.path))}
+              >
+                <FilePenLine size={17} strokeWidth={1.9} />
+                {t('flow.openDoc')}
+              </button>
+            {/if}
+            <CopyPromptButton
+              prompt={buildEntryPrompt({
+                agentId: selected.agent.agent,
+                agentDisplay: selected.agent.display_name,
+                path: selected.entry.path,
+                loadMode: selected.entry.load_mode,
+                syncState: selected.entry.sync_state,
+                bytesLabel: formatBytes(selected.entry.loaded_bytes),
+                projectPath: report?.project.path ?? '',
+              })}
+              size="md"
+              fullWidth={true}
+            />
+          </div>
         </div>
       {:else}
         <div class="surface-soft p-5 text-center space-y-3">
@@ -567,10 +646,24 @@
       {/if}
     {/if}
     {#snippet footer()}
+      {#if selected}
+        <CopyPromptButton
+          prompt={buildEntryPrompt({
+            agentId: selected.agent.agent,
+            agentDisplay: selected.agent.display_name,
+            path: selected.entry.path,
+            loadMode: selected.entry.load_mode,
+            syncState: selected.entry.sync_state,
+            bytesLabel: formatBytes(selected.entry.loaded_bytes),
+            projectPath: report?.project.path ?? '',
+          })}
+          size="md"
+        />
+      {/if}
       {#if selected && onOpenFile}
         <button
           type="button"
-          class="btn btn-primary w-full"
+          class="btn btn-primary flex-1"
           onclick={() => {
             const p = selected.entry.path;
             const t = selected.entry.skill?.name ?? fileName(p);

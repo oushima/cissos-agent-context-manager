@@ -2,6 +2,8 @@
   import { AlertCircle, CheckCircle2, FilePenLine, GitCompareArrows, Sparkles } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import CopyPromptButton from './CopyPromptButton.svelte';
+  import { buildAllFindingsPrompt, buildFindingPrompt } from '../lib/agentPrompts';
   import { fileName } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
   import type { CheckReport, Finding } from '../lib/types';
@@ -9,13 +11,14 @@
   interface Props {
     open: boolean;
     check: CheckReport | null;
+    projectPath: string;
     onClose: () => void;
     onOpenFile: (path: string, title?: string) => void;
     onOpenParity: () => void;
     onAutoFix: () => void;
   }
 
-  let { open, check, onClose, onOpenFile, onOpenParity, onAutoFix }: Props = $props();
+  let { open, check, projectPath, onClose, onOpenFile, onOpenParity, onAutoFix }: Props = $props();
 
   const AGENT_NAMES: Record<string, string> = {
     claude: 'Claude Code',
@@ -56,11 +59,19 @@
       </div>
     </div>
   {:else}
-    <div class="surface-soft p-4 flex items-start gap-3 border-[var(--accent)] bg-[var(--accent-soft)]">
-      <Sparkles size={19} strokeWidth={1.9} style="color: var(--accent);" class="shrink-0 mt-0.5" />
-      <p class="text-[14px] text-[var(--text-primary)] m-0 leading-relaxed">
-        {t('findings.canFixHint')}
-      </p>
+    <div class="surface-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent)] bg-[var(--accent-soft)]">
+      <div class="flex items-start gap-3 min-w-0">
+        <Sparkles size={19} strokeWidth={1.9} style="color: var(--accent);" class="shrink-0 mt-0.5" />
+        <p class="text-[14px] text-[var(--text-primary)] m-0 leading-relaxed">
+          {t('findings.canFixHint')}
+        </p>
+      </div>
+      <CopyPromptButton
+        prompt={buildAllFindingsPrompt(check.findings, projectPath)}
+        label={t('prompt.askAll')}
+        size="sm"
+        className="self-start sm:self-center"
+      />
     </div>
 
     <div class="space-y-2.5">
@@ -82,21 +93,24 @@
                 </span>
               {/if}
             </div>
-            {#if f.path}
-              <button
-                type="button"
-                class="btn btn-sm !min-w-0 !px-3.5 shrink-0"
-                onclick={() => {
-                  if (!f.path) return;
-                  const target = f.path;
-                  onClose();
-                  onOpenFile(target, fileName(target));
-                }}
-              >
-                <FilePenLine size={16} strokeWidth={1.9} />
-                {t('findings.openFile')}
-              </button>
-            {/if}
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <CopyPromptButton prompt={buildFindingPrompt(f, projectPath)} size="sm" />
+              {#if f.path}
+                <button
+                  type="button"
+                  class="btn btn-sm !min-w-0 !px-3.5 shrink-0"
+                  onclick={() => {
+                    if (!f.path) return;
+                    const target = f.path;
+                    onClose();
+                    onOpenFile(target, fileName(target));
+                  }}
+                >
+                  <FilePenLine size={16} strokeWidth={1.9} />
+                  {t('findings.openFile')}
+                </button>
+              {/if}
+            </div>
           </div>
 
           <div class="text-[15px] font-medium text-[var(--text-primary)] leading-snug">

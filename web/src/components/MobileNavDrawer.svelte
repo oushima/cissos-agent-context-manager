@@ -8,6 +8,7 @@
     FileText,
     HardDrive,
     Layers,
+    Lightbulb,
     Monitor,
     Moon,
     Plus,
@@ -81,9 +82,10 @@
 
   const docs: Array<{
     id: DocPageId;
-    labelKey: 'footer.manual' | 'footer.uninstall' | 'footer.privacy' | 'footer.terms';
+    labelKey: 'footer.why' | 'footer.manual' | 'footer.uninstall' | 'footer.privacy' | 'footer.terms';
     icon: typeof BookOpen;
   }> = [
+    { id: 'why', labelKey: 'footer.why', icon: Lightbulb },
     { id: 'manual', labelKey: 'footer.manual', icon: BookOpen },
     { id: 'uninstall', labelKey: 'footer.uninstall', icon: Trash2 },
     { id: 'privacy', labelKey: 'footer.privacy', icon: ShieldCheck },
