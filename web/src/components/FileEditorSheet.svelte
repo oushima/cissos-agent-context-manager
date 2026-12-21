@@ -51,6 +51,10 @@
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
   let editorEl = $state<HTMLElement | null>(null);
+  let statusPillEl = $state<HTMLElement | null>(null);
+  let statusInnerEl = $state<HTMLElement | null>(null);
+  let lastStatusWidth = 0;
+  let lastStatusKey = 'saved';
 
   const sheetDrag = createSheetDrag({
     getPanel: () => panelEl,
@@ -141,6 +145,9 @@
     rendered = true;
     await tick();
     if (prefersReducedMotion()) return;
+    if (statusPillEl && statusInnerEl) {
+      lastStatusWidth = Math.ceil(statusInnerEl.getBoundingClientRect().width) + 2;
+    }
     const mobile = window.innerWidth < 768;
     if (backdropEl) {
       animate(backdropEl, { opacity: [0, 1] }, { duration: 0.2, ease: 'easeOut' });
@@ -230,6 +237,63 @@
       loadError = friendlyError(e, 'Could not open file.');
     }
   }
+
+  const statusKey = $derived(
+    !writable ? 'readonly' : saveState === 'saving' || saveState === 'pending' ? 'saving' : saveState === 'error' ? 'error' : 'saved'
+  );
+
+  const statusPillClass = $derived(
+    statusKey === 'readonly'
+      ? 'pill-warn'
+      : statusKey === 'saving'
+        ? 'pill-accent'
+        : statusKey === 'error'
+          ? 'pill-err cursor-pointer'
+          : 'pill-neutral'
+  );
+
+  async function morphStatusPill(nextKey: string) {
+    if (!statusPillEl || !statusInnerEl) return;
+    if (nextKey === lastStatusKey) return;
+    const prevW = lastStatusWidth || statusPillEl.getBoundingClientRect().width;
+    lastStatusKey = nextKey;
+    await tick();
+    if (!statusPillEl || !statusInnerEl) return;
+    // Measure natural target width without flashing the layout.
+    const nextW = Math.ceil(statusInnerEl.getBoundingClientRect().width) + 2; // +2px for 1px borders
+    lastStatusWidth = nextW;
+    if (prefersReducedMotion() || prevW <= 0 || Math.abs(nextW - prevW) < 1) {
+      statusPillEl.style.width = '';
+      return;
+    }
+    statusPillEl.style.width = `${prevW}px`;
+    animate(
+      statusInnerEl,
+      { opacity: [0.35, 1], transform: ['translateY(2px)', 'translateY(0px)'] },
+      { duration: 0.2, ease: 'easeOut' }
+    );
+    const ctrl = animate(
+      statusPillEl,
+      { width: [`${prevW}px`, `${nextW}px`] },
+      { type: 'spring', stiffness: 420, damping: 36, mass: 0.9 }
+    );
+    ctrl.finished
+      .then(() => {
+        if (statusPillEl && lastStatusKey === nextKey) {
+          statusPillEl.style.width = '';
+        }
+      })
+      .catch(() => {});
+  }
+
+  $effect(() => {
+    const key = statusKey;
+    if (rendered) {
+      void morphStatusPill(key);
+    } else {
+      lastStatusKey = key;
+    }
+  });
 
   $effect(() => {
     if (open) {
@@ -632,29 +696,35 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          {#if !writable}
-            <span class="pill pill-warn">Read-only</span>
-          {:else if saveState === 'saving' || saveState === 'pending'}
-            <span class="pill pill-accent" title="Changes are saved automatically to disk with a 30-day Time Machine snapshot">
-              <LoaderCircle size={15} strokeWidth={2} class="animate-spin shrink-0" />
-              Saving
+          <button
+            bind:this={statusPillEl}
+            type="button"
+            disabled={statusKey !== 'error'}
+            class="pill !px-0 !gap-0 justify-center overflow-hidden shrink-0 transition-[background-color,border-color,color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] {statusPillClass} {statusKey === 'error' ? '' : '!cursor-default'}"
+            title={statusKey === 'error'
+              ? saveError ?? 'Retry auto-save'
+              : statusKey === 'readonly'
+                ? 'This file is read-only'
+                : 'Changes are saved automatically to disk with a 30-day Time Machine snapshot'}
+            onclick={() => {
+              if (statusKey === 'error') void persistNow(latestMarkdown, true);
+            }}
+          >
+            <span bind:this={statusInnerEl} class="inline-flex items-center gap-1.5 px-[13px] whitespace-nowrap">
+              {#if statusKey === 'readonly'}
+                Read-only
+              {:else if statusKey === 'saving'}
+                <LoaderCircle size={15} strokeWidth={2} class="animate-spin shrink-0" />
+                Saving
+              {:else if statusKey === 'error'}
+                <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
+                Retry save
+              {:else}
+                <Check size={15} strokeWidth={2.2} style="color: var(--ok);" class="shrink-0" />
+                Saves automatically
+              {/if}
             </span>
-          {:else if saveState === 'error'}
-            <button
-              type="button"
-              class="pill pill-err cursor-pointer"
-              title={saveError ?? 'Retry auto-save'}
-              onclick={() => void persistNow(latestMarkdown, true)}
-            >
-              <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
-              Retry save
-            </button>
-          {:else}
-            <span class="pill pill-neutral" title="Any edit you make is saved automatically with a 30-day Time Machine snapshot">
-              <Check size={15} strokeWidth={2.2} style="color: var(--ok);" class="shrink-0" />
-              Saves automatically
-            </span>
-          {/if}
+          </button>
 
           {#if canUndo && tab === 'document'}
             <button type="button" class="btn btn-sm !min-w-0 !px-3.5" onclick={() => void undoLastChange()}>
