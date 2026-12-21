@@ -60,8 +60,8 @@
     </div>
   {:else}
     <div class="surface-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent)] bg-[var(--accent-soft)]">
-      <div class="flex items-start gap-3 min-w-0">
-        <Sparkles size={19} strokeWidth={1.9} style="color: var(--accent);" class="shrink-0 mt-0.5" />
+      <div class="flex items-center gap-3 min-w-0">
+        <Sparkles size={21} strokeWidth={2} style="color: var(--accent);" class="shrink-0" />
         <p class="text-[14px] text-[var(--text-primary)] m-0 leading-relaxed">
           {t('findings.canFixHint')}
         </p>

@@ -132,8 +132,8 @@
         </p>
 
         {#if docId === 'uninstall'}
-          <div class="surface-soft p-4 flex items-start gap-3 border-[var(--info)] bg-[var(--info-soft)] mt-2">
-            <Info size={18} strokeWidth={1.9} style="color: var(--info);" class="shrink-0 mt-0.5" />
+          <div class="surface-soft p-4 flex items-center gap-3 border-[var(--info)] bg-[var(--info-soft)] mt-2">
+            <Info size={21} strokeWidth={2} style="color: var(--info);" class="shrink-0" />
             <p class="text-[14px] text-[var(--text-primary)] leading-relaxed m-0">
               {t('docs.copyHint')}
             </p>
@@ -200,8 +200,8 @@
             {/if}
 
             {#if sec.note}
-              <div class="surface-soft px-4 py-3 text-[14px] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2.5">
-                <Info size={16} strokeWidth={1.9} style="color: var(--info);" class="shrink-0 mt-0.5" />
+              <div class="surface-soft px-4 py-3 text-[14px] text-[var(--text-secondary)] leading-relaxed flex items-center gap-3">
+                <Info size={21} strokeWidth={2} style="color: var(--info);" class="shrink-0" />
                 <span>{sec.note}</span>
               </div>
             {/if}
