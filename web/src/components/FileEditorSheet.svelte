@@ -33,6 +33,7 @@
     putContextFile,
   } from '../lib/api';
   import { htmlElementToMarkdown, joinFrontmatter, splitFrontmatter } from '../lib/htmlToMarkdown';
+  import { createSheetDrag } from '../lib/sheetDrag';
   import type { HistorySnapshot } from '../lib/types';
 
   interface Props {
@@ -50,6 +51,12 @@
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
   let editorEl = $state<HTMLElement | null>(null);
+
+  const sheetDrag = createSheetDrag({
+    getPanel: () => panelEl,
+    getBackdrop: () => backdropEl,
+    onDismiss: () => void requestClose(),
+  });
 
   let tab = $state<'document' | 'history'>('document');
   let loading = $state(false);
@@ -69,6 +76,17 @@
 
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let saveSeq = 0;
+
+  let activeFmt = $state({
+    h1: false,
+    h2: false,
+    bold: false,
+    italic: false,
+    code: false,
+    ul: false,
+    ol: false,
+    quote: false,
+  });
 
   const canUndo = $derived(writable && (latestMarkdown !== savedContent || undoStack.length > 0));
   const tabOptions = $derived([
@@ -153,12 +171,17 @@
       );
     }
     if (panelEl) {
+      const startTransform = mobile
+        ? panelEl.style.transform && panelEl.style.transform !== 'none'
+          ? panelEl.style.transform
+          : 'translateY(0%)'
+        : 'translateX(0%)';
       jobs.push(
         animate(
           panelEl,
           mobile
-            ? { opacity: [1, 0.5], transform: ['translateY(0%)', 'translateY(100%)'] }
-            : { opacity: [1, 0.7], transform: ['translateX(0%)', 'translateX(100%)'] },
+            ? { opacity: [1, 0.5], transform: [startTransform, 'translateY(100%)'] }
+            : { opacity: [1, 0.7], transform: [startTransform, 'translateX(100%)'] },
           { type: 'spring', visualDuration: 0.2, bounce: 0 }
         ).finished.catch(() => {})
       );
@@ -227,10 +250,13 @@
         void requestClose();
       }
     };
+    const onSel = () => updateActiveFormats();
     document.addEventListener('keydown', onKey);
+    document.addEventListener('selectionchange', onSel);
     return () => {
       if (saveTimer) clearTimeout(saveTimer);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('selectionchange', onSel);
     };
   });
 
@@ -298,16 +324,119 @@
     document.execCommand('insertText', false, text);
   }
 
+  function selectionAncestor(selector: string): HTMLElement | null {
+    if (!editorEl) return null;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return null;
+    let node: Node | null = sel.anchorNode;
+    if (!node || !editorEl.contains(node)) return null;
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    if (!(node instanceof HTMLElement)) return null;
+    const hit = node.closest(selector);
+    return hit instanceof HTMLElement && editorEl.contains(hit) ? hit : null;
+  }
+
+  function updateActiveFormats() {
+    if (!editorEl) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.anchorNode || !editorEl.contains(sel.anchorNode)) {
+      activeFmt = { h1: false, h2: false, bold: false, italic: false, code: false, ul: false, ol: false, quote: false };
+      return;
+    }
+    activeFmt = {
+      h1: Boolean(selectionAncestor('h1')),
+      h2: Boolean(selectionAncestor('h2')),
+      bold: document.queryCommandState('bold'),
+      italic: document.queryCommandState('italic'),
+      code: Boolean(selectionAncestor('code')),
+      ul: document.queryCommandState('insertUnorderedList'),
+      ol: document.queryCommandState('insertOrderedList'),
+      quote: Boolean(selectionAncestor('blockquote')),
+    };
+  }
+
+  function unwrapElement(el: HTMLElement) {
+    const sel = window.getSelection();
+    const savedRange = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : null;
+    const parent = el.parentNode;
+    if (!parent) return;
+    const firstMoved = el.firstChild;
+    const lastMoved = el.lastChild;
+    while (el.firstChild) {
+      parent.insertBefore(el.firstChild, el);
+    }
+    parent.removeChild(el);
+    if (sel && firstMoved && lastMoved) {
+      try {
+        if (savedRange && savedRange.startContainer !== el && savedRange.endContainer !== el) {
+          sel.removeAllRanges();
+          sel.addRange(savedRange);
+        } else {
+          const range = document.createRange();
+          range.setStartBefore(firstMoved);
+          range.setEndAfter(lastMoved);
+          range.collapse(false);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+      } catch {
+        // Ignore stale range restore errors.
+      }
+    }
+  }
+
   function formatDoc(cmd: string, value?: string) {
     if (!editorEl || !writable) return;
     editorEl.focus();
     document.execCommand(cmd, false, value);
     handleEditorInput();
+    updateActiveFormats();
+  }
+
+  function toggleBlock(tag: 'h1' | 'h2' | 'blockquote') {
+    if (!editorEl || !writable) return;
+    editorEl.focus();
+    const existing = selectionAncestor(tag);
+    if (existing) {
+      if (tag === 'blockquote') {
+        const hasBlock = Array.from(existing.children).some((c) =>
+          ['p', 'div', 'ul', 'ol', 'h1', 'h2', 'h3', 'pre'].includes(c.tagName.toLowerCase())
+        );
+        if (!hasBlock && editorEl && existing.parentNode === editorEl) {
+          const p = document.createElement('p');
+          while (existing.firstChild) p.appendChild(existing.firstChild);
+          existing.replaceWith(p);
+          const sel = window.getSelection();
+          if (sel) {
+            const r = document.createRange();
+            r.selectNodeContents(p);
+            r.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        } else {
+          unwrapElement(existing);
+        }
+      } else {
+        document.execCommand('formatBlock', false, 'p');
+      }
+    } else {
+      document.execCommand('formatBlock', false, tag);
+    }
+    handleEditorInput();
+    updateActiveFormats();
   }
 
   function wrapInlineCode() {
     if (!editorEl || !writable) return;
     editorEl.focus();
+    const existing = selectionAncestor('code');
+    if (existing && !existing.closest('pre')) {
+      unwrapElement(existing);
+      handleEditorInput();
+      updateActiveFormats();
+      return;
+    }
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return;
     const range = sel.getRangeAt(0);
@@ -321,6 +450,7 @@
     sel.removeAllRanges();
     sel.addRange(range);
     handleEditorInput();
+    updateActiveFormats();
   }
 
   async function undoLastChange() {
@@ -433,8 +563,14 @@
     >
       <div class="md:hidden sheet-handle absolute top-1.5 left-1/2 -translate-x-1/2 !m-0 pointer-events-none" aria-hidden="true"></div>
 
-      <!-- Top drawer header (uniform 16px concentric padding around 42px Close pill) -->
-      <header class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--bg-surface)]">
+      <!-- Top drawer header (uniform 16px concentric padding around 42px Close pill; drag down on mobile to dismiss) -->
+      <header
+        class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--bg-surface)] touch-none md:touch-auto select-none md:select-auto"
+        onpointerdown={sheetDrag.onPointerDown}
+        onpointermove={sheetDrag.onPointerMove}
+        onpointerup={sheetDrag.onPointerUp}
+        onpointercancel={sheetDrag.onPointerCancel}
+      >
         <div class="flex items-start gap-3 min-w-0 flex-1">
           <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
             <FileText size={22} strokeWidth={1.9} class="opacity-80" />
@@ -466,29 +602,29 @@
           />
 
           {#if tab === 'document' && writable && !loading && !loadError}
-            <div class="hidden sm:inline-flex items-center gap-0.5 px-1.5 h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)]" role="toolbar" aria-label="Text formatting">
-              <button type="button" class="a4-fmt-btn" title="Heading 1" aria-label="Heading 1" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'h1'); }}>
+            <div class="hidden sm:inline-flex items-center gap-0.5 p-[3px] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)]" role="toolbar" aria-label="Text formatting">
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.h1} aria-pressed={activeFmt.h1} title="Heading 1" aria-label="Heading 1" onmousedown={(e) => { e.preventDefault(); toggleBlock('h1'); }}>
                 <Heading1 size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Heading 2" aria-label="Heading 2" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'h2'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.h2} aria-pressed={activeFmt.h2} title="Heading 2" aria-label="Heading 2" onmousedown={(e) => { e.preventDefault(); toggleBlock('h2'); }}>
                 <Heading2 size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Bold" aria-label="Bold" onmousedown={(e) => { e.preventDefault(); formatDoc('bold'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.bold} aria-pressed={activeFmt.bold} title="Bold" aria-label="Bold" onmousedown={(e) => { e.preventDefault(); formatDoc('bold'); }}>
                 <Bold size={16} strokeWidth={2.2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Italic" aria-label="Italic" onmousedown={(e) => { e.preventDefault(); formatDoc('italic'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.italic} aria-pressed={activeFmt.italic} title="Italic" aria-label="Italic" onmousedown={(e) => { e.preventDefault(); formatDoc('italic'); }}>
                 <Italic size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Inline code" aria-label="Inline code" onmousedown={(e) => { e.preventDefault(); wrapInlineCode(); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.code} aria-pressed={activeFmt.code} title="Inline code" aria-label="Inline code" onmousedown={(e) => { e.preventDefault(); wrapInlineCode(); }}>
                 <Code size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Bullet list" aria-label="Bullet list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertUnorderedList'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.ul} aria-pressed={activeFmt.ul} title="Bullet list" aria-label="Bullet list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertUnorderedList'); }}>
                 <List size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Numbered list" aria-label="Numbered list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertOrderedList'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.ol} aria-pressed={activeFmt.ol} title="Numbered list" aria-label="Numbered list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertOrderedList'); }}>
                 <ListOrdered size={16} strokeWidth={2} />
               </button>
-              <button type="button" class="a4-fmt-btn" title="Blockquote" aria-label="Blockquote" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'blockquote'); }}>
+              <button type="button" class="a4-fmt-btn" data-active={activeFmt.quote} aria-pressed={activeFmt.quote} title="Blockquote" aria-label="Blockquote" onmousedown={(e) => { e.preventDefault(); toggleBlock('blockquote'); }}>
                 <Quote size={16} strokeWidth={2} />
               </button>
             </div>

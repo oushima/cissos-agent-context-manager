@@ -3,6 +3,7 @@
   import { X } from '@lucide/svelte';
   import { onMount, tick, type Snippet } from 'svelte';
   import { prefersReducedMotion } from '../lib/api';
+  import { createSheetDrag } from '../lib/sheetDrag';
 
   interface Props {
     open: boolean;
@@ -28,6 +29,12 @@
   let closing = false;
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
+
+  const sheetDrag = createSheetDrag({
+    getPanel: () => panelEl,
+    getBackdrop: () => backdropEl,
+    onDismiss: () => onClose(),
+  });
 
   async function runEnter() {
     closing = false;
@@ -64,12 +71,17 @@
       );
     }
     if (panelEl) {
+      const startTransform = mobile
+        ? panelEl.style.transform && panelEl.style.transform !== 'none'
+          ? panelEl.style.transform
+          : 'translateY(0%)'
+        : 'scale(1) translateY(0px)';
       jobs.push(
         animate(
           panelEl,
           mobile
-            ? { opacity: [1, 0.5], transform: ['translateY(0%)', 'translateY(100%)'] }
-            : { opacity: [1, 0], transform: ['scale(1) translateY(0px)', 'scale(0.95) translateY(8px)'] },
+            ? { opacity: [1, 0.5], transform: [startTransform, 'translateY(100%)'] }
+            : { opacity: [1, 0], transform: [startTransform, 'scale(0.95) translateY(8px)'] },
           { type: 'spring', visualDuration: 0.18, bounce: 0 }
         ).finished.catch(() => {})
       );
@@ -131,7 +143,13 @@
       style="padding-bottom: env(safe-area-inset-bottom, 0px);"
     >
       <div class="md:hidden sheet-handle absolute top-1.5 left-1/2 -translate-x-1/2 !m-0 pointer-events-none" aria-hidden="true"></div>
-      <div class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3">
+      <div
+        class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 touch-none md:touch-auto select-none md:select-auto"
+        onpointerdown={sheetDrag.onPointerDown}
+        onpointermove={sheetDrag.onPointerMove}
+        onpointerup={sheetDrag.onPointerUp}
+        onpointercancel={sheetDrag.onPointerCancel}
+      >
         <div class="min-w-0">
           <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight">{title}</h3>
           {#if subtitle}

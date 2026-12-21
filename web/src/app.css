@@ -816,6 +816,9 @@ textarea:focus:not([readonly]) {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 1.5px 6px;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .a4-prose pre {
   font-family: var(--mono);
@@ -866,10 +869,10 @@ textarea:focus:not([readonly]) {
   pointer-events: none;
 }
 .a4-fmt-btn {
-  height: 32px;
-  min-width: 32px;
-  padding: 0 7px;
-  border-radius: 8px;
+  height: var(--h-tab-inner);
+  width: var(--h-tab-inner);
+  padding: 0;
+  border-radius: 9999px;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
@@ -884,6 +887,10 @@ textarea:focus:not([readonly]) {
 .a4-fmt-btn:hover {
   background: var(--bg-subtle);
   color: var(--text-primary);
+}
+.a4-fmt-btn[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* Mobile-only native floating bottom tab bar */
@@ -935,8 +942,8 @@ textarea:focus:not([readonly]) {
 }
 
 .sheet-handle {
-  width: 38px;
-  height: 4px;
+  width: 56px;
+  height: 5px;
   border-radius: 9999px;
   background: var(--border-strong);
   margin: 0 auto 14px;
