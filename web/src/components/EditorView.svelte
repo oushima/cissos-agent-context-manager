@@ -211,7 +211,7 @@
         />
         <button
           type="button"
-          class="pill !h-[var(--h-control)] !px-4 !text-[var(--text-ui)] cursor-pointer transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--text-muted)] {syncPillClass}"
+          class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-ui)] cursor-pointer transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--text-muted)] {syncPillClass}"
           title={syncTooltip(syncStatus?.label)}
           onclick={() => onOpenSync?.()}
         >

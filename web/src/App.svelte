@@ -570,7 +570,7 @@
             {#if check}
               <button
                 type="button"
-                class="pill !h-[var(--h-control)] !px-4 !text-[var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+                class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
                 onclick={() => (findingsOpen = true)}
                 title={t('findings.title')}
               >
