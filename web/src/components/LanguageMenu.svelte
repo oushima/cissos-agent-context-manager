@@ -101,7 +101,7 @@
 <div class="relative shrink-0" bind:this={rootEl}>
   <button
     type="button"
-    class="btn !h-9 !min-w-0 !px-2.5 sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 gap-2"
+    class="btn !h-9 !min-w-0 !px-2.5 sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 gap-1.5 sm:gap-2"
     aria-haspopup="menu"
     aria-expanded={open || mobileSheetOpen}
     aria-label={t('lang.aria')}

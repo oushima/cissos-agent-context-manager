@@ -177,16 +177,16 @@
   });
 </script>
 
-<div class="space-y-5">
-  <section class="surface-pill-card p-[var(--card-pad)] space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
+<div class="space-y-5 min-w-0 w-full max-w-full">
+  <section class="surface-pill-card p-[var(--card-pad)] space-y-5 min-w-0 w-full max-w-full overflow-x-clip">
+    <div class="flex flex-wrap items-center justify-between gap-3 min-w-0">
+      <div class="min-w-0">
         <h2 class="text-[20px] font-bold tracking-tight m-0">{t('graph.title')}</h2>
         <p class="text-[15px] text-[var(--text-secondary)] leading-relaxed m-0 mt-0.5">
           {t('graph.subtitle')}
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
         <span class="pill pill-neutral num">
           <FileStack size={15} strokeWidth={1.9} class="shrink-0 opacity-75" />
           {t('graph.unique', { n: data.entries.length })}
@@ -213,7 +213,10 @@
       </div>
     {:else if mode === 'upset' || data.agents.length !== 3}
       <!-- Scientific UpSet Plot (Lex et al., IEEE TVCG): exact cardinality bars + dot intersection matrix -->
-      <div class="surface-soft p-5 sm:p-6 overflow-x-auto">
+      <div
+        class="surface-soft p-4 sm:p-6 overflow-x-auto min-w-0 w-full max-w-full"
+        style="-webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; touch-action: pan-x pan-y;"
+      >
         <div class="min-w-[600px] max-w-[920px] mx-auto grid grid-cols-[248px_1fr] gap-x-6 gap-y-4 items-end">
           <!-- Top-left legend header -->
           <div class="pb-1">
@@ -324,20 +327,20 @@
       </div>
 
       <!-- Compact mobile summary pills for effortless 1-tap intersection switching -->
-      <div class="md:hidden -mx-4 px-4 scroll-px-4 overflow-x-auto flex items-center gap-2 snap-strip">
+      <div class="md:hidden -mx-[var(--card-pad)] px-[var(--card-pad)] scroll-px-[var(--card-pad)] items-center gap-2 snap-strip">
         <button
           type="button"
-          class="btn btn-sm snap-start shrink-0 !min-w-0 !px-3 {selectedMask === null ? 'btn-primary' : ''}"
+          class="btn btn-sm snap-start shrink-0 !min-w-0 !px-3.5 {selectedMask === null ? 'btn-primary' : ''}"
           onclick={() => (selectedMask = null)}
         >All ({data.entries.length})</button>
         {#each data.buckets as bucket (bucket.maskKey)}
           <button
             type="button"
-            class="btn btn-sm snap-start shrink-0 !min-w-0 !px-3 {selectedMask === bucket.maskKey ? 'btn-primary' : ''}"
+            class="btn btn-sm snap-start shrink-0 !min-w-0 !px-3.5 {selectedMask === bucket.maskKey ? 'btn-primary' : ''}"
             onclick={() => toggleMask(bucket.maskKey)}
           >{bucketLabel(bucket.agents)} ({bucket.entries.length})</button>
         {/each}
-        <div class="shrink-0 w-1" aria-hidden="true"></div>
+        <div class="shrink-0 w-[var(--card-pad)]" aria-hidden="true"></div>
       </div>
     {:else}
       <!-- Interactive 3-Set Geometric Venn Diagram -->
@@ -403,18 +406,18 @@
   </section>
 
   <!-- Synchronized Entry Explorer for the Selected Intersection -->
-  <section class="surface-pill-card p-[var(--card-pad)] space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5">
+  <section class="surface-pill-card p-[var(--card-pad)] space-y-4 min-w-0 w-full max-w-full overflow-x-clip">
+    <div class="flex flex-wrap items-center justify-between gap-3 min-w-0">
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
         <h3 class="text-[18px] font-bold tracking-tight m-0">
           {activeBucket ? bucketLabel(activeBucket.agents) : t('graph.allEntries')}
         </h3>
-        <span class="pill pill-neutral num">{t('graph.shown', { n: visibleEntries.length })}</span>
+        <span class="pill pill-neutral num shrink-0">{t('graph.shown', { n: visibleEntries.length })}</span>
         {#if activeBucket}
-          <button type="button" class="btn btn-sm !min-w-0 !px-3" onclick={() => (selectedMask = null)}>{t('graph.showAll')}</button>
+          <button type="button" class="btn btn-sm !min-w-0 !px-3 shrink-0" onclick={() => (selectedMask = null)}>{t('graph.showAll')}</button>
         {/if}
       </div>
-      <div class="relative w-full sm:w-64">
+      <div class="relative w-full sm:w-64 min-w-0">
         <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
         <input
           type="search"
@@ -441,11 +444,11 @@
         {t('graph.empty')}
       </div>
     {:else}
-      <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 min-w-0 w-full">
         {#each visibleEntries as entry (entry.key)}
           <button
             type="button"
-            class="group surface-soft p-4 text-left flex flex-col gap-3 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
+            class="group surface-soft p-4 text-left flex flex-col gap-3 min-w-0 w-full max-w-full overflow-hidden transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
             onclick={() => onOpenFile?.(entry.path, entry.label)}
           >
             <div class="min-w-0 w-full">

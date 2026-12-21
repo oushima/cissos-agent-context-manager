@@ -649,6 +649,10 @@ textarea:focus:not([readonly]) {
 .snap-strip {
   display: flex;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }

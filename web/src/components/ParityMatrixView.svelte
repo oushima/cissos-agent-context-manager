@@ -188,8 +188,8 @@
         <div class="space-y-2">
           {#each agentIds as a (a.id)}
             {@const entry = row.byAgent[a.id]}
-            <div class="surface-soft p-3 flex items-center justify-between gap-2">
-              <div class="min-w-0">
+            <div class="surface-soft p-3 flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 text-[14px] font-semibold truncate">
                   <AgentIcon agent={a.id} size={17} />
                   <span class="truncate">{a.label}</span>

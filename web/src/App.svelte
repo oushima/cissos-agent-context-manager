@@ -420,31 +420,33 @@
       class="cissos-header-inner max-w-[1440px] mx-auto w-full"
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
     >
-      <div class="flex items-center gap-3 min-w-0 shrink">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
         <!-- Cissos sculpted halftone ivy app icon (click returns to main workspace) -->
         <button
           type="button"
-          class="flex items-center gap-2.5 border-0 bg-transparent p-0 cursor-pointer shrink-0 text-[var(--text-primary)]"
+          class="flex items-center gap-2 sm:gap-2.5 border-0 bg-transparent p-0 cursor-pointer shrink-0 text-[var(--text-primary)]"
           onclick={() => void closeDoc()}
           aria-label="Cissos home"
         >
           <img
             src="/cissos-icon-192.png"
             alt="Cissos"
-            class="w-8 h-8 rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
+            class="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] sm:rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
             width="32"
             height="32"
           />
-          <span class="font-display font-bold text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+          <span class="font-display font-bold text-[19px] sm:text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
         </button>
-        <ProfileMenu
-          {profiles}
-          value={activeProfile}
-          onChange={(next, updated) => {
-            if (updated) profiles = updated;
-            activeProfile = next;
-          }}
-        />
+        <div class="hidden sm:block shrink-0">
+          <ProfileMenu
+            {profiles}
+            value={activeProfile}
+            onChange={(next, updated) => {
+              if (updated) profiles = updated;
+              activeProfile = next;
+            }}
+          />
+        </div>
         {#if syncStatus}
           <button
             type="button"
@@ -466,7 +468,7 @@
         {/if}
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {#if liveConnected}
           <span class="hidden xl:inline-flex pill pill-ok" title="Event-driven live updates active (zero polling)">
             <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
@@ -476,7 +478,7 @@
         {#if !isInstalled}
           <button
             type="button"
-            class="btn btn-primary !min-w-0 !px-3 sm:!px-4 shrink-0"
+            class="btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 shrink-0"
             aria-label={t('pwa.installAria')}
             title={t('pwa.installAria')}
             onclick={() => void triggerInstall()}
@@ -503,7 +505,7 @@
     {/if}
 
     {#if activeDoc}
-      <div bind:this={viewContainer}>
+      <div bind:this={viewContainer} class="min-w-0 w-full">
         <DocPageView
           docId={activeDoc}
           onBack={() => void closeDoc()}
@@ -511,28 +513,56 @@
         />
       </div>
     {:else}
-      <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
-      <div class="md:hidden surface px-4 py-3.5 flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
-          <div class="text-[14px] font-semibold num truncate mt-0.5">
-            {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
+      <!-- Mobile-only compact summary strip (includes profile switcher on narrow phones so header never collides) -->
+      <div class="md:hidden surface px-4 py-3.5 space-y-2.5 min-w-0 w-full">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0">
+            <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
+            <div class="text-[14px] font-semibold num truncate mt-0.5">
+              {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
+            </div>
           </div>
+          {#if check}
+            <button
+              type="button"
+              class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+              onclick={() => (findingsOpen = true)}
+              title={t('findings.title')}
+            >
+              {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
+            </button>
+          {/if}
         </div>
-        {#if check}
-          <button
-            type="button"
-            class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
-            onclick={() => (findingsOpen = true)}
-            title={t('findings.title')}
-          >
-            {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-          </button>
-        {/if}
+        <div class="sm:hidden pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
+          <ProfileMenu
+            {profiles}
+            value={activeProfile}
+            onChange={(next, updated) => {
+              if (updated) profiles = updated;
+              activeProfile = next;
+            }}
+          />
+          {#if syncStatus}
+            <button
+              type="button"
+              class="btn !h-9 !min-w-0 !px-3.5 text-[13.5px] font-medium shrink-0"
+              onclick={() => (syncSheetOpen = true)}
+            >
+              {#if syncStatus.label === 'synced'}
+                <Cloud size={16} strokeWidth={1.9} style="color: var(--ok);" class="shrink-0" />
+              {:else if syncStatus.label === 'conflict'}
+                <CloudAlert size={16} strokeWidth={1.9} style="color: var(--err);" class="shrink-0" />
+              {:else}
+                <HardDrive size={16} strokeWidth={1.9} class="opacity-65 shrink-0" />
+              {/if}
+              {syncDisplayLabel(syncStatus.label)}
+            </button>
+          {/if}
+        </div>
       </div>
 
       <!-- Navigation & Filters Card -->
-      <section class="surface-pill-card p-[var(--card-pad)] space-y-3 md:space-y-4">
+      <section class="surface-pill-card p-[var(--card-pad)] space-y-3 md:space-y-4 min-w-0 w-full">
         <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
         <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-3 min-w-0">
@@ -572,7 +602,7 @@
         </div>
 
         <!-- Responsive filter grid (symmetrical on iPhone SE 375px and desktop 1440px) -->
-        <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
+        <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center min-w-0">
           <SelectMenu
             ariaLabel="Project directory"
             options={projects.map((p) => ({
@@ -619,7 +649,7 @@
           </div>
 
           <!-- Horizontal scroll-snap safe margin pair on narrow phones (prevents chip #1 touching x=0) -->
-          <div class="-mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 overflow-x-auto flex items-center snap-strip">
+          <div class="-mx-[var(--card-pad)] px-[var(--card-pad)] scroll-px-[var(--card-pad)] sm:mx-0 sm:px-0 sm:scroll-px-0 items-center snap-strip min-w-0">
             <MorphTabs
               options={agentOptions}
               value={agentFilter}
@@ -627,7 +657,7 @@
               variant="surface"
               ariaLabel={t('flow.agent')}
             />
-            <div class="shrink-0 w-1 sm:hidden" aria-hidden="true"></div>
+            <div class="shrink-0 w-[var(--card-pad)] sm:hidden" aria-hidden="true"></div>
           </div>
 
           <button
@@ -647,7 +677,7 @@
         </div>
       {/if}
 
-      <div bind:this={viewContainer}>
+      <div bind:this={viewContainer} class="min-w-0 w-full">
         {#if view === 'flow'}
           <SessionFlowView
             {report}

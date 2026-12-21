@@ -129,7 +129,7 @@
     {t('flow.loading')}
   </div>
 {:else}
-  <div class="grid gap-5 lg:grid-cols-[1fr_336px]">
+  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px] min-w-0">
     <div class="space-y-5 min-w-0">
       {#each lanes as lane (lane.agent.agent)}
         {@const a = lane.agent}
