@@ -547,8 +547,11 @@
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         {#if liveConnected}
-          <span class="hidden xl:inline-flex pill pill-ok" title="Event-driven live updates active (zero polling)">
-            <span class="swatch-dot !w-1.5 !h-1.5" style="background: currentColor;"></span>
+          <span
+            class="hidden xl:inline-flex pill pill-ok !h-[var(--h-control)] !px-3.5 !text-[length:var(--text-meta)] !font-semibold shrink-0"
+            title="Event-driven live updates active (zero polling)"
+          >
+            <span class="swatch-dot !w-2 !h-2" style="background: currentColor;"></span>
             {t('nav.live')}
           </span>
         {/if}
