@@ -198,9 +198,11 @@
       return;
     }
     activeDoc = doc;
-    const targetPath = `/${doc}`;
-    if (window.location.pathname !== targetPath) {
-      window.history.pushState({ doc }, '', targetPath);
+    if (!IS_DEMO) {
+      const targetPath = `/${doc}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ doc }, '', targetPath);
+      }
     }
     window.scrollTo({ top: 0 });
     await tick();
@@ -216,7 +218,7 @@
   async function closeDoc() {
     if (!activeDoc) return;
     activeDoc = null;
-    if (window.location.pathname !== '/') {
+    if (!IS_DEMO && window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }
     window.scrollTo({ top: 0 });
@@ -497,22 +499,23 @@
 
   {#if IS_DEMO}
     <div
-      class="cissos-demo-banner w-full border-b border-[var(--border)] bg-[var(--accent)] text-[var(--accent-text)] relative z-[41]"
-      style="padding-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px) * 0.3, 18px));"
+      class="cissos-demo-banner relative overflow-hidden w-full border-b border-black/10 text-[var(--err-text)] z-[41]"
+      style="background: var(--err); padding-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px) * 0.3, 18px));"
       role="status"
     >
+      <span class="cissos-demo-shimmer pointer-events-none" aria-hidden="true"></span>
       <div
-        class="max-w-[1440px] mx-auto px-4 md:px-7 py-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[13px] leading-snug text-center"
+        class="relative z-10 max-w-[1440px] mx-auto px-4 md:px-7 py-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[13px] leading-snug text-center"
       >
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.06em] border border-current/25">
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.06em] border border-white/35 bg-white/10">
           {t('demo.badge')}
         </span>
-        <span class="font-medium opacity-95">{t('demo.text')}</span>
+        <span class="font-medium">{t('demo.text')}</span>
         <a
           href="https://github.com/oushima/cissos-agent-context-manager#quick-start"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[var(--bg-surface)] text-[var(--text-primary)] no-underline hover:opacity-90 transition-opacity shrink-0"
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-white text-[#18181b] no-underline hover:opacity-90 transition-opacity shrink-0"
         >
           {t('demo.cta')}
         </a>

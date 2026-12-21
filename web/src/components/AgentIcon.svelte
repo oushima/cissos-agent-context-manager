@@ -14,10 +14,11 @@
   // claude symbol (100%x100%, 39.7% ink, blend 0.815) -> 0.96
   // codex cropped (98.4%x98.4%, 66.8% ink, blend 0.901) -> 0.87
   // antigravity arch (100%x92.2%, 29.6% ink, blend 0.733) -> 1.06
+  const base = import.meta.env.BASE_URL;
   const ICONS: Record<string, { src: string; scale: number }> = {
-    claude: { src: '/icons/claude.svg', scale: 0.96 },
-    codex: { src: '/icons/codex.svg', scale: 0.87 },
-    antigravity: { src: '/icons/antigravity.svg', scale: 1.06 },
+    claude: { src: `${base}icons/claude.svg`, scale: 0.96 },
+    codex: { src: `${base}icons/codex.svg`, scale: 0.87 },
+    antigravity: { src: `${base}icons/antigravity.svg`, scale: 1.06 },
   };
 
   const icon = $derived(ICONS[agent]);

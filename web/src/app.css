@@ -236,6 +236,37 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   padding-top: 0;
 }
 
+/* Smooth zero-gradient shimmer sheen gliding across the GUI Demo banner */
+.cissos-demo-shimmer {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -30%;
+  width: 24%;
+  background: rgba(255, 255, 255, 0.14);
+  filter: blur(18px);
+  transform: skewX(-22deg) translateX(-100%);
+  animation: cissos-demo-sheen 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes cissos-demo-sheen {
+  0% {
+    transform: skewX(-22deg) translateX(-120%);
+  }
+  58%,
+  100% {
+    transform: skewX(-22deg) translateX(620%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cissos-demo-shimmer {
+    animation: none;
+    display: none;
+  }
+}
+
 .cissos-header-inner {
   height: 54px;
   display: flex;

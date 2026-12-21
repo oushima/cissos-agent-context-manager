@@ -1,4 +1,6 @@
 <script lang="ts">
+  const base = import.meta.env.BASE_URL;
+
   interface Props {
     sizeClass?: string;
     radiusClass?: string;
@@ -17,14 +19,14 @@
 </script>
 
 <img
-  src="/cissos-icon-192.png"
+  src="{base}cissos-icon-192.png"
   {alt}
   class="brand-icon-light {sizeClass} {radiusClass} shrink-0 {border ? 'border border-[var(--border)]' : ''} bg-white"
   width={px}
   height={px}
 />
 <img
-  src="/cissos-icon-dark-192.png"
+  src="{base}cissos-icon-dark-192.png"
   {alt}
   class="brand-icon-dark {sizeClass} {radiusClass} shrink-0 {border ? 'border border-[var(--border)]' : ''} bg-[#111113]"
   width={px}

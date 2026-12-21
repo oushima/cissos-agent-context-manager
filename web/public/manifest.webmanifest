@@ -11,19 +11,19 @@
   "theme_color": "#0A0A0B",
   "icons": [
     {
-      "src": "/cissos-icon-192.png",
+      "src": "./cissos-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/cissos-icon-512.png",
+      "src": "./cissos-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/cissos-icon-maskable-512.png",
+      "src": "./cissos-icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

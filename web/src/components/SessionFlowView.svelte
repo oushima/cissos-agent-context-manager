@@ -465,7 +465,7 @@
                 {#if a.agent === 'claude' || a.agent === 'codex' || a.agent === 'antigravity'}
                   {@const icoSize = a.agent === 'claude' ? 21 : a.agent === 'codex' ? 19 : 23}
                   <image
-                    href="/icons/{a.agent}.svg"
+                    href="{import.meta.env.BASE_URL}icons/{a.agent}.svg"
                     x={lane.agentX + 32 - icoSize / 2}
                     y={lane.midY - icoSize / 2}
                     width={icoSize}
