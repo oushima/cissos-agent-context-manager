@@ -15,7 +15,6 @@
   let { profiles, value, onChange }: Props = $props();
   let open = $state(false);
   let rendered = $state(false);
-  let mobileSheetOpen = $state(false);
   let createOpen = $state(false);
   let newName = $state('');
   let creating = $state(false);
@@ -73,22 +72,16 @@
   }
 
   function toggleTrigger() {
-    if (window.innerWidth < 768) {
-      mobileSheetOpen = true;
-      return;
-    }
     if (open) void closeMenu();
     else void openMenu();
   }
 
   function pick(profile: string) {
     onChange(profile);
-    mobileSheetOpen = false;
     void closeMenu();
   }
 
   function openCreate() {
-    mobileSheetOpen = false;
     void closeMenu();
     newName = '';
     formError = null;
@@ -138,23 +131,23 @@
     type="button"
     class="btn !h-9 !min-w-0 !px-3.5 md:!h-[var(--h-control)] md:!px-4 gap-2"
     aria-haspopup="menu"
-    aria-expanded={open || mobileSheetOpen}
+    aria-expanded={open}
     aria-label="Rule profile"
     title="Switch or create rule profiles"
     onclick={toggleTrigger}
   >
     <Layers size={17} strokeWidth={1.9} class="opacity-70 shrink-0" />
     <span class="truncate max-w-[92px] sm:max-w-none">{currentLabel}</span>
-    <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 shrink-0 {open || mobileSheetOpen ? 'rotate-180' : ''}" />
+    <ChevronDown size={16} strokeWidth={1.9} class="opacity-65 transition-transform duration-150 shrink-0 {open ? 'rotate-180' : ''}" />
   </button>
 
-  <!-- Tablet & Desktop custom animated dropdown -->
+  <!-- Custom animated dropdown menu across desktop, tablet, and mobile -->
   {#if rendered}
     <div
       bind:this={menuEl}
       role="menu"
       aria-label="Rule profiles"
-      class="hidden md:block theme-menu absolute left-0 mt-2 w-60 max-w-[calc(100vw-24px)] p-1.5 space-y-1 z-50"
+      class="theme-menu absolute left-0 mt-2 w-60 max-w-[calc(100vw-24px)] p-1.5 space-y-1 z-50"
       style="transform-origin: top left;"
     >
       {#each normalizedProfiles as prof (prof)}
@@ -196,42 +189,6 @@
     </div>
   {/if}
 </div>
-
-<!-- Mobile native slide-up profile picker -->
-<ActionSheet
-  open={mobileSheetOpen}
-  title={t('profile.title')}
-  subtitle={t('profile.subtitle')}
-  onClose={() => (mobileSheetOpen = false)}
->
-  <div class="space-y-2">
-    {#each normalizedProfiles as prof (prof)}
-      {@const active = prof === value}
-      <button
-        type="button"
-        class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-[var(--r-inner)] border text-left transition-colors {active
-          ? 'bg-[var(--accent-soft)] border-[var(--accent)]'
-          : 'bg-[var(--bg-subtle)] border-[var(--border)]'}"
-        onclick={() => pick(prof)}
-      >
-        <div class="min-w-0 flex-1">
-          <div class="text-[15px] font-semibold truncate">{formatLabel(prof)}</div>
-          <div class="text-[13px] text-[var(--text-muted)]">
-            {prof === 'personal' ? t('profile.defaultDesc') : t('profile.customDesc')}
-          </div>
-        </div>
-        {#if active}
-          <svg class="w-4 h-4 shrink-0" style="color: var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 6 9 17l-5-5" />
-          </svg>
-        {/if}
-      </button>
-    {/each}
-  </div>
-  {#snippet footer()}
-    <button type="button" class="btn btn-primary w-full" onclick={openCreate}>{t('profile.new')}</button>
-  {/snippet}
-</ActionSheet>
 
 <!-- Cross-device Create Profile modal/sheet -->
 <ActionSheet
