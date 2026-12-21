@@ -233,10 +233,33 @@
               >
                 <span class="text-[13px] font-semibold num text-[var(--text-primary)]">{bucket.entries.length}</span>
                 <div class="w-full max-w-[36px] flex-1 flex items-end justify-center">
-                  <div
-                    class="w-full rounded-t-[10px] rounded-b-[4px] transition-all duration-200"
-                    style="height: {hPct}%; background: {active ? 'var(--accent)' : bucket.shared ? 'var(--ht-pink)' : agentColor(bucket.agents[0])};"
-                  ></div>
+                  {#if !active && !bucket.shared && (bucket.agents[0] === 'antigravity' || bucket.agents[0] === 'codex')}
+                    <svg class="w-full rounded-t-[10px] rounded-b-[4px] block overflow-hidden transition-all duration-200" style="height: {hPct}%;" viewBox="0 0 36 100" preserveAspectRatio="none" aria-hidden="true">
+                      <defs>
+                        {#if bucket.agents[0] === 'antigravity'}
+                          <linearGradient id="upset-bar-ag" x1="0" y1="1" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#3186FF" />
+                            <stop offset="28%" stop-color="#00B95C" />
+                            <stop offset="52%" stop-color="#FFE432" />
+                            <stop offset="76%" stop-color="#FC413D" />
+                            <stop offset="100%" stop-color="#3186FF" />
+                          </linearGradient>
+                        {:else}
+                          <linearGradient id="upset-bar-cx" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#B1A7FF" />
+                            <stop offset="50%" stop-color="#7A9DFF" />
+                            <stop offset="100%" stop-color="#3941FF" />
+                          </linearGradient>
+                        {/if}
+                      </defs>
+                      <rect x="0" y="0" width="36" height="100" fill={bucket.agents[0] === 'antigravity' ? 'url(#upset-bar-ag)' : 'url(#upset-bar-cx)'} />
+                    </svg>
+                  {:else}
+                    <div
+                      class="w-full rounded-t-[10px] rounded-b-[4px] transition-all duration-200"
+                      style="height: {hPct}%; background: {active ? 'var(--accent)' : bucket.shared ? 'var(--ht-pink)' : agentColor(bucket.agents[0])};"
+                    ></div>
+                  {/if}
                 </div>
               </button>
             {/each}
@@ -253,7 +276,30 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <div class="w-12 h-2 rounded-full bg-[var(--border)] overflow-hidden">
-                    <div class="h-full rounded-full" style="width: {wPct}%; background: {ag.color};"></div>
+                    {#if ag.id === 'antigravity' || ag.id === 'codex'}
+                      <svg class="w-full h-full block" viewBox="0 0 48 8" preserveAspectRatio="none" aria-hidden="true">
+                        <defs>
+                          {#if ag.id === 'antigravity'}
+                            <linearGradient id="set-bar-ag" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#3186FF" />
+                              <stop offset="28%" stop-color="#00B95C" />
+                              <stop offset="52%" stop-color="#FFE432" />
+                              <stop offset="76%" stop-color="#FC413D" />
+                              <stop offset="100%" stop-color="#3186FF" />
+                            </linearGradient>
+                          {:else}
+                            <linearGradient id="set-bar-cx" x1="0" y1="0" x2="1" y2="0">
+                              <stop offset="0%" stop-color="#B1A7FF" />
+                              <stop offset="50%" stop-color="#7A9DFF" />
+                              <stop offset="100%" stop-color="#3941FF" />
+                            </linearGradient>
+                          {/if}
+                        </defs>
+                        <rect x="0" y="0" width={(wPct / 100) * 48} height="8" rx="4" fill={ag.id === 'antigravity' ? 'url(#set-bar-ag)' : 'url(#set-bar-cx)'} />
+                      </svg>
+                    {:else}
+                      <div class="h-full rounded-full" style="width: {wPct}%; background: {ag.color};"></div>
+                    {/if}
                   </div>
                   <span class="text-[14px] num text-[var(--text-secondary)] w-6 text-right">{ag.count}</span>
                 </div>
@@ -324,10 +370,24 @@
       <!-- Interactive 3-Set Geometric Venn Diagram -->
       <div class="surface-soft p-4 sm:p-6 flex flex-col items-center">
         <svg class="block w-full max-w-[500px] h-auto" viewBox="0 0 500 380" role="img" aria-label="Three-agent overlap Venn diagram">
+          <defs>
+            <linearGradient id="venn-ag" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3186FF" />
+              <stop offset="28%" stop-color="#00B95C" />
+              <stop offset="52%" stop-color="#FFE432" />
+              <stop offset="76%" stop-color="#FC413D" />
+              <stop offset="100%" stop-color="#3186FF" />
+            </linearGradient>
+            <linearGradient id="venn-cx" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#B1A7FF" />
+              <stop offset="50%" stop-color="#7A9DFF" />
+              <stop offset="100%" stop-color="#3941FF" />
+            </linearGradient>
+          </defs>
           <!-- Three overlapping translucent agent circles -->
-          <circle cx="250" cy="155" r="106" fill={data.agents[0].color} fill-opacity="0.14" stroke={data.agents[0].color} stroke-width="2" />
-          <circle cx="192" cy="242" r="106" fill={data.agents[1].color} fill-opacity="0.14" stroke={data.agents[1].color} stroke-width="2" />
-          <circle cx="308" cy="242" r="106" fill={data.agents[2].color} fill-opacity="0.14" stroke={data.agents[2].color} stroke-width="2" />
+          <circle cx="250" cy="155" r="106" fill={data.agents[0].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[0].id === 'codex' ? 'url(#venn-cx)' : data.agents[0].color} fill-opacity="0.14" stroke={data.agents[0].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[0].id === 'codex' ? 'url(#venn-cx)' : data.agents[0].color} stroke-width="2" />
+          <circle cx="192" cy="242" r="106" fill={data.agents[1].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[1].id === 'codex' ? 'url(#venn-cx)' : data.agents[1].color} fill-opacity="0.14" stroke={data.agents[1].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[1].id === 'codex' ? 'url(#venn-cx)' : data.agents[1].color} stroke-width="2" />
+          <circle cx="308" cy="242" r="106" fill={data.agents[2].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[2].id === 'codex' ? 'url(#venn-cx)' : data.agents[2].color} fill-opacity="0.14" stroke={data.agents[2].id === 'antigravity' ? 'url(#venn-ag)' : data.agents[2].id === 'codex' ? 'url(#venn-cx)' : data.agents[2].color} stroke-width="2" />
 
           <!-- Outer agent titles (never overlap counts) -->
           <text x="250" y="34" text-anchor="middle" fill="var(--text-primary)" font-size="14" font-weight="700" font-family="var(--font-display)">
@@ -426,25 +486,28 @@
         {#each visibleEntries as entry (entry.key)}
           <button
             type="button"
-            class="surface-soft p-3.5 text-left flex flex-col justify-between gap-2.5 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
+            class="group surface-soft p-4 text-left flex flex-col justify-between gap-3 transition-[border-color,background-color] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-tint)] cursor-pointer"
             onclick={() => onOpenFile?.(entry.path, entry.label)}
           >
-            <div class="min-w-0 w-full flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="mono text-[14px] font-semibold truncate">{entry.label}</div>
-                <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
-                  {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
-                </div>
+            <div class="min-w-0 w-full">
+              <div class="mono text-[14.5px] font-semibold truncate">{entry.label}</div>
+              <div class="text-[13px] text-[var(--text-muted)] mt-0.5 num">
+                {entry.kind} · {entry.scope} · {formatBytes(entry.loadedBytes)} · {formatTokens(entry.estTokens)}
               </div>
-              <FilePenLine size={17} strokeWidth={1.9} class="shrink-0 opacity-60 mt-0.5" />
             </div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              {#each entry.agents as agId (agId)}
-                <span class="pill pill-neutral !px-2.5 !text-[12px]">
-                  <AgentIcon agent={agId} size={15} />
-                  {agentName(agId)}
-                </span>
-              {/each}
+            <div class="w-full flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                {#each entry.agents as agId (agId)}
+                  <span class="pill pill-neutral !px-2.5 !text-[12.5px]">
+                    <AgentIcon agent={agId} size={15} />
+                    {agentName(agId)}
+                  </span>
+                {/each}
+              </div>
+              <span class="pill shrink-0 bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)] group-hover:border-[var(--accent)] group-hover:text-[var(--accent)] transition-colors !px-3 !font-semibold">
+                <FilePenLine size={15} strokeWidth={1.9} />
+                Open
+              </span>
             </div>
           </button>
         {/each}

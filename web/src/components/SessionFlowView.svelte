@@ -167,9 +167,10 @@
                       </linearGradient>
                       <linearGradient id="bar-grad-antigravity-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stop-color="#3186FF" />
-                        <stop offset="38%" stop-color="#00B95C" />
-                        <stop offset="72%" stop-color="#FBBC04" />
-                        <stop offset="100%" stop-color="#FC413D" />
+                        <stop offset="28%" stop-color="#00B95C" />
+                        <stop offset="52%" stop-color="#FFE432" />
+                        <stop offset="76%" stop-color="#FC413D" />
+                        <stop offset="100%" stop-color="#3186FF" />
                       </linearGradient>
                     </defs>
                     <rect x="0" y="0" width="96" height="8" rx="4" fill="var(--border)" />
@@ -195,9 +196,10 @@
                       </linearGradient>
                       <linearGradient id="bar-grad-antigravity-{a.agent}" x1="0" y1="0" x2="96" y2="0" gradientUnits="userSpaceOnUse">
                         <stop offset="0%" stop-color="#3186FF" />
-                        <stop offset="38%" stop-color="#00B95C" />
-                        <stop offset="72%" stop-color="#FBBC04" />
-                        <stop offset="100%" stop-color="#FC413D" />
+                        <stop offset="28%" stop-color="#00B95C" />
+                        <stop offset="52%" stop-color="#FFE432" />
+                        <stop offset="76%" stop-color="#FC413D" />
+                        <stop offset="100%" stop-color="#3186FF" />
                       </linearGradient>
                     </defs>
                     <rect x="0" y="0" width="96" height="8" rx="4" fill="var(--border)" />
@@ -286,19 +288,27 @@
                       <stop offset="100%" stop-color="#3941FF" />
                     </linearGradient>
                   {:else if a.agent === 'antigravity'}
-                    <!-- Exact Google Antigravity logo gradient (#3186FF -> #00B95C -> #FBBC04 -> #FC413D) -->
+                    <!-- Exact Google Antigravity icon blend (Blue -> Green -> Yellow -> Red -> Blue) -->
                     <linearGradient
                       id="flow-grad-antigravity"
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2={Math.max(112, lane.shown.length * 58 + 32)}
+                      x1="148"
+                      y1={Math.max(112, lane.shown.length * 58 + 32)}
+                      x2="796"
+                      y2="0"
                       gradientUnits="userSpaceOnUse"
                     >
                       <stop offset="0%" stop-color="#3186FF" />
-                      <stop offset="35%" stop-color="#00B95C" />
-                      <stop offset="70%" stop-color="#FBBC04" />
-                      <stop offset="100%" stop-color="#FC413D" />
+                      <stop offset="28%" stop-color="#00B95C" />
+                      <stop offset="52%" stop-color="#FFE432" />
+                      <stop offset="76%" stop-color="#FC413D" />
+                      <stop offset="100%" stop-color="#3186FF" />
+                    </linearGradient>
+                    <linearGradient id="capsule-grad-antigravity" x1="0" y1="1" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#3186FF" />
+                      <stop offset="26%" stop-color="#00B95C" />
+                      <stop offset="50%" stop-color="#FFE432" />
+                      <stop offset="74%" stop-color="#FC413D" />
+                      <stop offset="100%" stop-color="#3186FF" />
                     </linearGradient>
                   {/if}
                 </defs>
@@ -319,7 +329,7 @@
                   height="64"
                   rx="32"
                   fill="var(--bg-surface)"
-                  stroke={agentStroke(a.agent)}
+                  stroke={a.agent === 'antigravity' ? 'url(#capsule-grad-antigravity)' : agentStroke(a.agent)}
                   stroke-width="2"
                 />
                 {#if a.agent === 'claude' || a.agent === 'codex' || a.agent === 'antigravity'}
