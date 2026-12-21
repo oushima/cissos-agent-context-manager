@@ -2,11 +2,17 @@
 //! Zero polling: the backend pushes only when OS filesystem watchers report a
 //! change in the project, central store, config dir, or agent homes.
 
+import { IS_DEMO } from './demoData';
+
 export function subscribeContextEvents(
   projectPath: string,
   onChange: () => void,
   onStatus?: (connected: boolean) => void
 ): () => void {
+  if (IS_DEMO) {
+    onStatus?.(true);
+    return () => {};
+  }
   if (!projectPath || typeof EventSource === 'undefined') {
     return () => {};
   }

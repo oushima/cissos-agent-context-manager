@@ -43,6 +43,7 @@ function cissosPwaPlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.VITE_DEMO === 'true' ? './' : '/',
   plugins: [tailwindcss(), svelte(), cissosPwaPlugin()],
   build: {
     outDir: 'dist',

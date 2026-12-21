@@ -39,6 +39,7 @@
   import EditorView from './components/EditorView.svelte';
   import GraphView from './components/GraphView.svelte';
   import { idbGet, idbSet } from './lib/idb';
+  import { IS_DEMO } from './lib/demoData';
   import { subscribeContextEvents } from './lib/events';
   import { setLocalePreference, t } from './lib/i18n.svelte';
   import { applyPwaUpdate, registerPwaUpdates, syncThemeColorMeta } from './lib/pwa';
@@ -494,7 +495,32 @@
     <HalftoneCanvas background={true} heightClass="w-full h-full" />
   </div>
 
-  <header class="cissos-header">
+  {#if IS_DEMO}
+    <div
+      class="cissos-demo-banner w-full border-b border-[var(--border)] bg-[var(--accent)] text-[var(--accent-text)] relative z-[41]"
+      style="padding-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px) * 0.3, 18px));"
+      role="status"
+    >
+      <div
+        class="max-w-[1440px] mx-auto px-4 md:px-7 py-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-[13px] leading-snug text-center"
+      >
+        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.06em] border border-current/25">
+          {t('demo.badge')}
+        </span>
+        <span class="font-medium opacity-95">{t('demo.text')}</span>
+        <a
+          href="https://github.com/oushima/cissos-agent-context-manager#quick-start"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-semibold bg-[var(--bg-surface)] text-[var(--text-primary)] no-underline hover:opacity-90 transition-opacity shrink-0"
+        >
+          {t('demo.cta')}
+        </a>
+      </div>
+    </div>
+  {/if}
+
+  <header class="cissos-header" data-demo={IS_DEMO ? 'true' : undefined}>
     <div
       class="cissos-header-inner max-w-[1440px] mx-auto w-full"
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"

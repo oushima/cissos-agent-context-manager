@@ -26,7 +26,7 @@ export function syncThemeColorMeta(mode: ThemeMode): void {
  * updates whenever the PWA opens or returns from background.
  */
 export function registerPwaUpdates(onUpdateReady: () => void): () => void {
-  if (!('serviceWorker' in navigator)) {
+  if (!('serviceWorker' in navigator) || import.meta.env.VITE_DEMO === 'true') {
     return () => {};
   }
   if (import.meta.env.DEV) {

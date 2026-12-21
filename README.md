@@ -13,6 +13,7 @@
 Inspect, audit, edit, and sync context files across **Claude Code**, **OpenAI Codex**, and **Gemini Antigravity** from one hardened local web UI, CLI, or 28-tool MCP server.
 
 <p>
+  <a href="https://oushima.github.io/cissos-agent-context-manager/"><img src="https://img.shields.io/badge/Live%20Demo-Try%20in%20Browser-18181b?style=flat-square" alt="Live Demo" /></a>
   <img src="https://img.shields.io/badge/Rust-1.89%2B-18181b?style=flat-square&logo=rust&logoColor=white" alt="Rust 1.89+" />
   <img src="https://img.shields.io/badge/Svelte-5-18181b?style=flat-square&logo=svelte&logoColor=white" alt="Svelte 5" />
   <img src="https://img.shields.io/badge/MCP-28%20tools-18181b?style=flat-square" alt="28 MCP tools" />
@@ -20,7 +21,7 @@ Inspect, audit, edit, and sync context files across **Claude Code**, **OpenAI Co
   <img src="https://img.shields.io/badge/License-AGPL--3.0-18181b?style=flat-square" alt="AGPL-3.0-only" />
 </p>
 
-[Quick Start](#quick-start) · [Screenshots](#screenshots) · [CLI & MCP](#cli-reference) · [Architecture](#architecture) · [Security](#security--privacy)
+[Live Demo](https://oushima.github.io/cissos-agent-context-manager/) · [Quick Start](#quick-start) · [Screenshots](#screenshots) · [CLI & MCP](#cli-reference) · [Architecture](#architecture) · [Security](#security--privacy)
 
 </div>
 
@@ -83,6 +84,8 @@ If you use more than one AI coding agent, your rules, memories, and skills quiet
 ---
 
 ## Quick Start
+
+Want to explore the interface first? Open the [interactive GUI demo](https://oushima.github.io/cissos-agent-context-manager/) (sample in-browser workspace — nothing leaves your device).
 
 ### Prebuilt binaries (recommended)
 

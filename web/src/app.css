@@ -232,6 +232,10 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   padding-top: calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px) * 0.3, 18px));
 }
 
+.cissos-header[data-demo="true"] {
+  padding-top: 0;
+}
+
 .cissos-header-inner {
   height: 54px;
   display: flex;

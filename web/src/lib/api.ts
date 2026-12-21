@@ -1,4 +1,5 @@
 import { t } from './i18n.svelte';
+import { IS_DEMO, demoRequest } from './demoData';
 import type {
   ApplyReport,
   BackupFileContent,
@@ -19,6 +20,9 @@ import type {
 } from './types';
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (IS_DEMO) {
+    return demoRequest<T>(url, init);
+  }
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...init,
