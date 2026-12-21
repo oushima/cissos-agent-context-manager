@@ -32,6 +32,88 @@
   let closing = false;
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
+  let headerEl = $state<HTMLElement | null>(null);
+  let footerEl = $state<HTMLElement | null>(null);
+  let bodyScrollEl = $state<HTMLElement | null>(null);
+  let bodyInnerEl = $state<HTMLElement | null>(null);
+  let heightAnim: ReturnType<typeof animate> | null = null;
+  let lastBodyHeight = 0;
+  let currentHeight = 0;
+  let heightObserver: ResizeObserver | null = null;
+  let allowHeightAnim = false;
+
+  function stopHeightAnim() {
+    if (heightAnim) {
+      heightAnim.stop();
+      heightAnim = null;
+    }
+  }
+
+  function clampedBodyHeight(natural: number): number {
+    const headerH = headerEl?.offsetHeight ?? 0;
+    const footerH = footerEl?.offsetHeight ?? 0;
+    const maxPanel = window.innerHeight * 0.86;
+    return Math.max(0, Math.min(natural, Math.floor(maxPanel - headerH - footerH)));
+  }
+
+  function detachHeightObserver() {
+    heightObserver?.disconnect();
+    heightObserver = null;
+    stopHeightAnim();
+    if (bodyScrollEl) {
+      bodyScrollEl.style.height = '';
+      bodyScrollEl.style.overflowY = '';
+    }
+    lastBodyHeight = 0;
+    currentHeight = 0;
+    allowHeightAnim = false;
+  }
+
+  function attachHeightObserver() {
+    detachHeightObserver();
+    if (!bodyScrollEl || !bodyInnerEl || typeof ResizeObserver === 'undefined') return;
+    const initial = clampedBodyHeight(bodyInnerEl.offsetHeight);
+    lastBodyHeight = initial;
+    currentHeight = initial;
+    heightObserver = new ResizeObserver(() => {
+      if (!bodyScrollEl || !bodyInnerEl || closing || !allowHeightAnim) return;
+      const target = clampedBodyHeight(bodyInnerEl.offsetHeight);
+      if (Math.abs(target - lastBodyHeight) < 2) return;
+      if (prefersReducedMotion()) {
+        lastBodyHeight = target;
+        currentHeight = target;
+        bodyScrollEl.style.height = '';
+        bodyScrollEl.style.overflowY = '';
+        return;
+      }
+      // Animate from the tracked previous/in-flight unscaled height (never post-layout rect).
+      const inlineH = parseFloat(bodyScrollEl.style.height);
+      const from = Number.isFinite(inlineH) && inlineH > 0 ? inlineH : currentHeight;
+      lastBodyHeight = target;
+      currentHeight = from;
+      stopHeightAnim();
+      bodyScrollEl.style.height = `${from}px`;
+      bodyScrollEl.style.overflowY = 'hidden';
+      const ctrl = animate(
+        bodyScrollEl,
+        { height: [`${from}px`, `${target}px`] },
+        { type: 'spring', stiffness: 360, damping: 36, mass: 0.9 }
+      );
+      heightAnim = ctrl;
+      ctrl.finished
+        .then(() => {
+          if (heightAnim === ctrl && bodyScrollEl) {
+            currentHeight = target;
+            bodyScrollEl.style.height = '';
+            bodyScrollEl.style.overflowY = '';
+            heightAnim = null;
+          }
+        })
+        .catch(() => {});
+    });
+    heightObserver.observe(bodyInnerEl);
+    allowHeightAnim = true;
+  }
 
   const sheetDrag = createSheetDrag({
     getPanel: () => panelEl,
@@ -43,6 +125,7 @@
     closing = false;
     rendered = true;
     await tick();
+    attachHeightObserver();
     if (prefersReducedMotion()) return;
     const mobile = window.innerWidth < 768;
     if (backdropEl) {
@@ -61,6 +144,7 @@
 
   async function runExit() {
     if (!rendered || closing) return;
+    detachHeightObserver();
     if (prefersReducedMotion() || (!panelEl && !backdropEl)) {
       rendered = false;
       return;
@@ -118,7 +202,10 @@
       if (open && e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      detachHeightObserver();
+      document.removeEventListener('keydown', onKey);
+    };
   });
 </script>
 
@@ -147,6 +234,7 @@
     >
       <div class="md:hidden sheet-handle absolute top-1.5 left-1/2 -translate-x-1/2 !m-0 pointer-events-none" aria-hidden="true"></div>
       <div
+        bind:this={headerEl}
         class="p-[var(--sheet-pad)] border-b border-[var(--border)] space-y-2 touch-none md:touch-auto select-none md:select-auto"
         onpointerdown={sheetDrag.onPointerDown}
         onpointermove={sheetDrag.onPointerMove}
@@ -154,7 +242,7 @@
         onpointercancel={sheetDrag.onPointerCancel}
       >
         <div class="flex items-center justify-between gap-3">
-          <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight min-w-0 truncate">{title}</h3>
+          <h3 class="text-[20px] font-bold tracking-tight m-0 leading-tight min-w-0 truncate pl-3">{title}</h3>
           <div class="flex items-center gap-2 shrink-0">
             {#if headerActions}
               {@render headerActions()}
@@ -166,16 +254,18 @@
           </div>
         </div>
         {#if subtitle}
-          <p class="text-[14px] text-[var(--text-secondary)] m-0 leading-relaxed">{subtitle}</p>
+          <p class="text-[14px] text-[var(--text-secondary)] m-0 leading-relaxed pl-3">{subtitle}</p>
         {/if}
       </div>
 
-      <div class="p-[var(--sheet-pad)] overflow-y-auto space-y-4">
-        {@render children()}
+      <div bind:this={bodyScrollEl} class="overflow-y-auto min-h-0">
+        <div bind:this={bodyInnerEl} class="p-[var(--sheet-pad)] space-y-4">
+          {@render children()}
+        </div>
       </div>
 
       {#if footer}
-        <div class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex items-center justify-end gap-2">
+        <div bind:this={footerEl} class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex items-center justify-end gap-2">
           {@render footer()}
         </div>
       {/if}

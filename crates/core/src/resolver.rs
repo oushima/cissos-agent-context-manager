@@ -1,7 +1,7 @@
 //! Live disk-truth resolver: walks, selection, includes, budgets, dedup,
 //! origin / sync classification.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -86,6 +86,8 @@ pub(crate) struct EntryMeta {
     pub(crate) body: Option<String>,
     /// SHA-256 of the trimmed, LF-normalized body without frontmatter.
     pub(crate) parity_hash: Option<Sha256Hex>,
+    /// Additional parity hashes extracted from managed fenced-block payloads.
+    pub(crate) fenced_parity_hashes: Vec<Sha256Hex>,
     /// Precedence group key.
     pub(crate) group: Option<String>,
     /// Include parent index.
@@ -179,6 +181,124 @@ pub(crate) fn read_codex_config(
     (cfg, None)
 }
 
+/// Read Claude Code's enabled user-scoped plugin skill directories from
+/// `settings.json` (`enabledPlugins`) and `plugins/installed_plugins.json`.
+/// Missing files ⇒ empty list with no diagnostics; malformed ⇒ non-fatal diagnostic.
+fn read_claude_plugin_skill_dirs(
+    probe: &dyn PlaceholderProbe,
+    home: &Path,
+) -> (Vec<(String, PathBuf)>, Vec<Diagnostic>) {
+    let settings_path = home.join("settings.json");
+    let mut diags = Vec::new();
+    let Some(settings_text) = read_json_file(probe, &settings_path, &mut diags) else {
+        return (Vec::new(), diags);
+    };
+    let Ok(settings_val) = serde_json::from_str::<serde_json::Value>(&settings_text) else {
+        diags.push(Diagnostic {
+            code: "agent_config.unreadable",
+            path: Some(fsio::path_string(&settings_path)),
+            line: None,
+            message: "malformed JSON; skipping plugin skill discovery".into(),
+        });
+        return (Vec::new(), diags);
+    };
+    let mut enabled: Vec<String> = settings_val
+        .get("enabledPlugins")
+        .and_then(serde_json::Value::as_object)
+        .map(|obj| {
+            obj.iter()
+                .filter(|&(_, v)| v.as_bool() == Some(true))
+                .map(|(k, _)| k.clone())
+                .collect()
+        })
+        .unwrap_or_default();
+    if enabled.is_empty() {
+        return (Vec::new(), diags);
+    }
+    enabled.sort();
+
+    let installed_path = home.join("plugins").join("installed_plugins.json");
+    let Some(installed_text) = read_json_file(probe, &installed_path, &mut diags) else {
+        return (Vec::new(), diags);
+    };
+    let Ok(installed_val) = serde_json::from_str::<serde_json::Value>(&installed_text) else {
+        diags.push(Diagnostic {
+            code: "agent_config.unreadable",
+            path: Some(fsio::path_string(&installed_path)),
+            line: None,
+            message: "malformed JSON; skipping plugin skill discovery".into(),
+        });
+        return (Vec::new(), diags);
+    };
+    let Some(plugins_map) = installed_val
+        .get("plugins")
+        .and_then(serde_json::Value::as_object)
+    else {
+        return (Vec::new(), diags);
+    };
+
+    let mut seen_dirs = HashSet::new();
+    let mut out = Vec::new();
+    for key in enabled {
+        let Some(records) = plugins_map.get(&key).and_then(serde_json::Value::as_array) else {
+            continue;
+        };
+        for rec in records {
+            if rec.get("scope").and_then(serde_json::Value::as_str) != Some("user") {
+                continue;
+            }
+            let Some(install_path) = rec.get("installPath").and_then(serde_json::Value::as_str)
+            else {
+                continue;
+            };
+            if install_path.is_empty() {
+                continue;
+            }
+            let skills_dir = PathBuf::from(install_path).join("skills");
+            if !matches!(
+                fsio::node_kind(&skills_dir),
+                NodeKind::Dir | NodeKind::SymlinkToDir
+            ) {
+                continue;
+            }
+            let canonical = fsio::canonical_or_self(&skills_dir);
+            if seen_dirs.insert(canonical) {
+                out.push((key.clone(), skills_dir));
+            }
+        }
+    }
+    (out, diags)
+}
+
+fn read_json_file(
+    probe: &dyn PlaceholderProbe,
+    path: &Path,
+    diags: &mut Vec<Diagnostic>,
+) -> Option<String> {
+    let make_diag = |message: String| Diagnostic {
+        code: "agent_config.unreadable",
+        path: Some(fsio::path_string(path)),
+        line: None,
+        message,
+    };
+    match fsio::read_text(probe, path) {
+        ReadOutcome::Text { text, .. } => Some(text),
+        ReadOutcome::NotFound => None,
+        ReadOutcome::Placeholder => {
+            diags.push(make_diag("cloud placeholder; skipping".into()));
+            None
+        }
+        ReadOutcome::TooLarge { .. } => {
+            diags.push(make_diag("file too large; skipping".into()));
+            None
+        }
+        ReadOutcome::Error(e) => {
+            diags.push(make_diag(e.to_string()));
+            None
+        }
+    }
+}
+
 /// How a file's load mode is decided.
 #[derive(Debug, Clone, Copy)]
 enum ModePolicy {
@@ -209,6 +329,8 @@ struct AgentResolver<'a> {
     seen_rules: HashSet<PathBuf>,
     seen_skills: HashSet<PathBuf>,
     seen_skill_content: HashSet<(Scope, String, Sha256Hex)>,
+    skill_lock_sources: BTreeMap<String, String>,
+    source_overrides: BTreeMap<String, crate::sources::SourceOverride>,
     include_stack: Vec<PathBuf>,
     diagnostics: Vec<Diagnostic>,
     trace: Vec<TraceLine>,
@@ -269,9 +391,311 @@ fn extract_plugin_name(normalized_path: &str) -> Option<String> {
     }
     if let Some((_, rest)) = normalized_path.split_once("/plugins/") {
         let name = rest.split('/').next()?;
-        let skip = matches!(name, "" | "cache" | "marketplaces" | "synced" | "data" | "store");
+        let skip = matches!(
+            name,
+            "" | "cache" | "marketplaces" | "synced" | "data" | "store"
+        );
         if !skip {
             return Some(name.to_owned());
+        }
+    }
+    None
+}
+
+fn normalize_source_label(raw: &str) -> Option<String> {
+    let trimmed = raw.trim().trim_matches(|c| c == '"' || c == '\'');
+    if trimmed.is_empty() {
+        return None;
+    }
+    // Extract owner/repo from common Git/HTTPS/SSH repository URLs.
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        let after_scheme = trimmed.split_once("://")?.1;
+        let (host, rest) = after_scheme.split_once('/')?;
+        let host_lc = host.to_ascii_lowercase();
+        if host_lc.contains("localhost") || host_lc.starts_with("127.") {
+            return None;
+        }
+        let segs: Vec<&str> = rest
+            .split(['?', '#'])
+            .next()
+            .unwrap_or("")
+            .trim_matches('/')
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect();
+        if matches!(
+            host_lc.as_str(),
+            "github.com" | "www.github.com" | "gitlab.com" | "bitbucket.org" | "codeberg.org"
+        ) && segs.len() >= 2
+        {
+            let repo = segs[1].trim_end_matches(".git");
+            if !repo.is_empty() {
+                return Some(format!("{}/{repo}", segs[0]));
+            }
+        }
+        return Some(host.to_owned());
+    }
+    if let Some((_, rest)) = trimmed.split_once(':').filter(|(h, _)| h.contains('@')) {
+        let segs: Vec<&str> = rest.trim_matches('/').split('/').collect();
+        if segs.len() >= 2 {
+            let repo = segs[1].trim_end_matches(".git");
+            if !repo.is_empty() {
+                return Some(format!("{}/{repo}", segs[0]));
+            }
+        }
+    }
+    let clean = trimmed.trim_end_matches(".git");
+    (!clean.is_empty() && clean.len() <= 80).then(|| clean.to_owned())
+}
+
+fn read_skill_lockfile(
+    probe: &dyn PlaceholderProbe,
+    path: &Path,
+    out: &mut BTreeMap<String, String>,
+) {
+    let ReadOutcome::Text { text, .. } = fsio::read_text(probe, path) else {
+        return;
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    let Some(skills) = val.get("skills").and_then(serde_json::Value::as_object) else {
+        return;
+    };
+    for (name, entry) in skills {
+        let raw_source = entry
+            .get("source")
+            .and_then(serde_json::Value::as_str)
+            .or_else(|| entry.get("sourceUrl").and_then(serde_json::Value::as_str));
+        if let Some(label) = raw_source.and_then(normalize_source_label) {
+            out.insert(name.clone(), label);
+        }
+    }
+}
+
+fn load_skill_lock_sources(
+    probe: &dyn PlaceholderProbe,
+    user_home: &Path,
+    project: &Path,
+) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    // Global lockfile first; project lockfiles override if the same skill name is installed locally.
+    read_skill_lockfile(probe, &user_home.join(".agents/.skill-lock.json"), &mut out);
+    read_skill_lockfile(probe, &project.join(".agents/.skill-lock.json"), &mut out);
+    read_skill_lockfile(probe, &project.join("skills-lock.json"), &mut out);
+    out
+}
+
+fn extract_frontmatter_publisher(text: Option<&str>) -> Option<String> {
+    let raw = text?;
+    let split = frontmatter::split(raw);
+    let yaml = split.yaml?;
+    let val: serde_json::Value = serde_saphyr::from_str(yaml).ok()?;
+    let obj = val.as_object()?;
+    for key in ["author", "source", "repository", "homepage"] {
+        if let Some(s) = obj.get(key).and_then(serde_json::Value::as_str)
+            && let Some(label) = normalize_source_label(s)
+        {
+            return Some(label);
+        }
+    }
+    if let Some(meta) = obj.get("metadata").and_then(serde_json::Value::as_object) {
+        for key in ["author", "source", "repository", "homepage"] {
+            if let Some(s) = meta.get(key).and_then(serde_json::Value::as_str)
+                && let Some(label) = normalize_source_label(s)
+            {
+                return Some(label);
+            }
+        }
+    }
+    None
+}
+
+fn read_skill_license_text(probe: &dyn PlaceholderProbe, skill_dir: &Path) -> Option<String> {
+    for name in [
+        "LICENSE",
+        "LICENSE.md",
+        "LICENSE.txt",
+        "NOTICE",
+        "NOTICE.txt",
+    ] {
+        let p = skill_dir.join(name);
+        if let ReadOutcome::Text { text, .. } = fsio::read_text(probe, &p)
+            && !text.trim().is_empty()
+        {
+            return Some(text);
+        }
+    }
+    None
+}
+
+fn match_official_text(raw: &str) -> Option<Publisher> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.contains("written and published by apple")
+        || lower.contains("published by apple")
+        || lower.contains("apple inc.")
+        || lower.contains("copyright apple")
+    {
+        return Some(Publisher::Apple);
+    }
+    if lower.contains("written and published by anthropic")
+        || lower.contains("published by anthropic")
+        || lower.contains("written by anthropic")
+        || lower.contains("anthropic, pbc")
+        || lower.contains("anthropic pbc")
+    {
+        return Some(Publisher::Anthropic);
+    }
+    if lower.contains("written and published by openai")
+        || lower.contains("published by openai")
+        || lower.contains("written by openai")
+        || lower.contains("openai, inc")
+        || lower.contains("openai llc")
+    {
+        return Some(Publisher::Openai);
+    }
+    if lower.contains("written and published by google")
+        || lower.contains("published by google")
+        || lower.contains("written by google")
+        || lower.contains("google llc")
+        || lower.contains("google inc.")
+    {
+        return Some(Publisher::Google);
+    }
+    None
+}
+
+fn detect_official_publisher(text: Option<&str>, license_text: Option<&str>) -> Option<Publisher> {
+    if let Some(raw) = text {
+        let body = frontmatter::split(raw).body.trim_start();
+        let opening: String = body.chars().take(600).collect();
+        if let Some(pub_kind) = match_official_text(&opening) {
+            return Some(pub_kind);
+        }
+    }
+    if let Some(lic) = license_text {
+        let head: String = lic.chars().take(600).collect();
+        if let Some(pub_kind) = match_official_text(&head) {
+            return Some(pub_kind);
+        }
+    }
+    None
+}
+
+fn extract_package_json_publisher(
+    probe: &dyn PlaceholderProbe,
+    skill_dir: &Path,
+) -> Option<String> {
+    let p = skill_dir.join("package.json");
+    let ReadOutcome::Text { text, .. } = fsio::read_text(probe, &p) else {
+        return None;
+    };
+    let val: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let obj = val.as_object()?;
+    if let Some(repo) = obj.get("repository") {
+        let raw = repo
+            .as_str()
+            .or_else(|| repo.get("url").and_then(serde_json::Value::as_str));
+        if let Some(label) = raw.and_then(normalize_source_label) {
+            return Some(label);
+        }
+    }
+    if let Some(author) = obj.get("author") {
+        let raw = author
+            .as_str()
+            .or_else(|| author.get("name").and_then(serde_json::Value::as_str));
+        if let Some(label) = raw.and_then(normalize_source_label) {
+            return Some(label);
+        }
+    }
+    None
+}
+
+fn extract_license_copyright_publisher(license_text: Option<&str>) -> Option<String> {
+    let lic = license_text?;
+    for line in lic.lines().take(20) {
+        let trimmed = line.trim();
+        let lower = trimmed.to_ascii_lowercase();
+        let rest = if let Some(pos) = lower.find("copyright") {
+            trimmed[pos + "copyright".len()..].trim()
+        } else {
+            continue;
+        };
+        let rest = rest
+            .trim_start_matches("(c)")
+            .trim_start_matches("(C)")
+            .trim_start_matches('©')
+            .trim();
+        // Strip leading year / year-range tokens (e.g. "2024", "2023-2026,").
+        let holder = rest
+            .split_whitespace()
+            .skip_while(|tok| {
+                let clean = tok.trim_matches(|c: char| matches!(c, ',' | '-' | '–' | '—' | '.'));
+                !clean.is_empty() && clean.bytes().all(|b| b.is_ascii_digit())
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        let holder = holder
+            .trim_matches(|c: char| matches!(c, '.' | ',' | ';' | '<' | '>'))
+            .trim();
+        let h_lower = holder.to_ascii_lowercase();
+        if holder.is_empty()
+            || holder.len() > 80
+            || h_lower.contains("your name")
+            || h_lower.contains("copyright holder")
+            || h_lower == "author"
+            || h_lower == "authors"
+            || h_lower.contains("all rights reserved")
+        {
+            continue;
+        }
+        return Some(holder.to_owned());
+    }
+    None
+}
+
+fn extract_readme_repo_publisher(probe: &dyn PlaceholderProbe, skill_dir: &Path) -> Option<String> {
+    for name in ["README.md", "readme.md"] {
+        let p = skill_dir.join(name);
+        let ReadOutcome::Text { text, .. } = fsio::read_text(probe, &p) else {
+            continue;
+        };
+        for tok in text.split(|c: char| {
+            c.is_whitespace() || matches!(c, '(' | ')' | '[' | ']' | '"' | '\'' | '<' | '>')
+        }) {
+            let low = tok.to_ascii_lowercase();
+            if (low.contains("github.com/") || low.contains("gitlab.com/"))
+                && let Some(label) = normalize_source_label(tok)
+                && label.contains('/')
+            {
+                return Some(label);
+            }
+        }
+    }
+    None
+}
+
+fn extract_git_origin_publisher(probe: &dyn PlaceholderProbe, skill_dir: &Path) -> Option<String> {
+    let cfg = skill_dir.join(".git/config");
+    let ReadOutcome::Text { text, .. } = fsio::read_text(probe, &cfg) else {
+        return None;
+    };
+    let mut in_origin = false;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            in_origin = trimmed == r#"[remote "origin"]"#;
+            continue;
+        }
+        if in_origin
+            && let Some(url) = trimmed
+                .strip_prefix("url")
+                .map(str::trim)
+                .and_then(|rest| rest.strip_prefix('='))
+            && let Some(label) = normalize_source_label(url)
+        {
+            return Some(label);
         }
     }
     None
@@ -287,6 +711,12 @@ pub(crate) fn resolve_agent(input: &ResolveInput<'_>, adapter: &Adapter) -> Reso
     } else {
         (CodexConfig::default(), None)
     };
+    let skill_lock_sources = load_skill_lock_sources(
+        input.probe.as_ref(),
+        &user_home,
+        &input.project.classify_root,
+    );
+    let source_overrides = crate::sources::load_sources(input.env.config_dir());
     let mut r = AgentResolver {
         input,
         spec,
@@ -299,6 +729,8 @@ pub(crate) fn resolve_agent(input: &ResolveInput<'_>, adapter: &Adapter) -> Reso
         seen_rules: HashSet::new(),
         seen_skills: HashSet::new(),
         seen_skill_content: HashSet::new(),
+        skill_lock_sources,
+        source_overrides,
         include_stack: Vec::new(),
         diagnostics: codex_diag.into_iter().collect(),
         trace: Vec::new(),
@@ -862,19 +1294,45 @@ impl AgentResolver<'_> {
             (ModePolicy::Frontmatter, None) => (LoadMode::AlwaysOn, Vec::new()),
         };
         let (origin, mut sync) = self.classify(&canonical, req.scope, text.as_deref(), false);
-        let (est, parity_hash, sha) = if let Some(t) = text.as_deref() {
+        let (est, parity_hash, fenced_parity_hashes, sha) = if let Some(t) = text.as_deref() {
             let body = frontmatter::split(t).body;
             let trimmed = normalize_lf(body);
             let trimmed = trimmed.trim();
             let parity = (!trimmed.is_empty()).then(|| sha256_text_lf(trimmed));
-            (tokens::estimate_tokens(t), parity, Some(sha256_text_lf(t)))
+            let mut fenced = Vec::new();
+            if fence::has_markers(t)
+                && let Ok(blocks) = fence::parse(t)
+            {
+                for b in blocks {
+                    let payload = b.payload.trim();
+                    if !payload.is_empty() {
+                        fenced.push(sha256_text_lf(payload));
+                    }
+                }
+            }
+            (
+                tokens::estimate_tokens(t),
+                parity,
+                fenced,
+                Some(sha256_text_lf(t)),
+            )
         } else {
             sync = SyncState::CloudPlaceholder;
-            (0, None, None)
+            (0, None, Vec::new(), None)
         };
         let counts = text.is_some() && mode != LoadMode::Shadowed;
-        let (publisher, publisher_name) =
+        let (mut publisher, mut publisher_name) =
             classify_publisher(path, &canonical, symlink_target.as_deref());
+        let canon_key = fsio::path_string(&canonical);
+        let path_key = fsio::path_string(path);
+        if let Some(ov) = self
+            .source_overrides
+            .get(&canon_key)
+            .or_else(|| self.source_overrides.get(&path_key))
+        {
+            publisher = ov.publisher;
+            publisher_name.clone_from(&ov.name);
+        }
         let entry = ContextEntry {
             path: fsio::path_string(path),
             canonical_path: Some(fsio::path_string(&canonical)),
@@ -904,6 +1362,7 @@ impl AgentResolver<'_> {
         self.meta.push(EntryMeta {
             body: text.clone(),
             parity_hash,
+            fenced_parity_hashes,
             group: req.group,
             parent: req.parent,
             budget: None,
@@ -1157,6 +1616,18 @@ impl AgentResolver<'_> {
                 format!("skills.global_dirs[{i}]"),
             ));
         }
+        if self.spec.config_reader == ConfigReader::ClaudeJson {
+            let (plugin_dirs, plugin_diags) =
+                read_claude_plugin_skill_dirs(self.probe(), &self.home);
+            self.diagnostics.extend(plugin_diags);
+            for (plugin_key, path) in plugin_dirs {
+                dirs.push((
+                    path,
+                    Scope::Global,
+                    format!("claude.enabledPlugins[{plugin_key}]"),
+                ));
+            }
+        }
         for (i, raw) in self
             .spec
             .skills
@@ -1250,6 +1721,51 @@ impl AgentResolver<'_> {
         false
     }
 
+    fn resolve_skill_publisher(
+        &self,
+        manifest: &Path,
+        canonical_manifest: &Path,
+        symlink_target: Option<&str>,
+        dir_name: &str,
+        skill_name: &str,
+        text: Option<&str>,
+    ) -> (Publisher, Option<String>) {
+        let canon_key = fsio::path_string(canonical_manifest);
+        let path_key = fsio::path_string(manifest);
+        if let Some(ov) = self
+            .source_overrides
+            .get(&canon_key)
+            .or_else(|| self.source_overrides.get(&path_key))
+        {
+            return (ov.publisher, ov.name.clone());
+        }
+        let (publisher, publisher_name) =
+            classify_publisher(manifest, canonical_manifest, symlink_target);
+        if publisher != Publisher::Local {
+            return (publisher, publisher_name);
+        }
+        let skill_dir = canonical_manifest.parent();
+        let license_text = skill_dir.and_then(|dir| read_skill_license_text(self.probe(), dir));
+        if let Some(official) = detect_official_publisher(text, license_text.as_deref()) {
+            return (official, None);
+        }
+        let lock_match = self
+            .skill_lock_sources
+            .get(dir_name)
+            .or_else(|| self.skill_lock_sources.get(skill_name))
+            .cloned();
+        if let Some(src) = lock_match
+            .or_else(|| extract_frontmatter_publisher(text))
+            .or_else(|| skill_dir.and_then(|dir| extract_git_origin_publisher(self.probe(), dir)))
+            .or_else(|| skill_dir.and_then(|dir| extract_package_json_publisher(self.probe(), dir)))
+            .or_else(|| extract_license_copyright_publisher(license_text.as_deref()))
+            .or_else(|| skill_dir.and_then(|dir| extract_readme_repo_publisher(self.probe(), dir)))
+        {
+            return (Publisher::ThirdParty, Some(src));
+        }
+        (Publisher::Local, None)
+    }
+
     fn add_skill(&mut self, dir: &Path, scope: Scope, label: &str) {
         let manifest = dir.join(&self.spec.skills.manifest_filename);
         if fsio::node_kind(&manifest) == NodeKind::Missing {
@@ -1314,8 +1830,14 @@ impl AgentResolver<'_> {
             sync = SyncState::CloudPlaceholder;
         }
         let canonical_manifest = canonical_dir.join(&self.spec.skills.manifest_filename);
-        let (publisher, publisher_name) =
-            classify_publisher(&manifest, &canonical_manifest, symlink_target.as_deref());
+        let (publisher, publisher_name) = self.resolve_skill_publisher(
+            &manifest,
+            &canonical_manifest,
+            symlink_target.as_deref(),
+            &dir_name,
+            &meta.name,
+            text.as_deref(),
+        );
         self.entries.push(ContextEntry {
             path: fsio::path_string(&manifest),
             canonical_path: Some(fsio::path_string(&canonical_manifest)),
@@ -1529,5 +2051,162 @@ mod publisher_tests {
         );
         assert_eq!(p, Publisher::Local);
         assert!(n.is_none());
+    }
+
+    #[test]
+    fn discovers_only_enabled_user_scoped_claude_plugin_skills() {
+        let Some(tmp) = tempfile::tempdir().ok() else {
+            return;
+        };
+        let home = tmp.path().join(".claude");
+        let official_dir = home.join("plugins/cache/claude-plugins-official/mcp-apps/0.1.0");
+        let disabled_dir = home.join("plugins/cache/claude-plugins-official/disabled-plug/0.1.0");
+        let project_dir = home.join("plugins/cache/other/proj-plug/1.0.0");
+
+        for dir in [&official_dir, &disabled_dir, &project_dir] {
+            let skill = dir.join("skills/demo");
+            let _ = std::fs::create_dir_all(&skill);
+            let _ = std::fs::write(skill.join("SKILL.md"), "---\nname: demo\n---\n");
+        }
+        let settings = serde_json::json!({
+            "enabledPlugins": {
+                "mcp-apps@claude-plugins-official": true,
+                "disabled-plug@claude-plugins-official": false,
+                "proj-plug@other": true
+            }
+        });
+        let installed = serde_json::json!({
+            "version": 2,
+            "plugins": {
+                "mcp-apps@claude-plugins-official": [{
+                    "scope": "user",
+                    "installPath": official_dir.to_string_lossy()
+                }],
+                "disabled-plug@claude-plugins-official": [{
+                    "scope": "user",
+                    "installPath": disabled_dir.to_string_lossy()
+                }],
+                "proj-plug@other": [{
+                    "scope": "project",
+                    "installPath": project_dir.to_string_lossy()
+                }]
+            }
+        });
+        let _ = std::fs::create_dir_all(home.join("plugins"));
+        let _ = std::fs::write(home.join("settings.json"), settings.to_string());
+        let _ = std::fs::write(
+            home.join("plugins/installed_plugins.json"),
+            installed.to_string(),
+        );
+
+        let probe = crate::env::OsProbe;
+        let (dirs, diags) = read_claude_plugin_skill_dirs(&probe, &home);
+        assert!(diags.is_empty());
+        assert_eq!(dirs.len(), 1);
+        assert_eq!(dirs[0].0, "mcp-apps@claude-plugins-official");
+        assert_eq!(dirs[0].1, official_dir.join("skills"));
+    }
+
+    #[test]
+    fn normalizes_and_reads_third_party_skill_provenance() {
+        assert_eq!(
+            normalize_source_label("https://github.com/vercel-labs/skills.git").as_deref(),
+            Some("vercel-labs/skills")
+        );
+        assert_eq!(
+            normalize_source_label("git@github.com:twostraws/swiftui-agent-skill.git").as_deref(),
+            Some("twostraws/swiftui-agent-skill")
+        );
+        assert_eq!(
+            normalize_source_label("https://example.org/docs/guide").as_deref(),
+            Some("example.org")
+        );
+        assert_eq!(normalize_source_label("http://localhost:3000/foo"), None);
+
+        let fm = "---\nname: demo\nmetadata:\n  homepage: https://github.com/acme/demo-skill\n---\nbody\n";
+        assert_eq!(
+            extract_frontmatter_publisher(Some(fm)).as_deref(),
+            Some("acme/demo-skill")
+        );
+
+        let Some(tmp) = tempfile::tempdir().ok() else {
+            return;
+        };
+        let lock_dir = tmp.path().join(".agents");
+        let _ = std::fs::create_dir_all(&lock_dir);
+        let _ = std::fs::write(
+            lock_dir.join(".skill-lock.json"),
+            r#"{"skills":{"find-skills":{"source":"vercel-labs/skills","sourceType":"github"}}}"#,
+        );
+        let skill_dir = tmp.path().join("cloned-skill");
+        let _ = std::fs::create_dir_all(skill_dir.join(".git"));
+        let _ = std::fs::write(
+            skill_dir.join(".git/config"),
+            "[remote \"origin\"]\n\turl = https://github.com/octocat/hello-skill.git\n",
+        );
+
+        let probe = crate::env::OsProbe;
+        let map = load_skill_lock_sources(&probe, tmp.path(), tmp.path());
+        assert_eq!(
+            map.get("find-skills").map(String::as_str),
+            Some("vercel-labs/skills")
+        );
+        assert_eq!(
+            extract_git_origin_publisher(&probe, &skill_dir).as_deref(),
+            Some("octocat/hello-skill")
+        );
+
+        let long_desc = "a".repeat(1600);
+        let apple_md = format!(
+            "---\nname: app-intents-whats-new-27\ndescription: \"{long_desc}\"\n---\nThis guidance was written and published by Apple.\n"
+        );
+        assert_eq!(
+            detect_official_publisher(Some(&apple_md), None),
+            Some(Publisher::Apple)
+        );
+        assert_eq!(
+            detect_official_publisher(
+                Some("---\nname: my-app\n---\nBuilt my own Apple-themed app.\n"),
+                None
+            ),
+            None
+        );
+        assert_eq!(
+            detect_official_publisher(None, Some("Copyright (c) 2026 Google LLC\n")),
+            Some(Publisher::Google)
+        );
+        assert_eq!(
+            extract_license_copyright_publisher(Some(
+                "MIT License\n\nCopyright (c) 2026 Jane Dev.\n"
+            ))
+            .as_deref(),
+            Some("Jane Dev")
+        );
+        assert_eq!(
+            extract_license_copyright_publisher(Some("Copyright (c) 2026 [your name]\n")),
+            None
+        );
+
+        let pkg_dir = tmp.path().join("pkg-skill");
+        let _ = std::fs::create_dir_all(&pkg_dir);
+        let _ = std::fs::write(
+            pkg_dir.join("package.json"),
+            r#"{"repository":{"url":"https://github.com/vendor/pkg-skill.git"}}"#,
+        );
+        assert_eq!(
+            extract_package_json_publisher(&probe, &pkg_dir).as_deref(),
+            Some("vendor/pkg-skill")
+        );
+
+        let rd_dir = tmp.path().join("readme-skill");
+        let _ = std::fs::create_dir_all(&rd_dir);
+        let _ = std::fs::write(
+            rd_dir.join("README.md"),
+            "See https://github.com/example/readme-skill for details.\n",
+        );
+        assert_eq!(
+            extract_readme_repo_publisher(&probe, &rd_dir).as_deref(),
+            Some("example/readme-skill")
+        );
     }
 }

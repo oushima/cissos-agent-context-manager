@@ -248,9 +248,15 @@ pub enum Publisher {
     Openai,
     /// Official Google Antigravity built-in skills (`.gemini/antigravity/builtin`).
     Google,
+    /// Official Apple-authored skill guidance (verified opening attribution in `SKILL.md`).
+    Apple,
     /// Third-party plugin directory (`*/plugins/<name>/`).
     Plugin,
-    /// Local, custom, or repo-authored file without a verified vendor marker.
+    /// Third-party/community item with verified local provenance (skill lockfile, frontmatter, or Git origin).
+    ThirdParty,
+    /// Explicitly tagged as created by the user via Cissos GUI or MCP.
+    Custom,
+    /// Local, custom, or repo-authored file without a verified external publisher marker.
     #[default]
     Local,
 }
@@ -260,6 +266,14 @@ impl Publisher {
     #[allow(clippy::trivially_copy_pass_by_ref)] // serde's skip_serializing_if passes `&T`.
     pub fn is_local(&self) -> bool {
         matches!(self, Self::Local)
+    }
+
+    /// Whether this publisher is an official vendor or plugin cache (read-only upstream).
+    pub fn is_vendor_or_plugin(&self) -> bool {
+        matches!(
+            self,
+            Self::Anthropic | Self::Openai | Self::Google | Self::Apple | Self::Plugin
+        )
     }
 }
 

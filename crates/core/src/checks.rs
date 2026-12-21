@@ -205,16 +205,20 @@ fn parity_findings(resolutions: &[Resolution], manifest: &Manifest, out: &mut Ve
     let global_hashes: Vec<HashSet<_>> = resolutions
         .iter()
         .map(|r| {
-            r.report
-                .entries
-                .iter()
-                .zip(&r.meta)
-                .filter(|(e, _)| {
-                    e.scope == Scope::Global
-                        && matches!(e.kind, EntryKind::Rule | EntryKind::Include)
-                })
-                .filter_map(|(_, m)| m.parity_hash.clone())
-                .collect()
+            let mut set = HashSet::new();
+            for (e, m) in r.report.entries.iter().zip(&r.meta) {
+                if e.scope == Scope::Global
+                    && matches!(e.kind, EntryKind::Rule | EntryKind::Include)
+                {
+                    if let Some(h) = &m.parity_hash {
+                        set.insert(h.clone());
+                    }
+                    for h in &m.fenced_parity_hashes {
+                        set.insert(h.clone());
+                    }
+                }
+            }
+            set
         })
         .collect();
     for (a_idx, a) in resolutions.iter().enumerate() {
@@ -388,6 +392,10 @@ pub(crate) fn run_checks(
                 continue;
             }
             for hit in scanner.scan(body) {
+                if hit.code == "path.local_home" && e.publisher.is_vendor_or_plugin() {
+                    // Vendor/plugin skill docs are read-only upstream files that often contain example paths.
+                    continue;
+                }
                 let msg = if hit.code == "path.local_home" {
                     "hardcoded home-directory path; use ${HOME} or ${WORKSPACE} instead".to_owned()
                 } else {

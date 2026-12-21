@@ -24,7 +24,7 @@ export interface ContextEntry {
   kind: 'rule' | 'include' | 'skill';
   scope: 'managed_policy' | 'global' | 'project';
   origin: 'central_managed' | 'repo_local' | 'repo_committed' | 'unmanaged_surprise';
-  publisher?: 'anthropic' | 'openai' | 'google' | 'plugin' | 'local';
+  publisher?: PublisherKind;
   publisher_name?: string;
   load_mode:
     | 'always_on'
@@ -162,6 +162,223 @@ export interface ContextFileResponse {
   html: string;
   writable: boolean;
 }
+
+export type PublisherKind =
+  | 'anthropic'
+  | 'openai'
+  | 'google'
+  | 'apple'
+  | 'plugin'
+  | 'third_party'
+  | 'custom'
+  | 'local';
+
+export interface SetEntrySourceReport {
+  path: string;
+  publisher: PublisherKind | null;
+  name: string | null;
+  cleared: boolean;
+}
+
+export interface DeleteEntryTarget {
+  path: string;
+  agents: string[];
+}
+
+export type DeleteItemStatus = 'deleted' | 'blocked' | 'skipped';
+
+export interface DeleteEntryItem {
+  path: string;
+  target_path: string | null;
+  target_kind: 'file' | 'skill_dir' | 'symlink' | 'unknown' | string;
+  affected_agents: string[];
+  shared_with_unselected: boolean;
+  central_managed: boolean;
+  snapshot_id: string | null;
+  status: DeleteItemStatus;
+  reason: string;
+}
+
+export interface DeleteEntriesReport {
+  dry_run: boolean;
+  backup_dir: string | null;
+  items: DeleteEntryItem[];
+  deleted_count: number;
+  blocked_count: number;
+  skipped_count: number;
+}
+
+export type BackupKind = 'adopt' | 'delete' | 'backup';
+
+export interface BackupFileEntry {
+  relative_path: string;
+  bytes: number;
+  modified_ms?: number | null;
+  is_symlink: boolean;
+}
+
+export interface BackupSet {
+  id: string;
+  kind: BackupKind;
+  created_ms?: number | null;
+  file_count: number;
+  total_bytes: number;
+  files: BackupFileEntry[];
+}
+
+export interface BackupsReport {
+  backups_dir: string;
+  total_backups: number;
+  total_files: number;
+  total_bytes: number;
+  backups: BackupSet[];
+}
+
+export interface BackupFileContent {
+  id: string;
+  path: string;
+  content: string;
+  html: string;
+}
+
+export interface DeleteBackupsReport {
+  deleted_ids: string[];
+  deleted_files: number;
+  freed_bytes: number;
+  missing_ids: string[];
+  remaining_backups: number;
+  remaining_bytes: number;
+}
+
+export type ChatProviderId = 'antigravity' | 'claude' | 'codex';
+
+export type ChatPermissionMode = 'auto' | 'accept_edits' | 'plan' | 'bypass';
+
+export type ChatFollowUpMode = 'queue' | 'steer';
+
+export interface ChatPrefs {
+  schema_version?: number;
+  provider: ChatProviderId;
+  model_by_provider: Partial<Record<ChatProviderId, string>>;
+  effort_by_provider: Partial<Record<ChatProviderId, string>>;
+  permission_by_provider: Partial<Record<ChatProviderId, ChatPermissionMode>>;
+  follow_up_by_provider: Partial<Record<ChatProviderId, ChatFollowUpMode>>;
+}
+
+export interface ChatStoredToolCall {
+  id: string;
+  name: string;
+  summary: string;
+  done: boolean;
+  ok: boolean;
+}
+
+export interface ChatStoredMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  provider?: ChatProviderId | null;
+  model?: string | null;
+  effort?: string | null;
+  text: string;
+  thinking: string;
+  tools: ChatStoredToolCall[];
+  status: 'streaming' | 'done' | 'error';
+  error_msg?: string | null;
+  duration_ms?: number | null;
+  cost_usd?: number | null;
+}
+
+export interface ChatThread {
+  id: string;
+  title: string;
+  provider: ChatProviderId;
+  model?: string | null;
+  effort?: string | null;
+  permission: ChatPermissionMode;
+  project_path?: string | null;
+  conversation_id?: string | null;
+  archived: boolean;
+  created_ms: number;
+  updated_ms: number;
+  messages: ChatStoredMessage[];
+}
+
+export interface ChatThreadSummary {
+  id: string;
+  title: string;
+  provider: ChatProviderId;
+  model?: string | null;
+  effort?: string | null;
+  permission: ChatPermissionMode;
+  project_path?: string | null;
+  conversation_id?: string | null;
+  archived: boolean;
+  created_ms: number;
+  updated_ms: number;
+  message_count: number;
+}
+
+export interface ChatModelOption {
+  id: string;
+  label: string;
+  description?: string | null;
+  efforts: string[];
+  default_effort?: string | null;
+}
+
+export interface ChatProviderInfo {
+  id: ChatProviderId;
+  display_name: string;
+  available: boolean;
+  binary_path?: string | null;
+  version?: string | null;
+  default_model?: string | null;
+  default_effort?: string | null;
+  efforts: string[];
+  models: ChatModelOption[];
+}
+
+export interface ChatProvidersReport {
+  providers: ChatProviderInfo[];
+}
+
+export interface ChatImageUpload {
+  name: string;
+  mime: string;
+  data_base64: string;
+}
+
+export interface ChatRequestSpec {
+  provider: ChatProviderId;
+  model?: string | null;
+  effort?: string | null;
+  prompt: string;
+  project_path?: string | null;
+  conversation_id?: string | null;
+  permission?: ChatPermissionMode;
+  images?: ChatImageUpload[];
+  thread_id?: string | null;
+}
+
+export interface ActiveChatRunSummary {
+  run_id: string;
+  thread_id: string | null;
+  provider: ChatProviderId;
+  conversation_id: string | null;
+  event_count: number;
+  finished: boolean;
+}
+
+export type ChatStreamEvent =
+  | { kind: 'session'; run_id: string; provider: ChatProviderId; conversation_id: string }
+  | { kind: 'text_delta'; text: string }
+  | { kind: 'text'; text: string }
+  | { kind: 'thinking'; text: string }
+  | { kind: 'tool_call'; id: string; name: string; summary: string }
+  | { kind: 'tool_result'; id: string; name: string; ok: boolean; summary: string }
+  | { kind: 'status'; message: string }
+  | { kind: 'error'; message: string }
+  | { kind: 'done'; conversation_id?: string | null; ok: boolean; duration_ms?: number | null; cost_usd?: number | null };
 
 export interface WorkspacePrefs {
   theme: ThemeMode;

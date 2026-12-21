@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Compass, Download, Globe, Monitor, Share, Smartphone, Trash2 } from '@lucide/svelte';
+  import { Compass, Download, Globe, Monitor, Share, Smartphone, Trash2, X } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import BrandIcon from './BrandIcon.svelte';
   import { t } from '../lib/i18n.svelte';
@@ -122,6 +122,7 @@
       </button>
     {:else}
       <button type="button" class="btn btn-primary" onclick={onClose}>
+        <X size={17} strokeWidth={2} />
         {t('common.close')}
       </button>
     {/if}

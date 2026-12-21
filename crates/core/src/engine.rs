@@ -558,8 +558,9 @@ impl Session {
             .entry(self.config.manifest.defaults.profile.clone())
             .or_default();
         manifest.profiles.entry(id.clone()).or_default();
-        let text = toml::to_string_pretty(&manifest)
-            .map_err(|e| CoreError::InvalidArgument(format!("could not serialize manifest: {e}")))?;
+        let text = toml::to_string_pretty(&manifest).map_err(|e| {
+            CoreError::InvalidArgument(format!("could not serialize manifest: {e}"))
+        })?;
         let normalized = crate::hash::normalize_lf(&text);
         lockfile::atomic_write_bytes(&manifest_path, normalized.as_bytes(), false)?;
 
@@ -960,12 +961,144 @@ impl Session {
         let _guard = StateLock::exclusive(self.env.config_dir())?;
         let restored = crate::history::read_snapshot(self.env.config_dir(), &actual, snapshot_id)?;
         if let Ok(prev_bytes) = std::fs::read(&actual) {
-            let _ =
-                crate::history::record_snapshot(self.env.config_dir(), &actual, &prev_bytes);
+            let _ = crate::history::record_snapshot(self.env.config_dir(), &actual, &prev_bytes);
         }
         let normalized = crate::hash::normalize_lf(&restored);
         lockfile::atomic_write_bytes(&actual, normalized.as_bytes(), false)?;
         Ok((display_path, normalized.into_owned()))
+    }
+
+    /// Preview or delete one or more allowlisted context entries across one or
+    /// more providers, saving local backups before removing files or skill folders.
+    ///
+    /// # Errors
+    /// Returns [`CoreError`] when project inspection fails, backups cannot be
+    /// written, or `state.lock` cannot be acquired.
+    pub fn delete_context_entries(
+        &self,
+        project: &ProjectPath,
+        targets: &[crate::delete::DeleteEntryTarget],
+        dry_run: bool,
+        allow_shared: bool,
+    ) -> Result<crate::delete::DeleteEntriesReport, CoreError> {
+        crate::delete::delete_context_entries(self, project, targets, dry_run, allow_shared)
+    }
+
+    /// Set or clear a persistent source attribution override for an allowlisted
+    /// context entry without modifying the file itself.
+    ///
+    /// # Errors
+    /// Rejects non-absolute or non-allowlisted paths, or lock/I/O failures.
+    pub fn set_entry_source(
+        &self,
+        project: &ProjectPath,
+        target: &Path,
+        publisher: Option<crate::types::Publisher>,
+        name: Option<&str>,
+    ) -> Result<crate::sources::SetEntrySourceReport, CoreError> {
+        crate::sources::set_entry_source(self, project, target, publisher, name)
+    }
+
+    /// List all local backup sets inside `<config_dir>/backups/`, newest first.
+    ///
+    /// # Errors
+    /// Returns [`CoreError::Io`] if `<config_dir>/backups` cannot be read.
+    pub fn list_backups(&self) -> Result<crate::backups::BackupsReport, CoreError> {
+        crate::backups::list_backups(self.env().config_dir())
+    }
+
+    /// Read a single file inside a backup set for previewing without modifying disk.
+    ///
+    /// # Errors
+    /// Rejects invalid IDs, path traversal, symlinks, files over 2 MiB, or missing files.
+    pub fn read_backup_file(&self, id: &str, relative_path: &str) -> Result<String, CoreError> {
+        crate::backups::read_backup_file(self.env().config_dir(), id, relative_path)
+    }
+
+    /// Delete selected backup sets or all backups inside `<config_dir>/backups/` under `state.lock`.
+    ///
+    /// # Errors
+    /// Rejects empty selection when `delete_all` is `false`, invalid IDs, symlinks, or lock/I/O failures.
+    pub fn delete_backups(
+        &self,
+        ids: &[String],
+        delete_all: bool,
+    ) -> Result<crate::backups::DeleteBackupsReport, CoreError> {
+        crate::backups::delete_backups(self.env().config_dir(), ids, delete_all)
+    }
+
+    /// Load persistent chat preferences (`provider`, `model`, `effort`, `permission`).
+    pub fn chat_prefs(&self) -> crate::chat::ChatPrefs {
+        crate::chat::load_chat_prefs(self.env().config_dir())
+    }
+
+    /// Validate and persist chat preferences atomically under `state.lock`.
+    ///
+    /// # Errors
+    /// Rejects invalid model/effort strings or lock/I/O failures.
+    pub fn save_chat_prefs(
+        &self,
+        prefs: &crate::chat::ChatPrefs,
+    ) -> Result<crate::chat::ChatPrefs, CoreError> {
+        crate::chat::save_chat_prefs(self.env().config_dir(), prefs)
+    }
+
+    /// List persisted chat threads (optionally including archived ones).
+    ///
+    /// # Errors
+    /// Returns [`CoreError::Io`] if `<config_dir>/chats` cannot be read.
+    pub fn list_chats(
+        &self,
+        include_archived: bool,
+    ) -> Result<Vec<crate::chat::ChatThreadSummary>, CoreError> {
+        crate::chat::list_chats(self.env().config_dir(), include_archived)
+    }
+
+    /// Load a single persisted chat thread by ID.
+    ///
+    /// # Errors
+    /// Rejects invalid IDs, symlinks, or missing/corrupt threads.
+    pub fn get_chat(&self, id: &str) -> Result<crate::chat::ChatThread, CoreError> {
+        crate::chat::get_chat(self.env().config_dir(), id)
+    }
+
+    /// Save (create or update) a persisted chat thread under `state.lock`.
+    ///
+    /// # Errors
+    /// Rejects invalid IDs or lock/I/O failures.
+    pub fn save_chat(
+        &self,
+        thread: &crate::chat::ChatThread,
+    ) -> Result<crate::chat::ChatThread, CoreError> {
+        crate::chat::save_chat(self.env().config_dir(), thread)
+    }
+
+    /// Archive or unarchive a persisted chat thread.
+    ///
+    /// # Errors
+    /// Rejects invalid IDs, missing threads, or lock/I/O failures.
+    pub fn set_chat_archived(
+        &self,
+        id: &str,
+        archived: bool,
+    ) -> Result<crate::chat::ChatThreadSummary, CoreError> {
+        crate::chat::set_chat_archived(self.env().config_dir(), id, archived)
+    }
+
+    /// Delete a persisted chat thread by ID.
+    ///
+    /// # Errors
+    /// Rejects invalid IDs, symlinks, or lock/I/O failures.
+    pub fn delete_chat(&self, id: &str) -> Result<bool, CoreError> {
+        crate::chat::delete_chat(self.env().config_dir(), id)
+    }
+
+    /// Delete all persisted chat threads (optionally keeping archived chats).
+    ///
+    /// # Errors
+    /// Returns [`CoreError::Io`] or lock failures if the chat directory cannot be modified.
+    pub fn delete_all_chats(&self, include_archived: bool) -> Result<usize, CoreError> {
+        crate::chat::delete_all_chats(self.env().config_dir(), include_archived)
     }
 
     /// Read a text file strictly inside the central store.

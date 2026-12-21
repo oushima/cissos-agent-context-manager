@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Info } from '@lucide/svelte';
+  import { Check, Info } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import HelpItemIcon from './HelpItemIcon.svelte';
   import { HELP_TOPICS, type HelpTopicId } from '../lib/helpTopics';
   import { localeState, t } from '../lib/i18n.svelte';
 
@@ -27,26 +28,37 @@
 
   <div class="space-y-2">
     {#each content.items as item (item.term)}
-      <div class="surface-soft px-4 py-3 space-y-1">
-        <div class="text-[14.5px] font-semibold text-[var(--text-primary)] leading-snug">
-          {item.term}
+      <div class="surface-soft px-4 py-3 flex items-start gap-3">
+        <HelpItemIcon name={item.icon} size={17} />
+        <div class="space-y-1 min-w-0">
+          <div class="text-[14.5px] font-semibold text-[var(--text-primary)] leading-snug">
+            {item.term}
+          </div>
+          <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
+            {item.meaning}
+          </p>
         </div>
-        <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
-          {item.meaning}
-        </p>
       </div>
     {/each}
   </div>
 
   {#if content.tip}
-    <div class="surface-soft px-4 py-3 text-[13.5px] text-[var(--text-secondary)] leading-relaxed flex items-center gap-3">
-      <Info size={21} strokeWidth={2} style="color: var(--info);" class="shrink-0" />
-      <span>{content.tip}</span>
+    <div class="surface-soft px-4 py-3 flex items-start gap-3">
+      <Info size={17} strokeWidth={1.9} class="shrink-0 text-[var(--text-secondary)] mt-0.5" />
+      <div class="space-y-1 min-w-0">
+        <div class="text-[14.5px] font-semibold text-[var(--text-primary)] leading-snug">
+          {t('help.tip')}
+        </div>
+        <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
+          {content.tip}
+        </p>
+      </div>
     </div>
   {/if}
 
   {#snippet footer()}
     <button type="button" class="btn btn-primary" onclick={onClose}>
+      <Check size={17} strokeWidth={2} />
       {t('help.gotIt')}
     </button>
   {/snippet}

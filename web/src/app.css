@@ -614,6 +614,17 @@ textarea:focus:not([readonly]) {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+textarea.chat-composer-input,
+textarea.chat-composer-input:hover:not([readonly]),
+textarea.chat-composer-input:focus:not([readonly]),
+textarea.chat-composer-input:focus-visible {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+
 @media (min-width: 768px) {
   input[type="text"],
   input[type="search"],
@@ -677,6 +688,14 @@ textarea:focus:not([readonly]) {
   justify-content: center;
   gap: 6px;
   transition: color 160ms ease;
+}
+
+@media (max-width: 639px) {
+  .morph-btn {
+    padding: 0 11px;
+    gap: 5px;
+    font-size: 14px;
+  }
 }
 
 .morph-btn:hover {
@@ -1029,5 +1048,71 @@ textarea:focus:not([readonly]) {
   background: rgba(10, 10, 11, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+/* Sculpted monochrome skeleton shimmer (compositor-only translateX sheen) */
+.skel {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+}
+
+.skel-strong {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--border-strong) 42%, var(--bg-subtle));
+}
+
+.skel::after,
+.skel-strong::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.56) 50%,
+    transparent 100%
+  );
+  animation: cissos-shimmer 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+:root[data-theme="dark"] .skel::after,
+:root[data-theme="dark"] .skel-strong::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.085) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .skel::after,
+  :root[data-theme="auto"] .skel-strong::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.085) 50%,
+      transparent 100%
+    );
+  }
+}
+
+@keyframes cissos-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skel::after,
+  .skel-strong::after {
+    animation: none;
+    display: none;
+  }
 }
 }

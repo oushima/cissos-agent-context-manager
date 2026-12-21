@@ -42,10 +42,10 @@ pub struct ContextEntry {
     pub scope: Scope,
     /// Origin classification.
     pub origin: Origin,
-    /// Verified on-disk publisher (`anthropic`, `openai`, `google`, `plugin`, or `local`).
+    /// Verified on-disk publisher (`anthropic`, `openai`, `google`, `apple`, `plugin`, `third_party`, or `local`).
     #[serde(default, skip_serializing_if = "Publisher::is_local")]
     pub publisher: Publisher,
-    /// Third-party plugin name when `publisher` is `plugin`.
+    /// Third-party plugin name or external source (for example `owner/repo`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub publisher_name: Option<String>,
     /// Load mode.

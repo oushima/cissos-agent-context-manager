@@ -50,10 +50,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never cache API calls, auth handshakes, or update metadata.
+  // Never cache API calls, auth handshakes, update metadata, or Vite dev modules.
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/auth') ||
+    url.pathname.startsWith('/src/') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.startsWith('/node_modules/') ||
     url.pathname === '/version.json' ||
     url.pathname === '/sw.js'
   ) {

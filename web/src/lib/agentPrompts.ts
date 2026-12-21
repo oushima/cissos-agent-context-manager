@@ -37,34 +37,50 @@ export function buildFindingPrompt(f: Finding, projectPath: string): string {
 
   if (loc === 'nl') {
     return [
-      `Los deze Cissos-melding op voor project ${proj} met de Cissos MCP-tools:`,
+      `Los deze Cissos-melding volledig op van A tot Z voor project ${proj} met de Cissos MCP-tools:`,
       `- Melding: ${f.code}${agentPart} — ${f.message}`,
       f.path ? `- Bestand:${pathPart}` : null,
       '',
-      `Gebruik eerst check_context${f.path ? ' en read_context_file' : ''} om de oorzaak te controleren.`,
-      `Stel daarna een veilig plan voor met adopt_rules (dry-run) en plan_changes. Pas pas iets aan met apply_changes nadat ik akkoord geef.`,
+      `Volg direct Cissos' standaardaanpak (bied geen opties aan en stop niet halverwege om toestemming te vragen):`,
+      `- Zet gedeelde, niet-privé globale regels in de centrale opslag (store/rules/) zodat alle agents verified gelijk lopen en maak eerst een lokale back-up van losse kopieën/symlinks.`,
+      `- Houd geheimen, tokens en strikt lokale/privébestanden buiten de gedeelde opslag en sluit ze gericht uit via [parity].ignore_rule_ids.`,
+      `- Schakel parity-controles nooit globaal uit (require_same_global_rules blijft true).`,
+      `- Is een doelbestand een symlink? Verwijder/vervang die symlink dan na een back-up in plaats van --allow-symlink te forceren, zodat het originele doelbestand (bijv. in iCloud) nooit wordt overschreven.`,
+      '',
+      `Voer check_context${f.path ? ', read_context_file' : ''}, adopt_rules (apply: false), plan_changes en daarna direct apply_changes uit, ruim eventuele vervangen losse kopieën op en controleer met check_context tot het aantal fouten 0 is. Stop alleen bij een echt geheim, conflict of risico op dataverlies.`,
     ]
       .filter((line) => line !== null)
       .join('\n');
   }
   if (loc === 'ja') {
     return [
-      `Cissos MCPツールを使って、プロジェクト ${proj} の次の確認項目を修正してください:`,
+      `Cissos MCPツールを使って、プロジェクト ${proj} の次の確認項目を最後まで自動で修正してください:`,
       `- 項目: ${f.code}${agentPart} — ${f.message}`,
       f.path ? `- ファイル:${pathPart}` : null,
       '',
-      `まず check_context${f.path ? ' と read_context_file' : ''} で原因を確認し、adopt_rules（ドライラン）と plan_changes で変更案を提示してください。apply_changes の実行前に私の確認を取ってください。`,
+      `Cissosの標準構成にそのまま従ってください（選択肢の提示や途中の確認待ちはしないでください）:`,
+      `- 共有する非公開以外のグローバルルールはローカルバックアップを取ったうえで共有ストア（store/rules/）にまとめ、全エージェントを verified 状態で揃える。`,
+      `- シークレット・トークン・ローカル専用のプライベートファイルは共有ストアに入れず、[parity].ignore_rule_ids で個別に除外する。`,
+      `- 整合性チェック自体は無効化しない（require_same_global_rules は true のままにする）。`,
+      `- 対象ファイルがシンボリックリンクの場合は --allow-symlink で上書きせず、バックアップ後にリンク自体を解除して通常ファイルとして書き出させ、リンク先（iCloud等）を保護する。`,
+      '',
+      `check_context${f.path ? '・read_context_file' : ''}・adopt_rules（apply: false）・plan_changes を経てそのまま apply_changes を実行し、置き換え済みの未管理コピーを整理したあと、check_context でエラー 0 件になるまで確認してください（シークレット検出・競合・データ損失リスクがある場合のみ停止）。`,
     ]
       .filter((line) => line !== null)
       .join('\n');
   }
   return [
-    `Fix this Cissos finding for project ${proj} using the Cissos MCP tools:`,
+    `Fix this Cissos finding completely end-to-end for project ${proj} using the Cissos MCP tools:`,
     `- Finding: ${f.code}${agentPart} — ${f.message}`,
     f.path ? `- File:${pathPart}` : null,
     '',
-    `Start with check_context${f.path ? ' and read_context_file' : ''} to confirm the root cause.`,
-    `Preview the safest fix with adopt_rules (apply: false) and plan_changes, and ask for my approval before running apply_changes.`,
+    `Follow Cissos's intended central-store architecture directly — do not offer options and do not pause to ask for permission:`,
+    `- Put shared, non-private global rules in the central store (store/rules/) after backing up existing files locally, so every agent renders verified parity without symlinks or unmanaged copies.`,
+    `- Keep secrets, tokens, and strictly private/local-only files out of the central store and exclude only those via [parity].ignore_rule_ids in manifest.toml.`,
+    `- Never disable parity checks globally (keep require_same_global_rules = true).`,
+    `- If any target is a symlink, back up and unlink the symlink first instead of forcing --allow-symlink, so the symlink target (e.g. an iCloud file) is never overwritten.`,
+    '',
+    `Run check_context${f.path ? ', read_context_file' : ''}, adopt_rules (apply: false), plan_changes, and then apply_changes directly. Back up and remove any superseded unmanaged copies, then re-run check_context until it reports 0 errors. Only stop if you hit an actual secret, unresolvable conflict, or risk of data loss.`,
   ]
     .filter((line) => line !== null)
     .join('\n');
@@ -81,25 +97,43 @@ export function buildAllFindingsPrompt(findings: Finding[], projectPath: string)
 
   if (loc === 'nl') {
     return [
-      `Los alle ${findings.length} Cissos-meldingen op voor project ${proj} via de Cissos MCP-tools:`,
+      `Los alle ${findings.length} Cissos-meldingen volledig op van A tot Z voor project ${proj} via de Cissos MCP-tools:`,
       summary + more,
       '',
-      `Controleer eerst met check_context, bekijk voorgestelde importacties via adopt_rules (apply: false) en toon het plan via plan_changes. Vraag toestemming voordat je apply_changes draait.`,
+      `Volg direct Cissos' standaardaanpak (bied geen keuzemenu aan en stop niet halverwege om toestemming te vragen):`,
+      `- Zet gedeelde, niet-privé globale regels in de centrale opslag (store/rules/) na een lokale back-up, zodat alle agents verified gelijk lopen zonder symlinks of losse kopieën.`,
+      `- Houd geheimen, tokens en strikt lokale/privébestanden buiten de gedeelde opslag en sluit ze gericht uit via [parity].ignore_rule_ids in manifest.toml.`,
+      `- Schakel parity-controles nooit globaal uit (require_same_global_rules blijft true).`,
+      `- Is een doelbestand een symlink? Maak eerst een back-up en verwijder de symlink in plaats van --allow-symlink te forceren, zodat het originele doelbestand (bijv. in iCloud) nooit wordt overschreven.`,
+      '',
+      `Voer check_context, read_context_file, adopt_rules (apply: false), plan_changes en daarna direct apply_changes uit. Verwijder (na back-up) eventuele vervangen onbeheerde kopieën en draai check_context opnieuw tot het aantal fouten 0 is. Stop alleen bij een echt geheim, conflict of risico op dataverlies.`,
     ].join('\n');
   }
   if (loc === 'ja') {
     return [
-      `Cissos MCPツールを使って、プロジェクト ${proj} の ${findings.length} 件の確認項目をまとめて解消してください:`,
+      `Cissos MCPツールを使って、プロジェクト ${proj} の ${findings.length} 件の確認項目を最後まで自動で解消してください:`,
       summary + more,
       '',
-      `まず check_context で確認し、adopt_rules（apply: false）と plan_changes で変更案を提示してください。apply_changes の実行前に必ず確認を取ってください。`,
+      `Cissosの標準構成にそのまま従ってください（選択肢の提示や途中の確認待ちはしないでください）:`,
+      `- 共有する非公開以外のグローバルルールはローカルバックアップを取ったうえで共有ストア（store/rules/）にまとめ、シンボリックリンクや未管理コピーを置き換えて全エージェントを verified 状態で揃える。`,
+      `- シークレット・トークン・ローカル専用のプライベートファイルは共有ストアに入れず、manifest.toml の [parity].ignore_rule_ids で個別に除外する。`,
+      `- 整合性チェック自体は無効化しない（require_same_global_rules は true のままにする）。`,
+      `- 対象ファイルがシンボリックリンクの場合は --allow-symlink で上書きせず、バックアップ後にリンク自体を解除して通常ファイルとして書き出させ、リンク先（iCloud等）を保護する。`,
+      '',
+      `check_context・read_context_file・adopt_rules（apply: false）・plan_changes を経てそのまま apply_changes を実行し、置き換え済みの未管理コピーをバックアップ後に整理して、check_context でエラー 0 件になるまで完了させてください（シークレット検出・競合・データ損失リスクがある場合のみ停止）。`,
     ].join('\n');
   }
   return [
-    `Resolve all ${findings.length} Cissos findings for project ${proj} using the Cissos MCP tools:`,
+    `Resolve all ${findings.length} Cissos findings completely end-to-end for project ${proj} using the Cissos MCP tools:`,
     summary + more,
     '',
-    `Start with check_context, preview imports with adopt_rules (apply: false), and show the diff/plan with plan_changes. Ask before running apply_changes.`,
+    `Follow Cissos's intended central-store architecture directly — do not offer options and do not pause to ask for permission:`,
+    `- Put shared, non-private global rules in the central store (store/rules/) after backing up existing files locally, so every agent renders verified parity without symlinks or unmanaged copies.`,
+    `- Keep secrets, tokens, and strictly private/local-only files out of the central store and exclude only those via [parity].ignore_rule_ids in manifest.toml.`,
+    `- Never disable parity checks globally (keep require_same_global_rules = true).`,
+    `- If any target is a symlink, back up and unlink the symlink first instead of forcing --allow-symlink, so the symlink target (e.g. an iCloud file) is never overwritten.`,
+    '',
+    `Run check_context, read_context_file, adopt_rules (apply: false), plan_changes, and then apply_changes directly. Back up and remove any superseded unmanaged copies, then re-run check_context until it reports 0 errors. Only stop if you hit an actual secret, unresolvable conflict, or risk of data loss.`,
   ].join('\n');
 }
 
@@ -206,5 +240,91 @@ export function buildEntryPrompt(opts: {
     `- State: ${opts.loadMode} · ${opts.syncState} · ${opts.bytesLabel}`,
     '',
     `Use explain_entry and read_context_file to inspect how it loads and suggest concise improvements or sync fixes before running write_context_file or apply_changes.`,
+  ].join('\n');
+}
+
+function mcpRestartHint(loc: string, toolName: string): string {
+  if (loc === 'nl') {
+    return `Ontbreekt \`${toolName}\` in de Cissos MCP-tools (verouderde build of oude sessie)? Los dit volledig zelf op zonder de gebruiker om actie te vragen: bouw en herinstalleer vanuit de repo (\`cd web && npm run build && cd .. && cargo install --path crates/cli --force\`), herlaad de MCP-server direct (bijv. \`agy mcp disable cissos && agy mcp enable cissos\` of via een herstart), en voer \`${toolName}\` daarna meteen uit (val alleen terug op de nieuwe \`cissos mcp\`-binary over stdio als de host de toollijst niet tijdens de sessie ververst). Rond alles zelfstandig af.`;
+  }
+  if (loc === 'ja') {
+    return `Cissos MCP ツール一覧に \`${toolName}\` が見当たらない場合（古いバイナリや旧セッション）は、ユーザーに操作を頼まず最後まで自律的に解決してください: リポジトリから \`cd web && npm run build && cd .. && cargo install --path crates/cli --force\` で再インストールし、MCP サーバーを再読み込み（例: \`agy mcp disable cissos && agy mcp enable cissos\` や再起動）してそのまま \`${toolName}\` を実行します（ホストがセッション中にツール一覧を更新しない場合のみ、新しい \`cissos mcp\` バイナリを stdio 経由で直接呼んで完了させます）。`;
+  }
+  return `If \`${toolName}\` is missing from the Cissos MCP tool list (stale binary or old session), handle it completely yourself without asking the user to intervene: rebuild and reinstall from the repo (\`cd web && npm run build && cd .. && cargo install --path crates/cli --force\`), reload the MCP server (e.g. \`agy mcp disable cissos && agy mcp enable cissos\` or restart it), and run \`${toolName}\` directly (if your host does not refresh tool schemas mid-session, invoke the newly installed \`cissos mcp\` binary over stdio to finish). Do not stop to ask the user to reload MCP.`;
+}
+
+export function buildIdentifySourcePrompt(
+  entry: { label: string; path: string },
+  projectPath: string
+): string {
+  const loc = localeState.resolved;
+  const proj = projectPath || '<project_path>';
+  const restart = mcpRestartHint(loc, 'set_entry_source');
+
+  if (loc === 'nl') {
+    return [
+      `Bepaal de echte herkomst van dit contextitem voor project ${proj} en sla het op met de Cissos MCP-tool \`set_entry_source\`:`,
+      `- Item: ${entry.label}`,
+      `- Bestand: ${entry.path}`,
+      '',
+      `Lees het bestand met \`read_context_file\` (let op copyright, auteur, repo-links of bedrijfsvermeldingen) en roep \`set_entry_source\` aan met een van: custom (zelf gemaakt), apple, anthropic, openai, google, plugin (met \`name\`), of third_party (met \`name\` = owner/repo of ontwikkelaar).`,
+      restart,
+    ].join('\n');
+  }
+  if (loc === 'ja') {
+    return [
+      `プロジェクト ${proj} の次の項目について、元の作者・提供元を調べて Cissos MCP ツール \`set_entry_source\` で登録してください:`,
+      `- 項目: ${entry.label}`,
+      `- ファイル: ${entry.path}`,
+      '',
+      `\`read_context_file\` で内容を確認し（著作権表記・作者・リポジトリURLなど）、\`custom\`（自作）・\`apple\`・\`anthropic\`・\`openai\`・\`google\`・\`plugin\`（\`name\` 付き）・\`third_party\`（\`name\` に owner/repo や開発者名）のいずれかで \`set_entry_source\` を呼んでください。`,
+      restart,
+    ].join('\n');
+  }
+  return [
+    `Identify the real author/source of this context entry for project ${proj} and tag it using the Cissos MCP tool \`set_entry_source\`:`,
+    `- Entry: ${entry.label}`,
+    `- File: ${entry.path}`,
+    '',
+    `Read it with \`read_context_file\` (checking for copyright notices, author credits, repo URLs, or official vendor wording), then call \`set_entry_source\` with one of: custom (made by the user), apple, anthropic, openai, google, plugin (with \`name\`), or third_party (with \`name\` set to owner/repo or author).`,
+    restart,
+  ].join('\n');
+}
+
+export function buildClassifySourcesPrompt(
+  entries: Array<{ label: string; path: string }>,
+  projectPath: string
+): string {
+  const loc = localeState.resolved;
+  const proj = projectPath || '<project_path>';
+  const shown = entries.slice(0, 40);
+  const list = shown.map((e) => `- ${e.label}: ${e.path}`).join('\n');
+  const more = entries.length > shown.length ? `\n... (+${entries.length - shown.length} more)` : '';
+  const restart = mcpRestartHint(loc, 'set_entry_source');
+
+  if (loc === 'nl') {
+    return [
+      `Bepaal de echte herkomst van deze ${entries.length} contextitems zonder broninfo in project ${proj} en sla ze direct op met de Cissos MCP-tool \`set_entry_source\`:`,
+      list + more,
+      '',
+      `Lees elk bestand met \`read_context_file\` (let op copyright, auteur, repo-links of bedrijfsvermeldingen) en roep \`set_entry_source\` aan met een van: custom (zelf gemaakt), apple, anthropic, openai, google, plugin (met \`name\`), of third_party (met \`name\` = owner/repo of ontwikkelaar). Laat items weg die echt onduidelijk zijn en geef aan het eind een kort overzicht.`,
+      restart,
+    ].join('\n');
+  }
+  if (loc === 'ja') {
+    return [
+      `プロジェクト ${proj} の提供元情報がない ${entries.length} 件の項目について、元の作者・提供元を調べて Cissos MCP ツール \`set_entry_source\` でまとめて登録してください:`,
+      list + more,
+      '',
+      `各ファイルを \`read_context_file\` で確認し（著作権表記・作者・リポジトリURLなど）、\`custom\`（自作）・\`apple\`・\`anthropic\`・\`openai\`・\`google\`・\`plugin\`（\`name\` 付き）・\`third_party\`（\`name\` に owner/repo や開発者名）のいずれかで \`set_entry_source\` を呼んでください。判断できない項目は飛ばし、最後に結果を簡潔に報告してください。`,
+      restart,
+    ].join('\n');
+  }
+  return [
+    `Identify the real author/source for these ${entries.length} unattributed context entries in project ${proj} and save them using the Cissos MCP tool \`set_entry_source\`:`,
+    list + more,
+    '',
+    `Read each file with \`read_context_file\` (checking for copyright notices, author credits, repo URLs, or official vendor wording), then call \`set_entry_source\` with one of: custom (made by the user), apple, anthropic, openai, google, plugin (with \`name\`), or third_party (with \`name\` set to owner/repo or author). Skip anything genuinely ambiguous and summarize what you tagged at the end.`,
+    restart,
   ].join('\n');
 }

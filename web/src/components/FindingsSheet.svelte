@@ -2,6 +2,7 @@
   import { AlertCircle, CheckCircle2, FilePenLine, GitCompareArrows, Sparkles } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
   import AgentIcon from './AgentIcon.svelte';
+  import BrandIcon from './BrandIcon.svelte';
   import CopyPromptButton from './CopyPromptButton.svelte';
   import { buildAllFindingsPrompt, buildFindingPrompt } from '../lib/agentPrompts';
   import { fileName } from '../lib/api';
@@ -59,25 +60,30 @@
       </div>
     </div>
   {:else}
-    <div class="surface-soft p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-[var(--accent)] bg-[var(--accent-soft)]">
-      <div class="flex items-center gap-3 min-w-0">
-        <Sparkles size={21} strokeWidth={2} style="color: var(--accent);" class="shrink-0" />
-        <p class="text-[14px] text-[var(--text-primary)] m-0 leading-relaxed">
-          {t('findings.canFixHint')}
-        </p>
+    <div class="surface-soft p-4 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+        <span class="pill pill-neutral !px-2.5 w-fit">
+          <BrandIcon sizeClass="w-4 h-4" radiusClass="rounded-[4.5px]" px={16} border={false} />
+          {t('findings.autoFixBadge')}
+        </span>
+        <div class="w-full sm:w-auto">
+          <CopyPromptButton
+            prompt={buildAllFindingsPrompt(check.findings, projectPath)}
+            label={t('prompt.askAll')}
+            size="sm"
+            mobileGrid={true}
+          />
+        </div>
       </div>
-      <CopyPromptButton
-        prompt={buildAllFindingsPrompt(check.findings, projectPath)}
-        label={t('prompt.askAll')}
-        size="sm"
-        className="self-start sm:self-center"
-      />
+      <p class="text-[15px] font-medium text-[var(--text-primary)] leading-snug m-0">
+        {t('findings.canFixHint')}
+      </p>
     </div>
 
     <div class="space-y-2.5">
       {#each check.findings as f, idx (`${f.code}:${f.agent ?? ''}:${f.path ?? ''}:${idx}`)}
         <div class="surface-soft p-4 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span
                 class="pill !px-2.5 {f.severity === 'error' ? 'pill-err' : 'pill-warn'}"
@@ -93,12 +99,12 @@
                 </span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <CopyPromptButton prompt={buildFindingPrompt(f, projectPath)} size="sm" />
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 w-full sm:w-auto sm:shrink-0">
+              <CopyPromptButton prompt={buildFindingPrompt(f, projectPath)} size="sm" mobileGrid={true} />
               {#if f.path}
                 <button
                   type="button"
-                  class="btn btn-sm !min-w-0 !px-3.5 shrink-0"
+                  class="btn btn-sm w-full sm:w-auto justify-center !min-w-0 !px-3.5 shrink-0"
                   onclick={() => {
                     if (!f.path) return;
                     const target = f.path;

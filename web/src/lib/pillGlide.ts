@@ -115,7 +115,7 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     return { id: bestId, x: clampedX, w };
   }
 
-  function beginScrub(e: PointerEvent) {
+  function beginScrub() {
     const track = opts.getTrack();
     const pill = opts.getPill();
     if (!track || !pill) return;
@@ -163,7 +163,7 @@ export function createPillGlide(opts: PillGlideOptions): PillGlideController {
     if (!pointerDown || activePointerId !== e.pointerId) return;
     if (!isScrubbing) {
       if (Math.abs(e.clientX - startClientX) < DRAG_THRESHOLD_PX) return;
-      beginScrub(e);
+      beginScrub();
     }
     const hit = measureHit(e.clientX);
     if (!hit) return;

@@ -58,13 +58,90 @@ function findLanIp() {
   return preferred?.address ?? candidates[0]?.address ?? '127.0.0.1';
 }
 
-function resolveCissosBin() {
+const WATCH_DIRS = ['crates', 'adapters'];
+const WATCH_FILES = ['Cargo.toml', 'Cargo.lock'];
+const RELEVANT_EXT = /\.(rs|toml|lock)$/i;
+
+function newestMtimeMs(targetPath) {
+  let stat;
+  try {
+    stat = fs.statSync(targetPath);
+  } catch {
+    return 0;
+  }
+  if (!stat.isDirectory()) return stat.mtimeMs;
+  let max = 0;
+  let entries;
+  try {
+    entries = fs.readdirSync(targetPath, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+  for (const entry of entries) {
+    if (entry.name === 'target' || entry.name === 'node_modules' || entry.name.startsWith('.')) {
+      continue;
+    }
+    const full = path.join(targetPath, entry.name);
+    if (entry.isDirectory()) {
+      const sub = newestMtimeMs(full);
+      if (sub > max) max = sub;
+    } else if (RELEVANT_EXT.test(entry.name)) {
+      const sub = newestMtimeMs(full);
+      if (sub > max) max = sub;
+    }
+  }
+  return max;
+}
+
+function getLatestSourceMtimeMs() {
+  let max = 0;
+  for (const dir of WATCH_DIRS) {
+    const m = newestMtimeMs(path.join(repoDir, dir));
+    if (m > max) max = m;
+  }
+  for (const file of WATCH_FILES) {
+    const m = newestMtimeMs(path.join(repoDir, file));
+    if (m > max) max = m;
+  }
+  return max;
+}
+
+function cissosBinPaths() {
   const ext = process.platform === 'win32' ? '.exe' : '';
-  const release = path.join(repoDir, 'target', 'release', `cissos${ext}`);
-  if (fs.existsSync(release)) return { cmd: release, args: [] };
-  const debug = path.join(repoDir, 'target', 'debug', `cissos${ext}`);
-  if (fs.existsSync(debug)) return { cmd: debug, args: [] };
-  return { cmd: 'cargo', args: ['run', '-p', 'cissos-cli', '--'] };
+  return {
+    release: path.join(repoDir, 'target', 'release', `cissos${ext}`),
+    debug: path.join(repoDir, 'target', 'debug', `cissos${ext}`),
+  };
+}
+
+function runCargoBuild(useRelease) {
+  return new Promise((resolve, reject) => {
+    const args = useRelease ? ['build', '--release', '-p', 'cissos-cli'] : ['build', '-p', 'cissos-cli'];
+    const proc = spawn('cargo', args, { cwd: repoDir, stdio: 'inherit' });
+    proc.on('error', reject);
+    proc.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`cargo ${args.join(' ')} exited with code ${code}`));
+    });
+  });
+}
+
+async function resolveFreshCissosBin() {
+  const { release, debug } = cissosBinPaths();
+  const srcMtime = getLatestSourceMtimeMs();
+  const relMtime = fs.existsSync(release) ? fs.statSync(release).mtimeMs : 0;
+  const dbgMtime = fs.existsSync(debug) ? fs.statSync(debug).mtimeMs : 0;
+
+  if (relMtime >= srcMtime && relMtime >= dbgMtime && relMtime > 0) {
+    return { cmd: release, args: [] };
+  }
+  if (dbgMtime >= srcMtime && dbgMtime > 0) {
+    return { cmd: debug, args: [] };
+  }
+
+  console.log('[dev:lan] Rust/adapter sources are newer than the compiled binary — rebuilding...');
+  await runCargoBuild(false);
+  return { cmd: debug, args: [] };
 }
 
 function readCookie(header, name) {
@@ -83,9 +160,9 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
 }
 
-function startBackend() {
+async function startBackend(binOverride = null) {
+  const bin = binOverride ?? (await resolveFreshCissosBin());
   return new Promise((resolve, reject) => {
-    const bin = resolveCissosBin();
     const child = spawn(
       bin.cmd,
       [...bin.args, 'ui', '--no-open', '--project', repoDir],
@@ -187,9 +264,75 @@ function isLoopbackHostHeader(host) {
 async function main() {
   const listenPort = await findFreePort(preferredPort, listenHost);
   const vitePort = await findFreePort(preferredVitePort, '127.0.0.1');
-  const { child: backendProc, authUrl } = await startBackend();
-  const { port: backendPort, cookie: backendCookie } = await exchangeBackendCookie(authUrl);
+  let { child: backendProc, authUrl } = await startBackend();
+  let { port: backendPort, cookie: backendCookie } = await exchangeBackendCookie(authUrl);
   const viteProc = startVite(vitePort);
+
+  let shuttingDown = false;
+  let rebuildRunning = false;
+  let rebuildQueued = false;
+  let rebuildTimer = null;
+  const watchers = [];
+
+  async function rebuildAndSwapBackend() {
+    if (shuttingDown) return;
+    if (rebuildRunning) {
+      rebuildQueued = true;
+      return;
+    }
+    rebuildRunning = true;
+    try {
+      console.log('\n[dev:lan] Rust/adapter change detected — rebuilding backend...');
+      await runCargoBuild(false);
+      if (shuttingDown) return;
+      const { debug } = cissosBinPaths();
+      const next = await startBackend({ cmd: debug, args: [] });
+      const nextAuth = await exchangeBackendCookie(next.authUrl);
+      const oldProc = backendProc;
+      backendProc = next.child;
+      backendPort = nextAuth.port;
+      backendCookie = nextAuth.cookie;
+      oldProc.kill('SIGTERM');
+      console.log(`[dev:lan] Backend restarted cleanly on 127.0.0.1:${backendPort}.\n`);
+    } catch (err) {
+      console.error(`[dev:lan] Backend rebuild failed (keeping previous server): ${err.message}`);
+    } finally {
+      rebuildRunning = false;
+      if (rebuildQueued && !shuttingDown) {
+        rebuildQueued = false;
+        void rebuildAndSwapBackend();
+      }
+    }
+  }
+
+  function scheduleBackendRebuild(filename) {
+    if (!filename || !RELEVANT_EXT.test(String(filename))) return;
+    if (String(filename).includes(`${path.sep}target${path.sep}`)) return;
+    if (rebuildTimer) clearTimeout(rebuildTimer);
+    rebuildTimer = setTimeout(() => {
+      rebuildTimer = null;
+      void rebuildAndSwapBackend();
+    }, 400);
+  }
+
+  for (const dir of WATCH_DIRS) {
+    const full = path.join(repoDir, dir);
+    if (!fs.existsSync(full)) continue;
+    try {
+      watchers.push(fs.watch(full, { recursive: true }, (_ev, name) => scheduleBackendRebuild(name)));
+    } catch {
+      // Ignore if platform does not support recursive fs.watch.
+    }
+  }
+  for (const file of WATCH_FILES) {
+    const full = path.join(repoDir, file);
+    if (!fs.existsSync(full)) continue;
+    try {
+      watchers.push(fs.watch(full, () => scheduleBackendRebuild(file)));
+    } catch {
+      // Ignore watch error.
+    }
+  }
 
   const lanToken = crypto.randomBytes(16).toString('hex');
   const lanSession = crypto.randomBytes(24).toString('hex');
@@ -289,6 +432,15 @@ async function main() {
   });
 
   const cleanup = () => {
+    shuttingDown = true;
+    if (rebuildTimer) clearTimeout(rebuildTimer);
+    for (const w of watchers) {
+      try {
+        w.close();
+      } catch {
+        // Ignore close errors during shutdown.
+      }
+    }
     server.close();
     backendProc.kill('SIGTERM');
     viteProc.kill('SIGTERM');

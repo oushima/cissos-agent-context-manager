@@ -1,8 +1,9 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { Link2, RefreshCw } from '@lucide/svelte';
+  import { FolderArchive, Link2, RefreshCw } from '@lucide/svelte';
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import HelpItemIcon from './HelpItemIcon.svelte';
   import InfoButton from './InfoButton.svelte';
   import { postConfigureRemote, postSync, prefersReducedMotion, syncDisplayLabel, syncTooltip } from '../lib/api';
   import { HELP_TOPICS } from '../lib/helpTopics';
@@ -14,9 +15,10 @@
     status: SyncStatus | null;
     onClose: () => void;
     onChange: (next: SyncStatus) => void;
+    onOpenBackups?: () => void;
   }
 
-  let { open, status, onClose, onChange }: Props = $props();
+  let { open, status, onClose, onChange, onOpenBackups }: Props = $props();
   let remoteUrl = $state('');
   let busy = $state(false);
   let feedback = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -191,11 +193,14 @@
             <p class="text-[14px] text-[var(--text-secondary)] leading-relaxed m-0">
               {syncHelp.summary}
             </p>
-            <div class="space-y-2">
+            <div class="space-y-2.5">
               {#each syncHelp.items as item (item.term)}
-                <div class="space-y-0.5">
-                  <div class="text-[13.5px] font-semibold text-[var(--text-primary)]">{item.term}</div>
-                  <p class="text-[13.5px] text-[var(--text-secondary)] leading-relaxed m-0">{item.meaning}</p>
+                <div class="flex items-start gap-2.5">
+                  <HelpItemIcon name={item.icon} size={16} />
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="text-[13.5px] font-semibold text-[var(--text-primary)]">{item.term}</div>
+                    <p class="text-[13.5px] text-[var(--text-secondary)] leading-relaxed m-0">{item.meaning}</p>
+                  </div>
                 </div>
               {/each}
             </div>
@@ -241,6 +246,28 @@
       {t('sync.connectHelp')}
     </p>
   </form>
+
+  {#if onOpenBackups}
+    <div class="surface-soft p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1 space-y-0.5">
+        <div class="text-[15px] font-semibold text-[var(--text-primary)]">{t('bak.rowTitle')}</div>
+        <p class="text-[13.5px] text-[var(--text-secondary)] leading-relaxed m-0">
+          {t('bak.rowHint')}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="btn !min-w-0 !px-4 shrink-0"
+        onclick={() => {
+          onClose();
+          onOpenBackups();
+        }}
+      >
+        <FolderArchive size={16} strokeWidth={1.9} />
+        {t('bak.openBtn')}
+      </button>
+    </div>
+  {/if}
 
   {#if feedback}
     <div class="text-[14px] font-medium {feedback.kind === 'ok' ? 'text-[var(--ok)]' : 'text-[var(--err)]'}">

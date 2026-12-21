@@ -9,6 +9,7 @@
     GitCompareArrows,
     HardDrive,
     Menu,
+    MessageSquare,
     Network,
     RotateCcw,
     Search,
@@ -24,11 +25,15 @@
   import ActionSheet from './components/ActionSheet.svelte';
   import FileEditorSheet from './components/FileEditorSheet.svelte';
   import FindingsSheet from './components/FindingsSheet.svelte';
+  import BackupsSheet from './components/BackupsSheet.svelte';
+  import ChatDrawer from './components/ChatDrawer.svelte';
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
+  import { openChat } from './lib/chatStore.svelte';
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import MobileNavDrawer from './components/MobileNavDrawer.svelte';
   import BrandIcon from './components/BrandIcon.svelte';
+  import LoadingPulse from './components/LoadingPulse.svelte';
   import Footer from './components/Footer.svelte';
   import DocPageView from './components/DocPageView.svelte';
   import InstallAppSheet from './components/InstallAppSheet.svelte';
@@ -38,7 +43,7 @@
   import GraphView from './components/GraphView.svelte';
   import { idbGet, idbSet } from './lib/idb';
   import { subscribeContextEvents } from './lib/events';
-  import { localeState, setLocalePreference, t } from './lib/i18n.svelte';
+  import { setLocalePreference, t } from './lib/i18n.svelte';
   import { applyPwaUpdate, registerPwaUpdates, syncThemeColorMeta } from './lib/pwa';
   import {
     formatBytes,
@@ -49,7 +54,6 @@
     getSyncStatus,
     prefersReducedMotion,
     syncDisplayLabel,
-    syncTooltip,
   } from './lib/api';
   import type {
     CheckReport,
@@ -117,6 +121,7 @@
   let confirmReset = $state(false);
   let findingsOpen = $state(false);
   let syncSheetOpen = $state(false);
+  let backupsSheetOpen = $state(false);
   let activeDoc = $state<DocPageId | null>(readDocFromUrl());
   let isInstalled = $state(detectStandaloneInstalled());
   let installSheetOpen = $state(false);
@@ -134,6 +139,12 @@
   }
   let updateReady = $state(false);
   let liveConnected = $state(false);
+  let initialLoading = $state(true);
+  let switchingProject = $state(false);
+  let summaryEl = $state<HTMLElement | null>(null);
+  let mobileSummaryEl = $state<HTMLElement | null>(null);
+  let viewLoading = $derived(initialLoading || switchingProject);
+  let refreshSeq = 0;
 
   let viewContainer = $state<HTMLElement | null>(null);
 
@@ -291,24 +302,89 @@
     );
   });
 
-  async function refreshProject(projectPath: string) {
+  async function animateSummaryIn() {
+    if (prefersReducedMotion()) return;
+    await tick();
+    for (const el of [summaryEl, mobileSummaryEl]) {
+      if (!el) continue;
+      animate(
+        el,
+        { opacity: [0.35, 1], transform: ['translateY(4px)', 'translateY(0px)'] },
+        { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 }
+      );
+    }
+  }
+
+  let lastDataSig = '';
+
+  function computeDataSig(
+    insp: InspectReport | null,
+    chk: CheckReport | null,
+    sync: SyncStatus | null
+  ): string {
+    if (!insp) return '';
+    const entries = insp.agents.reduce((n, a) => n + (a.entries?.length ?? 0), 0);
+    const bytes = insp.agents.reduce((n, a) => n + (a.total_bytes ?? 0), 0);
+    const pubs = insp.agents
+      .flatMap((a) => a.entries.map((e) => `${e.publisher ?? ''}:${e.publisher_name ?? ''}:${e.sync_state}`))
+      .join(',');
+    return `${entries}|${bytes}|${chk?.summary.errors ?? 0}|${chk?.summary.warnings ?? 0}|${sync?.label ?? ''}|${pubs.length}:${pubs.slice(0, 120)}`;
+  }
+
+  async function animateLiveUpdate() {
+    await tick();
+    if (prefersReducedMotion()) return;
+    for (const el of [summaryEl, mobileSummaryEl]) {
+      if (!el) continue;
+      animate(
+        el,
+        { opacity: [0.55, 1], transform: ['scale(0.975)', 'scale(1)'] },
+        { type: 'spring', stiffness: 460, damping: 28, mass: 0.72 }
+      );
+    }
+    if (viewContainer) {
+      animate(
+        viewContainer,
+        { opacity: [0.72, 1], transform: ['translateY(6px) scale(0.994)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 400, damping: 32, mass: 0.85 }
+      );
+    }
+  }
+
+  async function refreshProject(projectPath: string, showLoading = false, forcePulse = false) {
     if (!projectPath) return;
+    const mySeq = ++refreshSeq;
     error = null;
+    if (showLoading) switchingProject = true;
     try {
       const [insp, chk, sync] = await Promise.all([
         getInspect(projectPath, 'all'),
         getCheck(projectPath, 'all'),
         getSyncStatus(),
       ]);
+      if (mySeq !== refreshSeq) return;
+      const nextSig = computeDataSig(insp, chk, sync);
+      const changed = Boolean(lastDataSig && nextSig !== lastDataSig);
+      lastDataSig = nextSig;
       report = insp;
       check = chk;
       syncStatus = sync;
+      if (showLoading) {
+        void animateSummaryIn();
+      } else if (changed || forcePulse) {
+        void animateLiveUpdate();
+      }
     } catch (e) {
+      if (mySeq !== refreshSeq) return;
       error = e instanceof Error ? e.message : 'Failed to load context';
+    } finally {
+      if (showLoading && mySeq === refreshSeq) {
+        switchingProject = false;
+      }
     }
   }
 
-  async function reloadStoreAndProjects() {
+  async function reloadStoreAndProjects(isInitial = false) {
     try {
       const res = await getProjects();
       projects = res.projects;
@@ -322,10 +398,15 @@
         selectedProject = projects[0].path;
       }
       if (selectedProject) {
-        await refreshProject(selectedProject);
+        await refreshProject(selectedProject, false);
       }
     } catch (e) {
       error = e instanceof Error ? e.message : 'Failed to connect to Cissos server';
+    } finally {
+      if (isInitial) {
+        initialLoading = false;
+        void animateSummaryIn();
+      }
     }
   }
 
@@ -392,7 +473,7 @@
       if (prefs.selectedProfile) activeProfile = prefs.selectedProfile;
       search = prefs.search;
       prefsReady = true;
-      await reloadStoreAndProjects();
+      await reloadStoreAndProjects(true);
     })();
 
     return () => {
@@ -471,10 +552,20 @@
             {t('nav.live')}
           </span>
         {/if}
+        <button
+          type="button"
+          class="hidden md:inline-flex btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 shrink-0 gap-2"
+          aria-label={t('chat.navLabel')}
+          title={t('chat.title')}
+          onclick={openChat}
+        >
+          <MessageSquare size={17} strokeWidth={2} />
+          <span class="hidden sm:inline">{t('chat.navLabel')}</span>
+        </button>
         {#if !isInstalled}
           <button
             type="button"
-            class="btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!pl-2.5 sm:!pr-4 md:!h-[var(--h-control)] md:!pl-2.5 md:!pr-4 shrink-0 gap-2"
+            class="btn btn-primary !h-9 !w-auto !pl-2 !pr-3.5 sm:!pl-2.5 sm:!pr-4 md:!h-[var(--h-control)] md:!pl-2.5 md:!pr-4 shrink-0 gap-1.5 sm:gap-2"
             aria-label={t('pwa.installAria')}
             title={t('pwa.installAria')}
             onclick={() => void triggerInstall()}
@@ -486,7 +577,7 @@
               px={24}
               border={false}
             />
-            <span class="hidden sm:inline">{t('pwa.install')}</span>
+            <span>{t('pwa.install')}</span>
           </button>
         {/if}
         <div class="hidden sm:flex items-center gap-2 shrink-0">
@@ -529,13 +620,21 @@
       <!-- Mobile-only compact summary strip (single clean row — Profile/Sync/Language/Theme live in the motion side menu) -->
       <div class="md:hidden surface px-4 py-3.5 min-w-0 w-full">
         <div class="flex items-center justify-between gap-2 min-w-0">
-          <div class="min-w-0">
+          <div class="min-w-0" bind:this={mobileSummaryEl}>
             <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
-            <div class="text-[14px] font-semibold num truncate mt-0.5">
-              {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
-            </div>
+            {#if viewLoading}
+              <div class="mt-1">
+                <LoadingPulse label={t('summary.loading')} size="sm" />
+              </div>
+            {:else}
+              <div class="text-[14px] font-semibold num truncate mt-0.5">
+                {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
+              </div>
+            {/if}
           </div>
-          {#if check}
+          {#if viewLoading}
+            <span class="skel h-[var(--h-pill)] w-20 rounded-full shrink-0" aria-hidden="true"></span>
+          {:else if check}
             <button
               type="button"
               class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
@@ -562,28 +661,33 @@
             />
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
-            <span>{t('summary.entries', { n: summary.entries })}</span>
-            <span>·</span>
-            <span>{formatBytes(summary.bytes)}</span>
-            <span>·</span>
-            <span>{formatTokens(summary.tokens)}</span>
-            {#if check}
-              <button
-                type="button"
-                class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
-                style="color: {check.ok ? 'var(--ok)' : 'var(--err)'};"
-                onclick={() => (findingsOpen = true)}
-                title={t('findings.title')}
-              >
-                {#if check.ok}
-                  <CheckCircle2 size={16} strokeWidth={2} class="shrink-0" />
-                  {t('summary.checkOk')}
-                {:else}
-                  <AlertCircle size={16} strokeWidth={2} class="shrink-0" />
-                  {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-                {/if}
-              </button>
+          <div bind:this={summaryEl} class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
+            {#if viewLoading}
+              <LoadingPulse label={t('summary.loading')} size="sm" />
+              <span class="skel h-[var(--h-control)] w-24 rounded-full" aria-hidden="true"></span>
+            {:else}
+              <span>{t('summary.entries', { n: summary.entries })}</span>
+              <span>·</span>
+              <span>{formatBytes(summary.bytes)}</span>
+              <span>·</span>
+              <span>{formatTokens(summary.tokens)}</span>
+              {#if check}
+                <button
+                  type="button"
+                  class="pill !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] !font-semibold cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+                  style="color: {check.ok ? 'var(--ok)' : 'var(--err)'};"
+                  onclick={() => (findingsOpen = true)}
+                  title={t('findings.title')}
+                >
+                  {#if check.ok}
+                    <CheckCircle2 size={16} strokeWidth={2} class="shrink-0" />
+                    {t('summary.checkOk')}
+                  {:else}
+                    <AlertCircle size={16} strokeWidth={2} class="shrink-0" />
+                    {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
+                  {/if}
+                </button>
+              {/if}
             {/if}
           </div>
         </div>
@@ -602,8 +706,9 @@
             })}
             value={selectedProject}
             onchange={(next) => {
+              if (next === selectedProject) return;
               selectedProject = next;
-              void refreshProject(next);
+              void refreshProject(next, true);
             }}
           />
 
@@ -671,6 +776,7 @@
         {#if view === 'flow'}
           <SessionFlowView
             {report}
+            loading={viewLoading}
             {agentFilter}
             {search}
             onOpenFile={(path, title) => openContextFile(path, title)}
@@ -679,6 +785,7 @@
           <ParityMatrixView
             {report}
             {check}
+            loading={viewLoading}
             {agentFilter}
             {activeProfile}
             {search}
@@ -689,6 +796,7 @@
         {:else if view === 'editor'}
           <EditorView
             files={storeFiles}
+            loading={initialLoading}
             {syncStatus}
             onOpenSync={() => (syncSheetOpen = true)}
             onSyncChange={(s) => (syncStatus = s)}
@@ -697,7 +805,10 @@
         {:else if view === 'graph'}
           <GraphView
             {report}
+            loading={viewLoading}
+            project={selectedProject}
             onOpenFile={(path, title) => openContextFile(path, title)}
+            onDeleted={() => void refreshProject(selectedProject, false)}
           />
         {/if}
       </div>
@@ -769,6 +880,19 @@
   status={syncStatus}
   onClose={() => (syncSheetOpen = false)}
   onChange={(next) => (syncStatus = next)}
+  onOpenBackups={() => (backupsSheetOpen = true)}
+/>
+
+<BackupsSheet
+  open={backupsSheetOpen}
+  onClose={() => (backupsSheetOpen = false)}
+/>
+
+<ChatDrawer
+  projectPath={selectedProject}
+  onTurnDone={() => {
+    if (selectedProject) void refreshProject(selectedProject, false, true);
+  }}
 />
 
 <ActionSheet
@@ -782,7 +906,13 @@
     {t('reset.body')}
   </p>
   {#snippet footer()}
-    <button type="button" class="btn" onclick={() => (confirmReset = false)}>{t('common.cancel')}</button>
-    <button type="button" class="btn btn-pink" onclick={resetFilters}>{t('reset.confirm')}</button>
+    <button type="button" class="btn" onclick={() => (confirmReset = false)}>
+      <X size={16} strokeWidth={2} />
+      {t('common.cancel')}
+    </button>
+    <button type="button" class="btn btn-pink" onclick={resetFilters}>
+      <RotateCcw size={16} strokeWidth={1.9} />
+      {t('reset.confirm')}
+    </button>
   {/snippet}
 </ActionSheet>

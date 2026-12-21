@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { FileCode2, GitCompareArrows, Network, Workflow } from '@lucide/svelte';
+  import { FileCode2, GitCompareArrows, MessageSquare, Network, Workflow } from '@lucide/svelte';
+  import { openChat } from '../lib/chatStore.svelte';
   import { createPillGlide } from '../lib/pillGlide';
   import { t } from '../lib/i18n.svelte';
   import type { ViewId } from '../lib/types';
@@ -67,7 +68,7 @@
     bind:this={trackEl}
     role="tablist"
     tabindex="-1"
-    class="mobile-tab-bar pointer-events-auto relative mx-auto max-w-[420px] grid grid-cols-4 items-center p-1.5 select-none"
+    class="mobile-tab-bar pointer-events-auto relative mx-auto max-w-[440px] grid grid-cols-5 items-center p-1.5 select-none"
     style="touch-action: none;"
     onpointerdown={glide.onPointerDown}
     onpointermove={glide.onPointerMove}
@@ -81,7 +82,7 @@
       aria-hidden="true"
     ></span>
 
-    {#each tabs as tab (tab.id)}
+    {#each tabs.slice(0, 2) as tab (tab.id)}
       {@const active = tab.id === visualActive}
       <button
         bind:this={btnEls[tab.id]}
@@ -103,7 +104,7 @@
         <span class="relative inline-flex items-center justify-center pointer-events-none">
           {#if tab.id === 'flow'}
             <Workflow size={21} strokeWidth={1.9} />
-          {:else if tab.id === 'parity'}
+          {:else}
             <GitCompareArrows size={21} strokeWidth={1.9} />
             {#if errorCount > 0 && !active}
               <span
@@ -112,7 +113,48 @@
                 aria-hidden="true"
               ></span>
             {/if}
-          {:else if tab.id === 'editor'}
+          {/if}
+        </span>
+        <span class="text-[12px] font-semibold leading-none pointer-events-none">{tab.label}</span>
+      </button>
+    {/each}
+
+    <button
+      type="button"
+      class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full bg-transparent border-0 cursor-pointer"
+      data-active="false"
+      aria-label={t('chat.navLabel')}
+      title={t('chat.title')}
+      onpointerdown={(e) => e.stopPropagation()}
+      onclick={openChat}
+    >
+      <span class="relative inline-flex items-center justify-center pointer-events-none">
+        <MessageSquare size={21} strokeWidth={1.9} />
+      </span>
+      <span class="text-[12px] font-semibold leading-none pointer-events-none">{t('chat.navLabel')}</span>
+    </button>
+
+    {#each tabs.slice(2) as tab (tab.id)}
+      {@const active = tab.id === visualActive}
+      <button
+        bind:this={btnEls[tab.id]}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        class="mobile-tab-btn relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full"
+        style="touch-action: none;"
+        data-active={active}
+        aria-current={active ? 'page' : undefined}
+        onkeydown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            glide.snap(tab.id, true);
+            onchange(tab.id);
+          }
+        }}
+      >
+        <span class="relative inline-flex items-center justify-center pointer-events-none">
+          {#if tab.id === 'editor'}
             <FileCode2 size={21} strokeWidth={1.9} />
           {:else}
             <Network size={21} strokeWidth={1.9} />

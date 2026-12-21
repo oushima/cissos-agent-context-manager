@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { animate } from 'motion';
+  import { animate, stagger } from 'motion';
   import { FilePenLine, MousePointerClick } from '@lucide/svelte';
   import { tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
@@ -7,6 +7,8 @@
   import CopyPromptButton from './CopyPromptButton.svelte';
   import HelpTopicSheet from './HelpTopicSheet.svelte';
   import InfoButton from './InfoButton.svelte';
+  import LoadingPulse from './LoadingPulse.svelte';
+  import MotionReveal from './MotionReveal.svelte';
   import PublisherBadge from './PublisherBadge.svelte';
   import { buildBudgetPrompt, buildEntryPrompt } from '../lib/agentPrompts';
   import type { HelpTopicId } from '../lib/helpTopics';
@@ -17,13 +19,47 @@
 
   interface Props {
     report: InspectReport | null;
+    loading?: boolean;
     agentFilter: string;
     search: string;
     onInspectEntry?: (entry: ContextEntry, agent: AgentReport) => void;
     onOpenFile?: (path: string, title?: string) => void;
   }
 
-  let { report, agentFilter, search, onInspectEntry, onOpenFile }: Props = $props();
+  let { report, loading = false, agentFilter, search, onInspectEntry, onOpenFile }: Props = $props();
+
+  const FLOW_SKEL_LANES = [
+    { color: 'var(--claude)', nameW: '72px', rows: 4 },
+    { color: 'var(--codex)', nameW: '58px', rows: 3 },
+  ];
+
+  function revealLanes(contentEl: HTMLElement) {
+    if (prefersReducedMotion()) return;
+    const cards = contentEl.querySelectorAll<HTMLElement>('.flow-lane-card');
+    if (cards.length > 0) {
+      animate(
+        cards,
+        { opacity: [0, 1], transform: ['translateY(12px) scale(0.99)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 360, damping: 34, delay: stagger(0.055, { startDelay: 0.03 }) }
+      );
+    }
+    const meters = contentEl.querySelectorAll<HTMLElement>('.flow-meter-bar');
+    if (meters.length > 0) {
+      animate(
+        meters,
+        { transform: ['scaleX(0.08)', 'scaleX(1)'] },
+        { type: 'spring', stiffness: 300, damping: 30, delay: stagger(0.055, { startDelay: 0.08 }) }
+      );
+    }
+    const inspector = contentEl.querySelector<HTMLElement>('.flow-inspector-card');
+    if (inspector) {
+      animate(
+        inspector,
+        { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] },
+        { type: 'spring', stiffness: 360, damping: 34, delay: 0.08 }
+      );
+    }
+  }
   let selectedKey = $state<string | null>(null);
   let drawerContentEl = $state<HTMLElement | null>(null);
   let sheetOpen = $state(false);
@@ -147,50 +183,115 @@
   }
 </script>
 
-{#if !report}
-  <div class="surface p-10 text-center text-[var(--text-secondary)]">
-    {t('flow.loading')}
-  </div>
-{:else}
-  <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px] min-w-0">
-    <div class="space-y-5 min-w-0">
-      {#each lanes as lane, laneIdx (lane.agent.agent)}
-        {@const a = lane.agent}
-        {@const bPctRaw = rawPct(a.total_bytes, a.budget_bytes)}
-        {@const bPctBar = barPct(a.total_bytes, a.budget_bytes)}
-        {@const tPctRaw = rawPct(a.total_est_tokens, a.budget_est_tokens)}
-        {@const tPctBar = barPct(a.total_est_tokens, a.budget_est_tokens)}
-        <section class="surface-pill-card overflow-hidden">
-          <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
-                <AgentIcon agent={a.agent} size={25} />
-              </span>
-              <h2 class="text-[20px] font-bold tracking-tight truncate m-0">{a.display_name}</h2>
-              <span class="pill pill-neutral num">{t('summary.entries', { n: a.entry_count })}</span>
-              {#if a.truncated_count > 0}
-                <span class="pill pill-err">{a.truncated_count} truncated</span>
+<MotionReveal {loading} onReveal={revealLanes}>
+  {#snippet skeleton()}
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px] min-w-0" aria-busy="true">
+      <div class="space-y-5 min-w-0">
+        {#each FLOW_SKEL_LANES as lane, lIdx (lIdx)}
+          <section class="surface-pill-card overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
+                  <span class="w-4 h-4 rounded-full" style="background: {lane.color}; opacity: 0.55;"></span>
+                </span>
+                <div class="skel-strong h-5 rounded-full" style="width: {lane.nameW};"></div>
+                <div class="skel-strong h-[var(--h-pill)] w-20 rounded-full"></div>
+              </div>
+              <div class="skel-strong h-[var(--h-control)] w-48 rounded-full"></div>
+            </div>
+            <div class="p-[var(--card-pad)] space-y-2.5">
+              {#each Array.from({ length: lane.rows }) as _, rIdx (rIdx)}
+                <div class="surface-soft px-4 py-3 flex items-center justify-between gap-3">
+                  <div class="space-y-1.5 flex-1 min-w-0">
+                    <div class="skel-strong h-3.5 rounded-full" style="width: {rIdx % 2 === 0 ? '42%' : '56%'};"></div>
+                    <div class="skel-strong h-3 rounded-full opacity-70" style="width: {rIdx % 2 === 0 ? '28%' : '36%'};"></div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <div class="skel-strong h-[var(--h-pill)] w-20 rounded-full"></div>
+                    <div class="skel-strong h-3.5 w-14 rounded-full"></div>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          </section>
+        {/each}
+        <div class="flex items-center justify-center">
+          <LoadingPulse label={t('flow.loading')} size="sm" />
+        </div>
+      </div>
+
+      <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit space-y-4">
+        <div class="skel-strong h-3.5 w-24 rounded-full"></div>
+        <div class="surface-soft p-5 space-y-3 flex flex-col items-center">
+          <div class="skel-strong w-12 h-12 rounded-full"></div>
+          <div class="skel-strong h-3 w-4/5 rounded-full"></div>
+          <div class="skel-strong h-3 w-3/5 rounded-full opacity-70"></div>
+        </div>
+      </aside>
+    </div>
+  {/snippet}
+
+  {#if !report}
+    <div class="surface p-10 text-center text-[var(--text-secondary)]">
+      {t('flow.empty')}
+    </div>
+  {:else}
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_336px] min-w-0">
+      <div class="space-y-5 min-w-0">
+        {#each lanes as lane, laneIdx (lane.agent.agent)}
+          {@const a = lane.agent}
+          {@const bPctRaw = rawPct(a.total_bytes, a.budget_bytes)}
+          {@const bPctBar = barPct(a.total_bytes, a.budget_bytes)}
+          {@const tPctRaw = rawPct(a.total_est_tokens, a.budget_est_tokens)}
+          {@const tPctBar = barPct(a.total_est_tokens, a.budget_est_tokens)}
+          <section class="flow-lane-card surface-pill-card overflow-hidden">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 p-[var(--card-pad)] border-b border-[var(--border)] bg-[var(--bg-card-tint)]">
+            <div class="flex items-start sm:items-center justify-between gap-2.5 min-w-0">
+              <div class="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+                <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-center shrink-0">
+                  <AgentIcon agent={a.agent} size={25} />
+                </span>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 flex-wrap">
+                  <h2 class="text-[20px] font-bold tracking-tight truncate m-0 leading-tight sm:leading-[var(--h-control)]">{a.display_name}</h2>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="pill pill-neutral num shrink-0">{t('summary.entries', { n: a.entry_count })}</span>
+                    {#if a.truncated_count > 0}
+                      <span class="pill pill-err shrink-0">{a.truncated_count} truncated</span>
+                    {/if}
+                  </div>
+                </div>
+              </div>
+              {#if laneIdx === 0}
+                <span class="sm:hidden shrink-0">
+                  <InfoButton topic="flow" variant="subtle" />
+                </span>
               {/if}
             </div>
-            <div class="flex flex-wrap items-center gap-2.5 text-[14px] text-[var(--text-secondary)] num">
+            <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto min-w-0 text-[14px] text-[var(--text-secondary)] num">
               {#if a.budget_bytes}
                 {@const over = a.total_bytes - a.budget_bytes}
                 <span
-                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5"
+                  class="rounded-[16px] sm:rounded-full border border-[var(--border)] bg-[var(--bg-surface)] w-full sm:w-auto min-w-0 px-3.5 py-2.5 sm:h-[var(--h-control)] sm:py-0 sm:px-4 text-[length:var(--text-meta)] num flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5"
                   title="{formatExactBytes(a.total_bytes)} / {formatExactBytes(a.budget_bytes)}"
                 >
-                  <span>
-                    {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
-                    <span class="text-[var(--text-muted)]"> · {formatTokens(a.total_est_tokens)}</span>
-                  </span>
-                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{bPctRaw}%">
+                  <span class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="min-w-0 break-words">
+                      {t('flow.ofLimit', { used: formatBytes(a.total_bytes), limit: formatBytes(a.budget_bytes) })}
+                      <span class="text-[var(--text-muted)]"> · {formatTokens(a.total_est_tokens)}</span>
+                    </span>
                     <span
-                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      class="sm:hidden font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="color: {over > 0 ? 'var(--err)' : meterColor(bPctRaw)};"
+                    >{bPctRaw}%</span>
+                  </span>
+                  <span class="w-full sm:w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden block shrink-0" title="{bPctRaw}%">
+                    <span
+                      class="flow-meter-bar block h-full rounded-full origin-left transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style="width: {bPctBar}%; background: {over > 0 ? 'var(--err)' : meterColor(bPctRaw)}"
                     ></span>
                   </span>
                   <span
-                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    class="hidden sm:inline font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style="color: {over > 0 ? 'var(--err)' : meterColor(bPctRaw)};"
                   >{bPctRaw}%</span>
                 </span>
@@ -212,18 +313,24 @@
                 {/if}
               {:else if a.budget_est_tokens}
                 {@const overTok = a.total_est_tokens - a.budget_est_tokens}
-                <span class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5">
-                  <span>
-                    {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
-                  </span>
-                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{tPctRaw}%">
+                <span class="rounded-[16px] sm:rounded-full border border-[var(--border)] bg-[var(--bg-surface)] w-full sm:w-auto min-w-0 px-3.5 py-2.5 sm:h-[var(--h-control)] sm:py-0 sm:px-4 text-[length:var(--text-meta)] num flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
+                  <span class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="min-w-0 break-words">
+                      {t('flow.ofLimit', { used: formatTokens(a.total_est_tokens), limit: a.budget_est_tokens.toLocaleString('en-US') })}
+                    </span>
                     <span
-                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      class="sm:hidden font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="color: {overTok > 0 ? 'var(--err)' : meterColor(tPctRaw)};"
+                    >{tPctRaw}%</span>
+                  </span>
+                  <span class="w-full sm:w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden block shrink-0" title="{tPctRaw}%">
+                    <span
+                      class="flow-meter-bar block h-full rounded-full origin-left transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style="width: {tPctBar}%; background: {overTok > 0 ? 'var(--err)' : meterColor(tPctRaw)}"
                     ></span>
                   </span>
                   <span
-                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    class="hidden sm:inline font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style="color: {overTok > 0 ? 'var(--err)' : meterColor(tPctRaw)};"
                   >{tPctRaw}%</span>
                 </span>
@@ -245,28 +352,36 @@
                 {@const advPctRaw = rawPct(a.total_est_tokens, ADVISORY_TOKEN_TARGET)}
                 {@const advPctBar = barPct(a.total_est_tokens, ADVISORY_TOKEN_TARGET)}
                 <span
-                  class="pill pill-neutral !h-[var(--h-control)] !px-4 !text-[length:var(--text-meta)] num gap-2.5"
+                  class="rounded-[16px] sm:rounded-full border border-[var(--border)] bg-[var(--bg-surface)] w-full sm:w-auto min-w-0 px-3.5 py-2.5 sm:h-[var(--h-control)] sm:py-0 sm:px-4 text-[length:var(--text-meta)] num flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5"
                   title="{formatExactBytes(a.total_bytes)} · Advisory context target: {ADVISORY_TOKEN_TARGET.toLocaleString('en-US')} tokens (no hard cutoff)"
                 >
-                  <span>
-                    {formatBytes(a.total_bytes)}
-                    <span class="opacity-45"> · </span>
-                    {t('flow.ofTarget', { used: formatTokens(a.total_est_tokens), target: ADVISORY_TOKEN_TARGET.toLocaleString('en-US') })}
-                  </span>
-                  <span class="w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden inline-block shrink-0" title="{advPctRaw}%">
+                  <span class="flex items-center justify-between gap-2 min-w-0">
+                    <span class="min-w-0 break-words">
+                      {formatBytes(a.total_bytes)}
+                      <span class="opacity-45"> · </span>
+                      {t('flow.ofTarget', { used: formatTokens(a.total_est_tokens), target: ADVISORY_TOKEN_TARGET.toLocaleString('en-US') })}
+                    </span>
                     <span
-                      class="block h-full rounded-full transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      class="sm:hidden font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style="color: {meterColor(advPctRaw)};"
+                    >{advPctRaw}%</span>
+                  </span>
+                  <span class="w-full sm:w-20 h-2 rounded-full bg-[var(--border-strong)]/60 overflow-hidden block shrink-0" title="{advPctRaw}%">
+                    <span
+                      class="flow-meter-bar block h-full rounded-full origin-left transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                       style="width: {advPctBar}%; background: {meterColor(advPctRaw)}"
                     ></span>
                   </span>
                   <span
-                    class="font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    class="hidden sm:inline font-semibold num shrink-0 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style="color: {meterColor(advPctRaw)};"
                   >{advPctRaw}%</span>
                 </span>
               {/if}
               {#if laneIdx === 0}
-                <InfoButton topic="flow" variant="subtle" />
+                <span class="hidden sm:inline-flex">
+                  <InfoButton topic="flow" variant="subtle" />
+                </span>
               {/if}
             </div>
           </div>
@@ -522,7 +637,7 @@
     </div>
 
     <!-- Desktop-only sticky Inspector Drawer -->
-    <aside class="hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit lg:sticky lg:top-[76px]">
+    <aside class="flow-inspector-card hidden lg:block surface-pill-card p-[var(--card-pad)] h-fit lg:sticky lg:top-[76px]">
       <div class="min-h-[34px] flex items-center justify-between gap-2 pl-3 mb-3">
         <span class="print-label">{t('flow.inspector')}</span>
         {#if selected}
@@ -541,17 +656,26 @@
             <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
             <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
             <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
-            <PublisherBadge
-              publisher={selected.entry.publisher}
-              publisherName={selected.entry.publisher_name}
-              showLocal={true}
-            />
           </div>
 
           <div class="surface-soft p-3.5 grid grid-cols-2 gap-3 text-[14px]">
+            <div class="col-span-2">
+              <div class="print-label">{t('pub.source')}</div>
+              <div class="mt-1">
+                <PublisherBadge
+                  publisher={selected.entry.publisher}
+                  publisherName={selected.entry.publisher_name}
+                  showLocal={true}
+                  compact={true}
+                />
+              </div>
+            </div>
             <div>
-              <div class="print-label">{t('flow.agent')}</div>
-              <div class="font-semibold mt-1">{selected.agent.display_name}</div>
+              <div class="print-label">{t('pub.loadedIn')}</div>
+              <div class="font-semibold mt-1 inline-flex items-center gap-1.5">
+                <AgentIcon agent={selected.agent.agent} size={15} />
+                {selected.agent.display_name}
+              </div>
             </div>
             <div>
               <div class="print-label">{t('flow.type')}</div>
@@ -631,8 +755,11 @@
       {/if}
     </aside>
   </div>
+  {/if}
+</MotionReveal>
 
-  <!-- Mobile-only slide-up bottom sheet inspector with motion enter & exit -->
+<!-- Mobile-only slide-up bottom sheet inspector with motion enter & exit -->
+{#if report}
   <ActionSheet
     open={sheetOpen && Boolean(selected)}
     title={selected ? fileName(selected.entry.path) : ''}
@@ -646,11 +773,23 @@
         <span class="pill {badgeClass(selected.entry.load_mode)}" title={loadModeInfo(selected.entry.load_mode).description}>{loadModeInfo(selected.entry.load_mode).label}</span>
         <span class="pill {syncClass(selected.entry.sync_state)}" title={syncStateInfo(selected.entry.sync_state).description}>{syncStateInfo(selected.entry.sync_state).label}</span>
         <span class="pill pill-neutral" title={originInfo(selected.entry.origin).description}>{originInfo(selected.entry.origin).label}</span>
-        <PublisherBadge
-          publisher={selected.entry.publisher}
-          publisherName={selected.entry.publisher_name}
-          showLocal={true}
-        />
+      </div>
+
+      <div class="surface-soft p-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 items-center text-[14px]">
+        <span class="print-label">{t('pub.source')}</span>
+        <div>
+          <PublisherBadge
+            publisher={selected.entry.publisher}
+            publisherName={selected.entry.publisher_name}
+            showLocal={true}
+            compact={true}
+          />
+        </div>
+        <span class="print-label">{t('pub.loadedIn')}</span>
+        <div class="font-semibold inline-flex items-center gap-1.5">
+          <AgentIcon agent={selected.agent.agent} size={15} />
+          {selected.agent.display_name}
+        </div>
       </div>
 
       <div class="surface-soft p-3.5 grid grid-cols-3 gap-2 text-center text-[14px]">

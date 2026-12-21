@@ -26,7 +26,23 @@ export function syncThemeColorMeta(mode: ThemeMode): void {
  * updates whenever the PWA opens or returns from background.
  */
 export function registerPwaUpdates(onUpdateReady: () => void): () => void {
-  if (!('serviceWorker' in navigator) || import.meta.env.DEV) {
+  if (!('serviceWorker' in navigator)) {
+    return () => {};
+  }
+  if (import.meta.env.DEV) {
+    // Ensure lingering production service workers never serve stale Vite dev modules.
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+    if ('caches' in window) {
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(keys.filter((k) => k.startsWith('cissos-static-')).map((k) => caches.delete(k)))
+        )
+        .catch(() => {});
+    }
     return () => {};
   }
 

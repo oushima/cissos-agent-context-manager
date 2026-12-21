@@ -40,7 +40,7 @@ sha2 = "0.11"
 subtle = "2.6"
 tempfile = "3.20"
 thiserror = "2.0"
-tokio = { version = "1.47", features = ["rt", "rt-multi-thread", "macros", "io-std", "net", "signal", "sync", "time"] }
+tokio = { version = "1.47", features = ["rt", "rt-multi-thread", "macros", "io-std", "io-util", "net", "process", "signal", "sync", "time"] }
 toml = "1.0"
 tower = { version = "0.5", features = ["util"] }
 windows-sys = { version = "0.101", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }

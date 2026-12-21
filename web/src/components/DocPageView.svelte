@@ -74,24 +74,26 @@
 
 <div class="space-y-4 md:space-y-5">
   <!-- Top navigation bar with Back button -->
-  <div class="surface-pill-card p-[var(--card-pad)] flex flex-wrap items-center justify-between gap-3">
-    <button type="button" class="btn !min-w-0 !px-4" onclick={onBack}>
-      <ArrowLeft size={17} strokeWidth={2} />
+  <div class="surface-pill-card p-[var(--card-pad)] flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+    <button type="button" class="btn w-full md:w-auto justify-center !min-w-0 !px-4" onclick={onBack}>
+      <ArrowLeft size={17} strokeWidth={2} class="shrink-0" />
       {t('docs.back')}
     </button>
 
-    <div class="flex flex-wrap items-center gap-2">
-      {#each DOC_ORDER as id (id)}
+    <div class="md:hidden h-px w-full bg-[var(--border)]" aria-hidden="true"></div>
+
+    <div class="grid grid-cols-2 gap-2 w-full md:w-auto md:flex md:flex-wrap md:items-center md:gap-2">
+      {#each DOC_ORDER as id, idx (id)}
         {@const Icon = metaByDoc[id].icon}
         {@const active = id === docId}
         <button
           type="button"
-          class="btn btn-sm !min-w-0 !px-3.5 {active ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent-strong)]' : ''}"
+          class="btn btn-sm w-full md:w-auto justify-center whitespace-nowrap !min-w-0 !px-3 md:!px-3.5 !text-[13.5px] md:!text-[length:var(--text-meta)] {idx === DOC_ORDER.length - 1 ? 'col-span-2 md:col-span-1' : ''} {active ? '!bg-[var(--accent-soft)] !border-[var(--accent)] !text-[var(--accent-strong)]' : ''}"
           aria-current={active ? 'page' : undefined}
           onclick={() => onSelectDoc(id)}
         >
-          <Icon size={16} strokeWidth={1.9} />
-          {t(metaByDoc[id].labelKey)}
+          <Icon size={16} strokeWidth={1.9} class="shrink-0" />
+          <span class="truncate">{t(metaByDoc[id].labelKey)}</span>
         </button>
       {/each}
     </div>
@@ -209,24 +211,33 @@
         {/each}
       </div>
 
-      <footer class="pt-6 border-t border-[var(--border)] space-y-3">
-        <div class="print-label">{t('docs.related')}</div>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn btn-sm !min-w-0 !px-4" onclick={onBack}>
-            <ArrowLeft size={16} strokeWidth={2} />
+      <footer class="pt-6 border-t border-[var(--border)] space-y-5">
+        <div class="space-y-3">
+          <div class="print-label">{t('docs.related')}</div>
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            {#each relatedDocs as id (id)}
+              {@const Icon = metaByDoc[id].icon}
+              <button
+                type="button"
+                class="btn btn-sm w-full sm:w-auto justify-center whitespace-nowrap !min-w-0 !px-3 sm:!px-3.5 !text-[13.5px] sm:!text-[length:var(--text-meta)]"
+                onclick={() => onSelectDoc(id)}
+              >
+                <Icon size={16} strokeWidth={1.9} class="shrink-0" />
+                <span class="truncate">{t(metaByDoc[id].labelKey)}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-[var(--border)] flex">
+          <button
+            type="button"
+            class="btn w-full sm:w-auto justify-center !min-w-0 !px-4"
+            onclick={onBack}
+          >
+            <ArrowLeft size={16} strokeWidth={2} class="shrink-0" />
             {t('docs.back')}
           </button>
-          {#each relatedDocs as id (id)}
-            {@const Icon = metaByDoc[id].icon}
-            <button
-              type="button"
-              class="btn btn-sm !min-w-0 !px-3.5"
-              onclick={() => onSelectDoc(id)}
-            >
-              <Icon size={16} strokeWidth={1.9} />
-              {t(metaByDoc[id].labelKey)}
-            </button>
-          {/each}
         </div>
       </footer>
     </article>

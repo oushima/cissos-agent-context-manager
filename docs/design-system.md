@@ -46,13 +46,13 @@ $$R_{\text{inner}} = \max(0,\; R_{\text{outer}} - \text{padding})$$
 - **Capsules & pills:** Dots inside a pill end-cap sit at the exact semicircle center (`cx = x + r`), with matching right-edge clearance.
 - **Dynamic Symmetric Fit (No Empty Voids):** Never hardcode oversized fixed widths on capsules or pills sized for the longest label. Size capsules dynamically to their rendered label + sublabel (plus mirrored left/right end-cap clearance), and clip or truncate long inner metadata so it never collides with trailing values.
 - **Contrast Tokens:** Always pair filled accent/status backgrounds with `--accent-text` / `--err-text` (never hardcoded `#FFFFFF`) so contrast remains crisp in both Light and Dark themes.
-- **Custom menus:** Every dropdown/select uses Cissos's custom animated menu (`motion` spring enter & exit) on desktop/tablet (`>= 768px`) and native OS pickers on mobile (`< 768px`).
+- **Custom menus:** Every dropdown/select uses Cissos's custom animated menu (`motion` spring enter & exit) on desktop/tablet (`>= 768px`) and custom spring bottom sheets on mobile (`< 768px`) — never native `<select>` menus.
 
 ## Full GUI Self-Service & Cross-Device Rule (Mandatory)
 
 - **100% doable from the GUI:** Every workflow (switching/creating profiles, connecting a Git sync remote, adopting existing agent rules, editing, planning, applying, inspecting, and exploring the 3D graph) must be completable directly inside the app — **never** instruct users to edit `manifest.toml` or run CLI commands.
 - **Dedicated responsive components across all devices:**
-  - **Mobile (`< 768px`):** native slide-up bottom sheets (`ActionSheet`), native OS pickers (`SelectMenu`), floating scrubbable bottom navbar (`MobileTabBar`), safe-area insets, and `44px` touch targets.
+  - **Mobile (`< 768px`):** custom slide-up bottom sheets (`ActionSheet`, `ChatMobileSheet`), floating scrubbable bottom navbar (`MobileTabBar`), safe-area insets, and `44px` touch targets.
   - **Tablet (`768px–1023px`) & Desktop (`>= 1024px`):** custom animated concentric menus (`ThemeMenu`, `ProfileMenu`, `SelectMenu`) and centered rounded dialogs (`ActionSheet`) with critically damped `motion` springs on both enter and exit.
 
 ## Motion & Zero-Gradient Rule

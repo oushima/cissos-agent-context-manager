@@ -159,15 +159,9 @@ pub fn list_snapshots(
 ///
 /// # Errors
 /// Rejects invalid snapshot IDs or missing snapshots.
-pub fn read_snapshot(
-    config_dir: &Path,
-    actual_path: &Path,
-    id: &str,
-) -> Result<String, CoreError> {
+pub fn read_snapshot(config_dir: &Path, actual_path: &Path, id: &str) -> Result<String, CoreError> {
     if !is_safe_id(id) {
-        return Err(CoreError::InvalidArgument(
-            "invalid snapshot id".to_owned(),
-        ));
+        return Err(CoreError::InvalidArgument("invalid snapshot id".to_owned()));
     }
     let snap_path = bucket_dir(config_dir, actual_path).join(format!("{id}.md"));
     let raw = fs::read(&snap_path)

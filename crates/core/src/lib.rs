@@ -11,9 +11,12 @@
 //! DTOs from [`report`].
 
 pub mod adapter;
+pub mod backups;
 pub mod bundle;
 pub mod central;
+pub mod chat;
 pub mod checks;
+pub mod delete;
 pub mod engine;
 pub mod env;
 pub mod error;
@@ -27,6 +30,7 @@ pub mod render;
 pub mod repo_id;
 pub mod report;
 pub mod schema;
+pub mod sources;
 pub mod time;
 pub mod tokens;
 pub mod types;
@@ -36,7 +40,14 @@ mod gitignore;
 mod includes;
 mod resolver;
 
+pub use backups::{BackupFileEntry, BackupKind, BackupSet, BackupsReport, DeleteBackupsReport};
 pub use central::{CentralLoadMode, CentralRule, CentralScope, CentralSkill};
+pub use chat::{
+    ChatFollowUpMode, ChatImageUpload, ChatModelOption, ChatPermissionMode, ChatPrefs,
+    ChatProviderId, ChatProviderInfo, ChatProvidersReport, ChatRequestSpec, ChatStoredMessage,
+    ChatStoredToolCall, ChatStreamEvent, ChatThread, ChatThreadSummary,
+};
+pub use delete::{DeleteEntriesReport, DeleteEntryItem, DeleteEntryTarget, DeleteItemStatus};
 pub use engine::{
     AgentSelection, CheckRequest, ExplainRequest, InspectRequest, LoadedConfig, ProjectPath,
     Session,
@@ -53,6 +64,7 @@ pub use report::{
     AdapterListReport, AgentReport, CheckReport, ContextEntry, ExplainReport, Finding,
     InspectReport, ProjectReport,
 };
+pub use sources::{SetEntrySourceReport, SourceOverride};
 pub use types::{
     AgentId, EntryKind, LoadMode, Origin, ProfileId, Publisher, RenderKind, Scope, Severity,
     SyncState,

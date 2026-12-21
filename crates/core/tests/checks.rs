@@ -158,3 +158,28 @@ fn corrupt_fences_are_reported() {
         .unwrap();
     assert_eq!(f.line, Some(1));
 }
+
+#[test]
+fn fenced_block_payload_satisfies_cross_agent_global_parity() {
+    let fx = Fx::new();
+    let shared = "Use idiomatic Rust.\nPrefer borrowing.\n";
+    fx.write(
+        fx.cfg.join("store/manifest.toml"),
+        "schema_version = 1\n[parity]\nenabled = true\nrequire_same_global_rules = true\nignore_rule_ids = [\"CLAUDE\"]\n",
+    );
+    fx.write(
+        fx.home.join(".claude/CLAUDE.md"),
+        &format!(
+            "# Personal header note\n\n<!-- cissos:begin id=\"global-rules\" -->\n{shared}<!-- cissos:end id=\"global-rules\" -->\n"
+        ),
+    );
+    fx.write(fx.home.join(".codex/AGENTS.md"), shared);
+    fx.write(
+        fx.home.join(".gemini/config/rules/shared-global.md"),
+        &format!("---\ntrigger: always_on\n---\n{shared}"),
+    );
+
+    let report = fx.check("all", &fx.repo);
+    assert!(report.ok, "{:#?}", report.findings);
+    assert_eq!(report.summary.errors, 0);
+}

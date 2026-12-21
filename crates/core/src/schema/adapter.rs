@@ -14,6 +14,10 @@ pub enum ConfigReader {
     /// Read `$CODEX_HOME/config.toml` (`project_doc_max_bytes`,
     /// `project_doc_fallback_filenames`, `project_root_markers`).
     CodexToml,
+    /// Read `$CLAUDE_CONFIG_DIR/settings.json` (`enabledPlugins`) and
+    /// `$CLAUDE_CONFIG_DIR/plugins/installed_plugins.json` to discover
+    /// user-scoped plugin skill directories.
+    ClaudeJson,
 }
 
 /// Directory traversal primitive. Output is always ordered broadest →

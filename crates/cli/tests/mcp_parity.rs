@@ -147,17 +147,88 @@ fn mcp_tools_match_cli_json_exactly_and_stdout_is_pure_jsonrpc() {
     assert_eq!(
         names,
         [
+            "adopt_rules",
+            "apply_changes",
+            "archive_chat",
             "check_context",
+            "configure_sync_remote",
+            "create_profile",
+            "delete_all_chats",
+            "delete_backups",
+            "delete_chat",
+            "delete_context_entries",
+            "diff_entry",
             "explain_entry",
+            "get_chat",
+            "get_chat_prefs",
             "inspect_context",
             "list_adapters",
-            "list_profiles"
+            "list_backups",
+            "list_chat_providers",
+            "list_chats",
+            "list_context_history",
+            "list_profiles",
+            "list_projects",
+            "plan_changes",
+            "preview_markdown",
+            "pull_entry",
+            "read_backup_file",
+            "read_context_file",
+            "read_context_snapshot",
+            "read_store_file",
+            "restore_context_snapshot",
+            "run_chat_prompt",
+            "set_chat_prefs",
+            "set_entry_source",
+            "sync_status",
+            "sync_store",
+            "write_context_file",
+            "write_store_file",
         ]
     );
+    let read_only = [
+        "check_context",
+        "diff_entry",
+        "explain_entry",
+        "get_chat",
+        "get_chat_prefs",
+        "inspect_context",
+        "list_adapters",
+        "list_backups",
+        "list_chat_providers",
+        "list_chats",
+        "list_context_history",
+        "list_profiles",
+        "list_projects",
+        "plan_changes",
+        "preview_markdown",
+        "read_backup_file",
+        "read_context_file",
+        "read_context_snapshot",
+        "read_store_file",
+        "sync_status",
+    ];
     for t in tools {
-        assert_eq!(t["annotations"]["readOnlyHint"], true);
-        assert_eq!(t["annotations"]["destructiveHint"], false);
-        assert_eq!(t["annotations"]["idempotentHint"], true);
+        let name = t["name"].as_str().unwrap();
+        if read_only.contains(&name) {
+            assert_eq!(
+                t["annotations"]["readOnlyHint"], true,
+                "expected readOnlyHint=true for {name}"
+            );
+            assert_eq!(
+                t["annotations"]["destructiveHint"], false,
+                "expected destructiveHint=false for {name}"
+            );
+            assert_eq!(
+                t["annotations"]["idempotentHint"], true,
+                "expected idempotentHint=true for {name}"
+            );
+        } else {
+            assert_eq!(
+                t["annotations"]["readOnlyHint"], false,
+                "expected readOnlyHint=false for {name}"
+            );
+        }
     }
 
     let mcp_inspect = mcp.call(3, "inspect_context", &json!({"project_path": repo}));

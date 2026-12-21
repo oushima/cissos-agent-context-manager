@@ -1,6 +1,6 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { Check, ChevronDown, Layers, Plus } from '@lucide/svelte';
+  import { Check, ChevronDown, Layers, Plus, X } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import ActionSheet from './ActionSheet.svelte';
   import { postCreateProfile, prefersReducedMotion } from '../lib/api';
@@ -219,8 +219,12 @@
     {/if}
   </form>
   {#snippet footer()}
-    <button type="button" class="btn" onclick={() => (createOpen = false)}>{t('common.cancel')}</button>
+    <button type="button" class="btn" onclick={() => (createOpen = false)}>
+      <X size={16} strokeWidth={2} />
+      {t('common.cancel')}
+    </button>
     <button type="button" class="btn btn-primary" disabled={creating} onclick={() => void submitCreate()}>
+      <Plus size={17} strokeWidth={2} />
       {creating ? t('profile.creating') : t('profile.create')}
     </button>
   {/snippet}
