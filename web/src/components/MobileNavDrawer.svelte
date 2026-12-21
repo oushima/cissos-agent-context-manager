@@ -5,7 +5,6 @@
     Check,
     Cloud,
     CloudAlert,
-    Download,
     FileText,
     HardDrive,
     Layers,
@@ -213,13 +212,19 @@
             {#if !isInstalled}
               <button
                 type="button"
-                class="btn btn-primary w-full justify-center"
+                class="btn btn-primary w-full justify-center gap-2.5"
                 onclick={() => {
                   onClose();
                   onInstall();
                 }}
               >
-                <Download size={17} strokeWidth={2} />
+                <img
+                  src="/cissos-icon-192.png"
+                  alt=""
+                  class="w-6 h-6 rounded-[7px] shrink-0 block bg-white shadow-sm"
+                  width="24"
+                  height="24"
+                />
                 {t('pwa.installAria')}
               </button>
             {/if}

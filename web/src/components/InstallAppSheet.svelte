@@ -36,6 +36,20 @@
   maxWidthClass="md:max-w-[34rem]"
   {onClose}
 >
+  <div class="surface-soft p-4 flex items-center gap-3.5">
+    <img
+      src="/cissos-icon-192.png"
+      alt="Cissos"
+      class="w-14 h-14 rounded-[14px] shrink-0 block border border-[var(--border)] bg-white shadow-sm"
+      width="56"
+      height="56"
+    />
+    <div class="min-w-0">
+      <div class="font-display font-bold text-[18px] leading-tight text-[var(--text-primary)]">Cissos</div>
+      <div class="text-[13.5px] text-[var(--text-secondary)] mt-0.5 truncate">{t('footer.localBadge')}</div>
+    </div>
+  </div>
+
   {#if canPrompt}
     <div class="surface-soft p-4 flex items-start gap-3 border-[var(--accent)] bg-[var(--accent-soft)]">
       <Download size={19} strokeWidth={1.9} style="color: var(--accent);" class="shrink-0 mt-0.5" />
@@ -106,7 +120,7 @@
       <Trash2 size={16} strokeWidth={1.9} />
       {t('pwa.uninstallLink')}
     </button>
-    {#if canPrompt}
+      {#if canPrompt}
       <button type="button" class="btn btn-primary" onclick={onInstall}>
         <Download size={17} strokeWidth={1.9} />
         {t('pwa.installNow')}

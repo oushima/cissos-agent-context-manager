@@ -5,7 +5,6 @@
     CheckCircle2,
     Cloud,
     CloudAlert,
-    Download,
     FileCode2,
     GitCompareArrows,
     HardDrive,
@@ -483,12 +482,18 @@
         {#if !isInstalled}
           <button
             type="button"
-            class="btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!px-3.5 md:!h-[var(--h-control)] md:!px-4 shrink-0"
+            class="btn btn-primary !h-9 !w-9 !p-0 !min-w-0 sm:!w-auto sm:!pl-2.5 sm:!pr-4 md:!h-[var(--h-control)] md:!pl-2.5 md:!pr-4 shrink-0 gap-2"
             aria-label={t('pwa.installAria')}
             title={t('pwa.installAria')}
             onclick={() => void triggerInstall()}
           >
-            <Download size={17} strokeWidth={2} />
+            <img
+              src="/cissos-icon-192.png"
+              alt=""
+              class="w-5 h-5 md:w-6 md:h-6 rounded-[6px] md:rounded-[7px] shrink-0 block bg-white shadow-sm"
+              width="24"
+              height="24"
+            />
             <span class="hidden sm:inline">{t('pwa.install')}</span>
           </button>
         {/if}
