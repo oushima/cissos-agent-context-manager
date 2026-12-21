@@ -855,6 +855,37 @@ textarea:focus:not([readonly]) {
   text-underline-offset: 2px;
 }
 
+.a4-editable {
+  outline: none;
+  cursor: text;
+  caret-color: var(--accent);
+}
+.a4-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.a4-fmt-btn {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.a4-fmt-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
 /* Mobile-only native floating bottom tab bar */
 .mobile-tab-bar {
   background: var(--bg-header);

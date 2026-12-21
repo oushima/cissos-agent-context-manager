@@ -2,11 +2,18 @@
   import { animate } from 'motion';
   import {
     AlertCircle,
+    Bold,
     Check,
-    Eye,
+    Code,
     FileText,
+    Heading1,
+    Heading2,
     History,
+    Italic,
+    List,
+    ListOrdered,
     LoaderCircle,
+    Quote,
     RefreshCw,
     RotateCcw,
     Undo2,
@@ -25,6 +32,7 @@
     previewMarkdown,
     putContextFile,
   } from '../lib/api';
+  import { htmlElementToMarkdown, joinFrontmatter, splitFrontmatter } from '../lib/htmlToMarkdown';
   import type { HistorySnapshot } from '../lib/types';
 
   interface Props {
@@ -41,20 +49,19 @@
   let closing = false;
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
-  let textareaEl = $state<HTMLTextAreaElement | null>(null);
+  let editorEl = $state<HTMLElement | null>(null);
 
   let tab = $state<'document' | 'history'>('document');
-  let editing = $state(false);
   let loading = $state(false);
   let loadError = $state<string | null>(null);
   let saveState = $state<'saved' | 'saving' | 'pending' | 'error'>('saved');
   let saveError = $state<string | null>(null);
   let restoring = $state(false);
   let writable = $state(true);
+  let frontmatter = $state('');
   let savedContent = $state('');
-  let draft = $state('');
+  let latestMarkdown = $state('');
   let undoStack = $state<string[]>([]);
-  let previewHtml = $state('');
   let snapshots = $state<HistorySnapshot[]>([]);
   let selectedSnapId = $state<string | null>(null);
   let selectedSnapHtml = $state('');
@@ -63,7 +70,7 @@
   let saveTimer: ReturnType<typeof setTimeout> | null = null;
   let saveSeq = 0;
 
-  const canUndo = $derived(writable && (draft !== savedContent || undoStack.length > 0));
+  const canUndo = $derived(writable && (latestMarkdown !== savedContent || undoStack.length > 0));
   const tabOptions = $derived([
     { id: 'document', label: 'Document', icon: FileText },
     { id: 'history', label: snapshots.length > 0 ? `History (${snapshots.length})` : 'History', icon: History },
@@ -88,12 +95,6 @@
     return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
 
-  function autoResize() {
-    if (!textareaEl) return;
-    textareaEl.style.height = 'auto';
-    textareaEl.style.height = `${Math.max(760, textareaEl.scrollHeight)}px`;
-  }
-
   function portal(node: HTMLElement) {
     document.body.appendChild(node);
     return {
@@ -101,6 +102,20 @@
         node.remove();
       },
     };
+  }
+
+  async function setEditorFromMarkdown(fullMarkdown: string) {
+    const parts = splitFrontmatter(fullMarkdown);
+    frontmatter = parts.frontmatter;
+    let html = '';
+    if (parts.body.trim()) {
+      const res = await previewMarkdown(parts.body);
+      html = res.html;
+    }
+    await tick();
+    if (editorEl) {
+      editorEl.innerHTML = html;
+    }
   }
 
   async function runEnter() {
@@ -161,7 +176,6 @@
     notice = null;
     saveError = null;
     saveState = 'saved';
-    editing = false;
     selectedSnapId = null;
     selectedSnapHtml = '';
     undoStack = [];
@@ -171,14 +185,26 @@
         getContextHistory(project, targetPath),
       ]);
       savedContent = fileRes.content;
-      draft = fileRes.content;
-      previewHtml = fileRes.html;
+      latestMarkdown = fileRes.content;
       writable = fileRes.writable;
       snapshots = histRes.snapshots;
-    } catch (e) {
-      loadError = friendlyError(e, 'Could not open file.');
-    } finally {
+
+      const parts = splitFrontmatter(fileRes.content);
+      frontmatter = parts.frontmatter;
+      const bodyHtml = parts.frontmatter
+        ? parts.body.trim()
+          ? (await previewMarkdown(parts.body)).html
+          : ''
+        : fileRes.html;
+
       loading = false;
+      await tick();
+      if (editorEl) {
+        editorEl.innerHTML = bodyHtml;
+      }
+    } catch (e) {
+      loading = false;
+      loadError = friendlyError(e, 'Could not open file.');
     }
   }
 
@@ -198,11 +224,7 @@
     const onKey = (e: KeyboardEvent) => {
       if (!open) return;
       if (e.key === 'Escape') {
-        if (editing) {
-          void exitDirectEdit();
-        } else {
-          void requestClose();
-        }
+        void requestClose();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -228,13 +250,12 @@
     saveState = 'saving';
     saveError = null;
     try {
-      const res = await putContextFile(project, path, contentToSave);
+      await putContextFile(project, path, contentToSave);
       if (mySeq !== saveSeq) return;
       if (pushUndo && previous !== contentToSave) {
         undoStack = [...undoStack.slice(-19), previous];
       }
       savedContent = contentToSave;
-      previewHtml = res.html;
       saveState = 'saved';
       onSaved?.();
       try {
@@ -250,11 +271,11 @@
     }
   }
 
-  function scheduleAutoSave(nextContent: string) {
-    draft = nextContent;
-    autoResize();
-    if (!writable || !path) return;
-    if (nextContent === savedContent) {
+  function handleEditorInput() {
+    if (!editorEl || !writable || !path) return;
+    const nextMd = joinFrontmatter(frontmatter, htmlElementToMarkdown(editorEl));
+    latestMarkdown = nextMd;
+    if (nextMd === savedContent) {
       if (saveTimer) {
         clearTimeout(saveTimer);
         saveTimer = null;
@@ -266,33 +287,40 @@
     saveError = null;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
-      void persistNow(draft, true);
+      void persistNow(latestMarkdown, true);
     }, 650);
   }
 
-  async function enterDirectEdit() {
-    if (!writable || editing || loading || loadError) return;
-    const sel = window.getSelection();
-    if (sel && sel.toString().length > 0) return;
-    editing = true;
-    await tick();
-    autoResize();
-    textareaEl?.focus();
+  function handlePaste(e: ClipboardEvent) {
+    e.preventDefault();
+    const text = e.clipboardData?.getData('text/plain') ?? '';
+    if (!text) return;
+    document.execCommand('insertText', false, text);
   }
 
-  async function exitDirectEdit() {
-    if (!editing) return;
-    editing = false;
-    if (draft !== savedContent) {
-      await persistNow(draft, true);
-    } else {
-      try {
-        const res = await previewMarkdown(draft);
-        previewHtml = res.html;
-      } catch {
-        // Keep existing preview.
-      }
-    }
+  function formatDoc(cmd: string, value?: string) {
+    if (!editorEl || !writable) return;
+    editorEl.focus();
+    document.execCommand(cmd, false, value);
+    handleEditorInput();
+  }
+
+  function wrapInlineCode() {
+    if (!editorEl || !writable) return;
+    editorEl.focus();
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0);
+    const text = range.toString() || 'code';
+    const code = document.createElement('code');
+    code.textContent = text;
+    range.deleteContents();
+    range.insertNode(code);
+    range.setStartAfter(code);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    handleEditorInput();
   }
 
   async function undoLastChange() {
@@ -301,48 +329,39 @@
       clearTimeout(saveTimer);
       saveTimer = null;
     }
-    // If there are unsaved keystrokes, revert back to the last saved version first.
-    if (draft !== savedContent) {
-      draft = savedContent;
+    if (latestMarkdown !== savedContent) {
+      latestMarkdown = savedContent;
       saveState = 'saved';
       saveError = null;
-      await tick();
-      autoResize();
-      try {
-        const res = await previewMarkdown(savedContent);
-        previewHtml = res.html;
-      } catch {
-        // Keep previous preview.
-      }
+      await setEditorFromMarkdown(savedContent);
       notice = { kind: 'ok', text: 'Reverted unsaved changes.' };
       return;
     }
-    // Otherwise pop the most recent auto-saved revision and save it back automatically.
     const previous = undoStack[undoStack.length - 1];
     if (previous === undefined) return;
     undoStack = undoStack.slice(0, -1);
-    draft = previous;
-    await tick();
-    autoResize();
+    latestMarkdown = previous;
+    await setEditorFromMarkdown(previous);
     await persistNow(previous, false);
     notice = { kind: 'ok', text: 'Undid last change and saved automatically.' };
   }
 
   async function requestClose() {
-    if (saveTimer || draft !== savedContent) {
-      await persistNow(draft, true);
+    if (saveTimer || latestMarkdown !== savedContent) {
+      await persistNow(latestMarkdown, true);
     }
     onClose();
   }
 
   async function switchTab(next: string) {
     if (next === tab) return;
-    if (editing || draft !== savedContent) {
-      editing = false;
-      await persistNow(draft, true);
+    if (saveTimer || latestMarkdown !== savedContent) {
+      await persistNow(latestMarkdown, true);
     }
     tab = next as 'document' | 'history';
-    if (next === 'history' && path) {
+    if (next === 'document') {
+      await setEditorFromMarkdown(savedContent);
+    } else if (next === 'history' && path) {
       try {
         const hist = await getContextHistory(project, path);
         snapshots = hist.snapshots;
@@ -372,13 +391,13 @@
       const res = await postRestoreSnapshot(project, path, selectedSnapId);
       undoStack = [...undoStack.slice(-19), prev];
       savedContent = res.content;
-      draft = res.content;
-      previewHtml = res.html;
+      latestMarkdown = res.content;
       saveState = 'saved';
       const hist = await getContextHistory(project, path);
       snapshots = hist.snapshots;
       selectedSnapId = null;
       tab = 'document';
+      await setEditorFromMarkdown(res.content);
       notice = { kind: 'ok', text: 'Restored and saved automatically. You can still Undo.' };
       onSaved?.();
     } catch (e) {
@@ -390,7 +409,7 @@
 </script>
 
 {#if rendered}
-  <!-- Desktop & tablet: right slide-in A4 document drawer; Mobile: full-height native bottom sheet -->
+  <!-- Desktop & tablet: right slide-in Microsoft Word-style A4 document drawer; Mobile: full-height native sheet -->
   <div
     use:portal
     bind:this={backdropEl}
@@ -435,8 +454,8 @@
         </button>
       </header>
 
-      <!-- Document / History bar + live Auto-save status + Undo -->
-      <div class="px-[var(--sheet-pad)] py-3 border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-3 shrink-0">
+      <!-- Document / History bar + Word-style compact formatting ribbon + live Auto-save & Undo -->
+      <div class="px-[var(--sheet-pad)] py-2.5 border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
         <div class="flex flex-wrap items-center gap-2.5">
           <MorphTabs
             options={tabOptions}
@@ -445,11 +464,34 @@
             variant="surface"
             ariaLabel="Document view"
           />
-          {#if tab === 'document' && editing}
-            <button type="button" class="btn btn-sm !min-w-0 !px-3.5" onclick={() => void exitDirectEdit()}>
-              <Eye size={16} strokeWidth={1.9} />
-              Done
-            </button>
+
+          {#if tab === 'document' && writable && !loading && !loadError}
+            <div class="hidden sm:inline-flex items-center gap-0.5 px-1.5 h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-surface)]" role="toolbar" aria-label="Text formatting">
+              <button type="button" class="a4-fmt-btn" title="Heading 1" aria-label="Heading 1" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'h1'); }}>
+                <Heading1 size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Heading 2" aria-label="Heading 2" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'h2'); }}>
+                <Heading2 size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Bold" aria-label="Bold" onmousedown={(e) => { e.preventDefault(); formatDoc('bold'); }}>
+                <Bold size={16} strokeWidth={2.2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Italic" aria-label="Italic" onmousedown={(e) => { e.preventDefault(); formatDoc('italic'); }}>
+                <Italic size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Inline code" aria-label="Inline code" onmousedown={(e) => { e.preventDefault(); wrapInlineCode(); }}>
+                <Code size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Bullet list" aria-label="Bullet list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertUnorderedList'); }}>
+                <List size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Numbered list" aria-label="Numbered list" onmousedown={(e) => { e.preventDefault(); formatDoc('insertOrderedList'); }}>
+                <ListOrdered size={16} strokeWidth={2} />
+              </button>
+              <button type="button" class="a4-fmt-btn" title="Blockquote" aria-label="Blockquote" onmousedown={(e) => { e.preventDefault(); formatDoc('formatBlock', 'blockquote'); }}>
+                <Quote size={16} strokeWidth={2} />
+              </button>
+            </div>
           {/if}
         </div>
 
@@ -466,7 +508,7 @@
               type="button"
               class="pill pill-err cursor-pointer"
               title={saveError ?? 'Retry auto-save'}
-              onclick={() => void persistNow(draft, true)}
+              onclick={() => void persistNow(latestMarkdown, true)}
             >
               <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
               Retry save
@@ -487,16 +529,8 @@
         </div>
       </div>
 
-      <!-- Scrollable A4 desk surface (clicking the desk around the sheet returns to formatted preview) -->
-      <div
-        class="a4-desk flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 pb-12 flex flex-col items-center gap-4"
-        role="presentation"
-        onclick={(e) => {
-          if (e.target === e.currentTarget && editing) {
-            void exitDirectEdit();
-          }
-        }}
-      >
+      <!-- Scrollable A4 desk surface -->
+      <div class="a4-desk flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 pb-12 flex flex-col items-center gap-4">
         {#if notice}
           <div
             class="w-full max-w-[794px] shrink-0 surface-soft px-4 py-2.5 text-[14px] font-medium flex items-center gap-2 bg-[var(--bg-surface)] {notice.kind === 'ok'
@@ -531,35 +565,26 @@
             {/if}
           </div>
         {:else if tab === 'document'}
-          {#if editing && writable}
-            <div class="a4-paper flex flex-col">
-              <textarea
-                bind:this={textareaEl}
-                class="w-full min-h-[760px] px-6 py-8 sm:px-14 sm:py-12 mono text-[16px] md:text-[14.5px] leading-[1.7] !border-0 !rounded-none !shadow-none !bg-transparent resize-none overflow-hidden"
-                value={draft}
-                oninput={(e) => scheduleAutoSave((e.currentTarget as HTMLTextAreaElement).value)}
-                aria-label="Direct markdown editor"
-                placeholder="Write rule or skill markdown"
-              ></textarea>
-            </div>
-          {:else}
-            <!-- Direct click-to-edit A4 paper sheet (no separate Edit button required) -->
-            <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+          <div class="a4-paper px-6 py-8 sm:px-14 sm:py-12 flex flex-col gap-5">
+            {#if frontmatter}
+              <div class="rounded-[12px] border border-[var(--border)] bg-[var(--bg-card-tint)] px-4 py-2.5 text-[12.5px] text-[var(--text-muted)] flex items-center gap-2 select-none" title="YAML frontmatter is preserved untouched on every auto-save">
+                <FileText size={15} strokeWidth={1.9} class="shrink-0 opacity-75" />
+                <span class="truncate">Metadata header preserved automatically on save</span>
+              </div>
+            {/if}
+
+            <!-- True zero-flash Microsoft Word-like editable A4 surface -->
+            <!-- HTML is sanitized server-side via pulldown-cmark + ammonia::clean -->
             <article
-              class="a4-paper px-6 py-8 sm:px-14 sm:py-12 a4-prose {writable ? 'cursor-text' : ''}"
-              title={writable ? 'Click anywhere on this page to edit directly — changes save automatically' : undefined}
-              onclick={() => void enterDirectEdit()}
-            >
-              {#if previewHtml}
-                <!-- Sanitized server-side via pulldown-cmark + ammonia::clean -->
-                {@html previewHtml}
-              {:else}
-                <p class="text-[15px] text-[var(--text-muted)] m-0">
-                  {writable ? 'This document is empty. Click anywhere to start writing.' : 'This document is empty.'}
-                </p>
-              {/if}
-            </article>
-          {/if}
+              bind:this={editorEl}
+              class="a4-prose a4-editable flex-1 min-h-[620px]"
+              contenteditable={writable ? 'true' : 'false'}
+              spellcheck="true"
+              data-placeholder="Start writing"
+              oninput={handleEditorInput}
+              onpaste={handlePaste}
+            ></article>
+          </div>
         {:else}
           <!-- 30-day Time Machine history rendered on A4 paper -->
           <div class="w-full max-w-[920px] shrink-0 space-y-3">
@@ -570,7 +595,7 @@
 
             {#if snapshots.length === 0}
               <div class="a4-paper mx-auto px-6 py-14 sm:px-14 text-center text-[15px] text-[var(--text-muted)]">
-                No previous versions yet. Click anywhere on the document to edit — your first snapshot will be saved automatically.
+                No previous versions yet. Type anywhere on the document — your first snapshot will be saved automatically.
               </div>
             {:else}
               <div class="grid gap-4 lg:grid-cols-[240px_1fr] items-start">
