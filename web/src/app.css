@@ -722,9 +722,11 @@ textarea:focus:not([readonly]) {
 }
 
 .a4-paper {
+  flex-shrink: 0;
   width: 100%;
   max-width: 794px;
   min-height: 760px;
+  height: auto;
   background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 10px;

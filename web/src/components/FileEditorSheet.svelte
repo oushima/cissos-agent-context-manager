@@ -1,6 +1,17 @@
 <script lang="ts">
   import { animate } from 'motion';
-  import { Check, Eye, FileText, History, Pencil, RefreshCw, RotateCcw, Save, X } from '@lucide/svelte';
+  import {
+    AlertCircle,
+    Check,
+    Eye,
+    FileText,
+    History,
+    LoaderCircle,
+    RefreshCw,
+    RotateCcw,
+    Undo2,
+    X,
+  } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
   import MorphTabs from './MorphTabs.svelte';
   import {
@@ -30,25 +41,31 @@
   let closing = false;
   let backdropEl = $state<HTMLElement | null>(null);
   let panelEl = $state<HTMLElement | null>(null);
+  let textareaEl = $state<HTMLTextAreaElement | null>(null);
 
-  let tab = $state<'read' | 'edit' | 'history'>('read');
+  let tab = $state<'document' | 'history'>('document');
+  let editing = $state(false);
   let loading = $state(false);
   let loadError = $state<string | null>(null);
-  let saving = $state(false);
+  let saveState = $state<'saved' | 'saving' | 'pending' | 'error'>('saved');
+  let saveError = $state<string | null>(null);
   let restoring = $state(false);
   let writable = $state(true);
-  let originalContent = $state('');
+  let savedContent = $state('');
   let draft = $state('');
+  let undoStack = $state<string[]>([]);
   let previewHtml = $state('');
   let snapshots = $state<HistorySnapshot[]>([]);
   let selectedSnapId = $state<string | null>(null);
   let selectedSnapHtml = $state('');
   let notice = $state<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  const dirty = $derived(draft !== originalContent);
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
+  let saveSeq = 0;
+
+  const canUndo = $derived(writable && (draft !== savedContent || undoStack.length > 0));
   const tabOptions = $derived([
-    { id: 'read', label: 'Read', icon: Eye },
-    { id: 'edit', label: 'Edit', icon: Pencil },
+    { id: 'document', label: 'Document', icon: FileText },
     { id: 'history', label: snapshots.length > 0 ? `History (${snapshots.length})` : 'History', icon: History },
   ]);
 
@@ -69,6 +86,12 @@
     if (days === 1) return 'Yesterday';
     if (days < 7) return `${days}d ago`;
     return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function autoResize() {
+    if (!textareaEl) return;
+    textareaEl.style.height = 'auto';
+    textareaEl.style.height = `${Math.max(760, textareaEl.scrollHeight)}px`;
   }
 
   function portal(node: HTMLElement) {
@@ -136,14 +159,18 @@
     loading = true;
     loadError = null;
     notice = null;
+    saveError = null;
+    saveState = 'saved';
+    editing = false;
     selectedSnapId = null;
     selectedSnapHtml = '';
+    undoStack = [];
     try {
       const [fileRes, histRes] = await Promise.all([
         getContextFile(project, targetPath),
         getContextHistory(project, targetPath),
       ]);
-      originalContent = fileRes.content;
+      savedContent = fileRes.content;
       draft = fileRes.content;
       previewHtml = fileRes.html;
       writable = fileRes.writable;
@@ -159,7 +186,7 @@
     if (open) {
       void runEnter();
       if (project && path) {
-        tab = 'read';
+        tab = 'document';
         void loadAll(path);
       }
     } else if (rendered) {
@@ -169,22 +196,152 @@
 
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (open && e.key === 'Escape') onClose();
+      if (!open) return;
+      if (e.key === 'Escape') {
+        if (editing) {
+          void exitDirectEdit();
+        } else {
+          void requestClose();
+        }
+      }
     };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      if (saveTimer) clearTimeout(saveTimer);
+      document.removeEventListener('keydown', onKey);
+    };
   });
 
-  async function switchTab(next: string) {
-    tab = next as 'read' | 'edit' | 'history';
-    if (next === 'read' && dirty) {
+  async function persistNow(contentToSave: string, pushUndo = true) {
+    if (!path || !writable) return;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    if (contentToSave === savedContent) {
+      saveState = 'saved';
+      saveError = null;
+      return;
+    }
+    const previous = savedContent;
+    const mySeq = ++saveSeq;
+    saveState = 'saving';
+    saveError = null;
+    try {
+      const res = await putContextFile(project, path, contentToSave);
+      if (mySeq !== saveSeq) return;
+      if (pushUndo && previous !== contentToSave) {
+        undoStack = [...undoStack.slice(-19), previous];
+      }
+      savedContent = contentToSave;
+      previewHtml = res.html;
+      saveState = 'saved';
+      onSaved?.();
+      try {
+        const hist = await getContextHistory(project, path);
+        snapshots = hist.snapshots;
+      } catch {
+        // Keep current snapshot count.
+      }
+    } catch (e) {
+      if (mySeq !== saveSeq) return;
+      saveState = 'error';
+      saveError = friendlyError(e, 'Auto-save failed.');
+    }
+  }
+
+  function scheduleAutoSave(nextContent: string) {
+    draft = nextContent;
+    autoResize();
+    if (!writable || !path) return;
+    if (nextContent === savedContent) {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      saveState = 'saved';
+      return;
+    }
+    saveState = 'pending';
+    saveError = null;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      void persistNow(draft, true);
+    }, 650);
+  }
+
+  async function enterDirectEdit() {
+    if (!writable || editing || loading || loadError) return;
+    const sel = window.getSelection();
+    if (sel && sel.toString().length > 0) return;
+    editing = true;
+    await tick();
+    autoResize();
+    textareaEl?.focus();
+  }
+
+  async function exitDirectEdit() {
+    if (!editing) return;
+    editing = false;
+    if (draft !== savedContent) {
+      await persistNow(draft, true);
+    } else {
       try {
         const res = await previewMarkdown(draft);
         previewHtml = res.html;
       } catch {
-        // Keep last preview.
+        // Keep existing preview.
       }
     }
+  }
+
+  async function undoLastChange() {
+    if (!path || !writable) return;
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+    }
+    // If there are unsaved keystrokes, revert back to the last saved version first.
+    if (draft !== savedContent) {
+      draft = savedContent;
+      saveState = 'saved';
+      saveError = null;
+      await tick();
+      autoResize();
+      try {
+        const res = await previewMarkdown(savedContent);
+        previewHtml = res.html;
+      } catch {
+        // Keep previous preview.
+      }
+      notice = { kind: 'ok', text: 'Reverted unsaved changes.' };
+      return;
+    }
+    // Otherwise pop the most recent auto-saved revision and save it back automatically.
+    const previous = undoStack[undoStack.length - 1];
+    if (previous === undefined) return;
+    undoStack = undoStack.slice(0, -1);
+    draft = previous;
+    await tick();
+    autoResize();
+    await persistNow(previous, false);
+    notice = { kind: 'ok', text: 'Undid last change and saved automatically.' };
+  }
+
+  async function requestClose() {
+    if (saveTimer || draft !== savedContent) {
+      await persistNow(draft, true);
+    }
+    onClose();
+  }
+
+  async function switchTab(next: string) {
+    if (next === tab) return;
+    if (editing || draft !== savedContent) {
+      editing = false;
+      await persistNow(draft, true);
+    }
+    tab = next as 'document' | 'history';
     if (next === 'history' && path) {
       try {
         const hist = await getContextHistory(project, path);
@@ -192,25 +349,6 @@
       } catch {
         // Keep previous snapshot list.
       }
-    }
-  }
-
-  async function saveChanges() {
-    if (!path || !writable) return;
-    saving = true;
-    notice = null;
-    try {
-      const res = await putContextFile(project, path, draft);
-      originalContent = draft;
-      previewHtml = res.html;
-      const hist = await getContextHistory(project, path);
-      snapshots = hist.snapshots;
-      notice = { kind: 'ok', text: 'Saved. Previous version stored in 30-day Time Machine history.' };
-      onSaved?.();
-    } catch (e) {
-      notice = { kind: 'err', text: friendlyError(e, 'Save failed.') };
-    } finally {
-      saving = false;
     }
   }
 
@@ -230,15 +368,18 @@
     restoring = true;
     notice = null;
     try {
+      const prev = savedContent;
       const res = await postRestoreSnapshot(project, path, selectedSnapId);
-      originalContent = res.content;
+      undoStack = [...undoStack.slice(-19), prev];
+      savedContent = res.content;
       draft = res.content;
       previewHtml = res.html;
+      saveState = 'saved';
       const hist = await getContextHistory(project, path);
       snapshots = hist.snapshots;
       selectedSnapId = null;
-      tab = 'read';
-      notice = { kind: 'ok', text: 'Restored! Previous version was also saved so you can undo.' };
+      tab = 'document';
+      notice = { kind: 'ok', text: 'Restored and saved automatically. You can still Undo.' };
       onSaved?.();
     } catch (e) {
       notice = { kind: 'err', text: friendlyError(e, 'Restore failed.') };
@@ -260,10 +401,10 @@
     aria-label={title || (path ? fileName(path) : 'Document')}
     tabindex="-1"
     onclick={(e) => {
-      if (e.target === e.currentTarget) onClose();
+      if (e.target === e.currentTarget) void requestClose();
     }}
     onkeydown={(e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') void requestClose();
     }}
   >
     <aside
@@ -275,11 +416,11 @@
 
       <!-- Top drawer header (uniform 16px concentric padding around 42px Close pill) -->
       <header class="p-[var(--sheet-pad)] border-b border-[var(--border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--bg-surface)]">
-        <div class="flex items-start gap-3 min-w-0">
+        <div class="flex items-start gap-3 min-w-0 flex-1">
           <span class="w-[var(--h-control)] h-[var(--h-control)] rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] flex items-center justify-center shrink-0">
             <FileText size={22} strokeWidth={1.9} class="opacity-80" />
           </span>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <h3 class="text-[19px] font-bold tracking-tight m-0 leading-tight truncate">
               {title || (path ? fileName(path) : 'Context File')}
             </h3>
@@ -288,37 +429,77 @@
             {/if}
           </div>
         </div>
-        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={onClose}>
+        <button type="button" class="btn !min-w-0 !px-4 shrink-0" onclick={() => void requestClose()}>
           <X size={17} strokeWidth={2} />
           Close
         </button>
       </header>
 
-      <!-- Mode bar -->
+      <!-- Document / History bar + live Auto-save status + Undo -->
       <div class="px-[var(--sheet-pad)] py-3 border-b border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <MorphTabs
-          options={tabOptions}
-          value={tab}
-          onchange={(id) => void switchTab(id)}
-          variant="surface"
-          ariaLabel="Document mode"
-        />
-        <div class="flex items-center gap-2">
-          <span class="pill pill-neutral hidden sm:inline-flex">A4 Paper</span>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <MorphTabs
+            options={tabOptions}
+            value={tab}
+            onchange={(id) => void switchTab(id)}
+            variant="surface"
+            ariaLabel="Document view"
+          />
+          {#if tab === 'document' && editing}
+            <button type="button" class="btn btn-sm !min-w-0 !px-3.5" onclick={() => void exitDirectEdit()}>
+              <Eye size={16} strokeWidth={1.9} />
+              Done
+            </button>
+          {/if}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
           {#if !writable}
             <span class="pill pill-warn">Read-only</span>
+          {:else if saveState === 'saving' || saveState === 'pending'}
+            <span class="pill pill-accent" title="Changes are saved automatically to disk with a 30-day Time Machine snapshot">
+              <LoaderCircle size={15} strokeWidth={2} class="animate-spin shrink-0" />
+              Saving
+            </span>
+          {:else if saveState === 'error'}
+            <button
+              type="button"
+              class="pill pill-err cursor-pointer"
+              title={saveError ?? 'Retry auto-save'}
+              onclick={() => void persistNow(draft, true)}
+            >
+              <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
+              Retry save
+            </button>
+          {:else}
+            <span class="pill pill-neutral" title="Any edit you make is saved automatically with a 30-day Time Machine snapshot">
+              <Check size={15} strokeWidth={2.2} style="color: var(--ok);" class="shrink-0" />
+              Saves automatically
+            </span>
           {/if}
-          {#if dirty}
-            <span class="pill pill-accent">Unsaved changes</span>
+
+          {#if canUndo && tab === 'document'}
+            <button type="button" class="btn btn-sm !min-w-0 !px-3.5" onclick={() => void undoLastChange()}>
+              <Undo2 size={16} strokeWidth={1.9} />
+              Undo
+            </button>
           {/if}
         </div>
       </div>
 
-      <!-- Scrollable A4 desk surface -->
-      <div class="a4-desk flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 flex flex-col items-center gap-4">
+      <!-- Scrollable A4 desk surface (clicking the desk around the sheet returns to formatted preview) -->
+      <div
+        class="a4-desk flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 pb-12 flex flex-col items-center gap-4"
+        role="presentation"
+        onclick={(e) => {
+          if (e.target === e.currentTarget && editing) {
+            void exitDirectEdit();
+          }
+        }}
+      >
         {#if notice}
           <div
-            class="w-full max-w-[794px] surface-soft px-4 py-2.5 text-[14px] font-medium flex items-center gap-2 bg-[var(--bg-surface)] {notice.kind === 'ok'
+            class="w-full max-w-[794px] shrink-0 surface-soft px-4 py-2.5 text-[14px] font-medium flex items-center gap-2 bg-[var(--bg-surface)] {notice.kind === 'ok'
               ? 'text-[var(--ok)] border-[var(--accent)]'
               : 'text-[var(--err)] border-[var(--err)]'}"
           >
@@ -349,36 +530,47 @@
               </button>
             {/if}
           </div>
-        {:else if tab === 'read'}
-          <article class="a4-paper px-6 py-8 sm:px-14 sm:py-12 a4-prose">
-            {#if previewHtml}
-              <!-- Sanitized server-side via pulldown-cmark + ammonia::clean -->
-              {@html previewHtml}
-            {:else}
-              <p class="text-[15px] text-[var(--text-muted)] m-0">This document is empty.</p>
-            {/if}
-          </article>
-        {:else if tab === 'edit'}
-          <div class="a4-paper flex flex-col overflow-hidden">
-            <textarea
-              class="flex-1 w-full min-h-[720px] px-6 py-8 sm:px-14 sm:py-12 mono text-[16px] md:text-[14px] leading-[1.7] !border-0 !rounded-none !shadow-none !bg-transparent resize-none"
-              bind:value={draft}
-              readonly={!writable}
-              aria-label="Edit markdown content"
-              placeholder="Write rule or skill markdown"
-            ></textarea>
-          </div>
+        {:else if tab === 'document'}
+          {#if editing && writable}
+            <div class="a4-paper flex flex-col">
+              <textarea
+                bind:this={textareaEl}
+                class="w-full min-h-[760px] px-6 py-8 sm:px-14 sm:py-12 mono text-[16px] md:text-[14.5px] leading-[1.7] !border-0 !rounded-none !shadow-none !bg-transparent resize-none overflow-hidden"
+                value={draft}
+                oninput={(e) => scheduleAutoSave((e.currentTarget as HTMLTextAreaElement).value)}
+                aria-label="Direct markdown editor"
+                placeholder="Write rule or skill markdown"
+              ></textarea>
+            </div>
+          {:else}
+            <!-- Direct click-to-edit A4 paper sheet (no separate Edit button required) -->
+            <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+            <article
+              class="a4-paper px-6 py-8 sm:px-14 sm:py-12 a4-prose {writable ? 'cursor-text' : ''}"
+              title={writable ? 'Click anywhere on this page to edit directly — changes save automatically' : undefined}
+              onclick={() => void enterDirectEdit()}
+            >
+              {#if previewHtml}
+                <!-- Sanitized server-side via pulldown-cmark + ammonia::clean -->
+                {@html previewHtml}
+              {:else}
+                <p class="text-[15px] text-[var(--text-muted)] m-0">
+                  {writable ? 'This document is empty. Click anywhere to start writing.' : 'This document is empty.'}
+                </p>
+              {/if}
+            </article>
+          {/if}
         {:else}
           <!-- 30-day Time Machine history rendered on A4 paper -->
-          <div class="w-full max-w-[920px] space-y-3">
+          <div class="w-full max-w-[920px] shrink-0 space-y-3">
             <div class="text-[14px] text-[var(--text-secondary)] flex items-center gap-2">
               <History size={17} strokeWidth={1.9} class="shrink-0" />
-              <span>Automatic local snapshots are kept for 30 days whenever you save or restore an edit.</span>
+              <span>Automatic local snapshots are kept for 30 days whenever you edit or restore.</span>
             </div>
 
             {#if snapshots.length === 0}
               <div class="a4-paper mx-auto px-6 py-14 sm:px-14 text-center text-[15px] text-[var(--text-muted)]">
-                No previous versions yet. Edit and save this document to create your first snapshot.
+                No previous versions yet. Click anywhere on the document to edit — your first snapshot will be saved automatically.
               </div>
             {:else}
               <div class="grid gap-4 lg:grid-cols-[240px_1fr] items-start">
@@ -414,37 +606,13 @@
         {/if}
       </div>
 
-      <!-- Footer -->
-      {#if !loading && !loadError}
+      <!-- Footer only appears when restoring a selected History snapshot -->
+      {#if !loading && !loadError && tab === 'history' && selectedSnapId && writable}
         <footer class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-end gap-2 shrink-0">
-          {#if tab === 'history' && selectedSnapId && writable}
-            <button type="button" class="btn btn-primary" disabled={restoring} onclick={() => void restoreSelected()}>
-              <RotateCcw size={17} strokeWidth={1.9} />
-              {restoring ? 'Restoring' : 'Restore This Version'}
-            </button>
-          {:else if tab === 'edit' && writable}
-            <button type="button" class="btn" disabled={!dirty} onclick={() => (draft = originalContent)}>
-              Discard
-            </button>
-            <button type="button" class="btn btn-primary" disabled={saving || !dirty} onclick={() => void saveChanges()}>
-              <Save size={17} strokeWidth={1.9} />
-              {saving ? 'Saving' : 'Save Changes'}
-            </button>
-          {:else if tab === 'read' && writable}
-            <button type="button" class="btn" onclick={() => void switchTab('history')}>
-              <History size={17} strokeWidth={1.9} />
-              History
-            </button>
-            <button type="button" class="btn btn-primary" onclick={() => void switchTab('edit')}>
-              <Pencil size={17} strokeWidth={1.9} />
-              Edit File
-            </button>
-          {:else}
-            <button type="button" class="btn" onclick={() => void switchTab('read')}>
-              <Eye size={17} strokeWidth={1.9} />
-              Read
-            </button>
-          {/if}
+          <button type="button" class="btn btn-primary" disabled={restoring} onclick={() => void restoreSelected()}>
+            <RotateCcw size={17} strokeWidth={1.9} />
+            {restoring ? 'Restoring' : 'Restore This Version'}
+          </button>
         </footer>
       {/if}
     </aside>
