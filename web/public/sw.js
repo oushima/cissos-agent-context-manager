@@ -9,6 +9,8 @@ const SHELL_ASSETS = [
   '/cissos-apple-touch-icon.png',
   '/cissos-icon-192.png',
   '/cissos-icon-512.png',
+  '/cissos-icon-dark-192.png',
+  '/cissos-icon-dark-512.png',
 ];
 
 self.addEventListener('install', (event) => {

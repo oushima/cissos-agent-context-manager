@@ -248,6 +248,30 @@ html[data-keyboard="true"] .theme-menu-item:focus-visible {
   }
 }
 
+/* Theme-aware Cissos monochrome brand icon (zero JS flash) */
+.brand-icon-dark {
+  display: none;
+}
+.brand-icon-light {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] .brand-icon-light {
+    display: none;
+  }
+  :root[data-theme="auto"] .brand-icon-dark {
+    display: block;
+  }
+}
+
+:root[data-theme="dark"] .brand-icon-light {
+  display: none;
+}
+:root[data-theme="dark"] .brand-icon-dark {
+  display: block;
+}
+
 .mono {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;

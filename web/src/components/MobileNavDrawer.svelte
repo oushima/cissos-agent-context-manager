@@ -17,6 +17,7 @@
     X,
   } from '@lucide/svelte';
   import { onMount, tick } from 'svelte';
+  import BrandIcon from './BrandIcon.svelte';
   import FlagIcon from './FlagIcon.svelte';
   import { prefersReducedMotion, syncDisplayLabel } from '../lib/api';
   import { t } from '../lib/i18n.svelte';
@@ -190,13 +191,7 @@
     >
       <div class="px-4 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <img
-            src="/cissos-icon-192.png"
-            alt="Cissos"
-            class="w-7 h-7 rounded-[8px] shrink-0 block border border-[var(--border)] bg-white"
-            width="28"
-            height="28"
-          />
+          <BrandIcon sizeClass="w-7 h-7" radiusClass="rounded-[8px]" px={28} />
           <span class="font-display font-bold text-[19px] tracking-tight truncate">Cissos</span>
         </div>
         <button type="button" class="btn !h-9 !min-w-0 !px-3.5 shrink-0" onclick={onClose}>
@@ -218,13 +213,7 @@
                   onInstall();
                 }}
               >
-                <img
-                  src="/cissos-icon-192.png"
-                  alt=""
-                  class="w-6 h-6 rounded-[7px] shrink-0 block bg-white shadow-sm"
-                  width="24"
-                  height="24"
-                />
+                <BrandIcon sizeClass="w-6 h-6" radiusClass="rounded-[7px]" alt="" px={24} border={false} />
                 {t('pwa.installAria')}
               </button>
             {/if}

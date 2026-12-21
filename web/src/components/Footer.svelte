@@ -1,5 +1,6 @@
 <script lang="ts">
   import { BookOpen, FileText, HardDrive, ShieldCheck, Trash2 } from '@lucide/svelte';
+  import BrandIcon from './BrandIcon.svelte';
   import { t } from '../lib/i18n.svelte';
   import type { DocPageId } from '../lib/types';
 
@@ -29,13 +30,7 @@
   aria-label="Footer"
 >
   <div class="flex flex-wrap items-center gap-3 min-w-0">
-    <img
-      src="/cissos-icon-192.png"
-      alt="Cissos"
-      class="w-8 h-8 rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
-      width="32"
-      height="32"
-    />
+    <BrandIcon />
     <div class="min-w-0">
       <div class="flex flex-wrap items-center gap-2">
         <span class="font-display font-bold text-[16px] tracking-tight text-[var(--text-primary)]">Cissos</span>

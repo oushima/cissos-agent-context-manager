@@ -28,6 +28,7 @@
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
   import MobileNavDrawer from './components/MobileNavDrawer.svelte';
+  import BrandIcon from './components/BrandIcon.svelte';
   import Footer from './components/Footer.svelte';
   import DocPageView from './components/DocPageView.svelte';
   import InstallAppSheet from './components/InstallAppSheet.svelte';
@@ -427,13 +428,7 @@
           onclick={() => void closeDoc()}
           aria-label="Cissos home"
         >
-          <img
-            src="/cissos-icon-192.png"
-            alt="Cissos"
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] sm:rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
-            width="32"
-            height="32"
-          />
+          <BrandIcon sizeClass="w-7 h-7 sm:w-8 sm:h-8" radiusClass="rounded-[8px] sm:rounded-[9px]" />
           <span class="font-display font-bold text-[19px] sm:text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
         </button>
         <div class="hidden sm:block shrink-0">
@@ -483,12 +478,12 @@
             title={t('pwa.installAria')}
             onclick={() => void triggerInstall()}
           >
-            <img
-              src="/cissos-icon-192.png"
+            <BrandIcon
+              sizeClass="w-5 h-5 md:w-6 md:h-6"
+              radiusClass="rounded-[6px] md:rounded-[7px]"
               alt=""
-              class="w-5 h-5 md:w-6 md:h-6 rounded-[6px] md:rounded-[7px] shrink-0 block bg-white shadow-sm"
-              width="24"
-              height="24"
+              px={24}
+              border={false}
             />
             <span class="hidden sm:inline">{t('pwa.install')}</span>
           </button>

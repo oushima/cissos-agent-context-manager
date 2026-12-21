@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Compass, Download, Globe, Monitor, Share, Smartphone, Trash2 } from '@lucide/svelte';
   import ActionSheet from './ActionSheet.svelte';
+  import BrandIcon from './BrandIcon.svelte';
   import { t } from '../lib/i18n.svelte';
 
   interface Props {
@@ -37,13 +38,7 @@
   {onClose}
 >
   <div class="surface-soft p-4 flex items-center gap-3.5">
-    <img
-      src="/cissos-icon-192.png"
-      alt="Cissos"
-      class="w-14 h-14 rounded-[14px] shrink-0 block border border-[var(--border)] bg-white shadow-sm"
-      width="56"
-      height="56"
-    />
+    <BrandIcon sizeClass="w-14 h-14" radiusClass="rounded-[14px]" px={56} />
     <div class="min-w-0">
       <div class="font-display font-bold text-[18px] leading-tight text-[var(--text-primary)]">Cissos</div>
       <div class="text-[13.5px] text-[var(--text-secondary)] mt-0.5 truncate">{t('footer.localBadge')}</div>
