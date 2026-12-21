@@ -321,7 +321,7 @@
               {@const hPct = Math.max(10, Math.round((bucket.entries.length / data.maxBucketCount) * 100))}
               <button
                 type="button"
-                class="group h-full flex flex-col items-center justify-end gap-1.5 bg-transparent border-0 p-0 cursor-pointer transition-opacity"
+                class="group h-full flex flex-col items-center justify-end gap-1.5 bg-transparent border-0 p-0 cursor-pointer transition-opacity duration-150 ease-out"
                 style="opacity: {dimmed ? 0.35 : 1};"
                 onclick={() => toggleMask(bucket.maskKey)}
                 aria-pressed={active}
@@ -330,7 +330,7 @@
                 <span class="text-[13px] font-semibold num text-[var(--text-primary)]">{bucket.entries.length}</span>
                 <div class="w-full max-w-[36px] flex-1 flex items-end justify-center">
                   <div
-                    class="w-full rounded-t-[10px] rounded-b-[4px] transition-all duration-200"
+                    class="w-full rounded-t-[10px] rounded-b-[4px] transition-[height,background-color] duration-200 ease-out"
                     style="height: {hPct}%; background: {active ? 'var(--accent)' : bucket.shared ? 'var(--text-secondary)' : agentColor(bucket.agents[0])};"
                   ></div>
                 </div>
@@ -370,30 +370,35 @@
               {@const lastIdx = idxs[idxs.length - 1] ?? firstIdx}
               <button
                 type="button"
-                class="relative rounded-[24px] py-2 border transition-colors cursor-pointer flex flex-col items-center gap-3 {active
-                  ? 'bg-[var(--bg-surface)] border-[var(--accent)]'
-                  : 'bg-transparent border-transparent hover:bg-[var(--bg-surface)]'}"
+                class="group relative isolate rounded-[24px] py-2 border border-transparent bg-transparent cursor-pointer flex flex-col items-center gap-3 transition-opacity duration-150 ease-out"
                 style="opacity: {dimmed ? 0.35 : 1};"
                 onclick={() => toggleMask(bucket.maskKey)}
                 aria-label="Filter {bucketLabel(bucket.agents)}"
+                title="{bucketLabel(bucket.agents)}: {bucket.entries.length} entries ({formatTokens(bucket.totalTokens)})"
               >
+                <!-- Compositor-only hover/active capsule (avoids bg-transparent repaint flicker over SVG icons) -->
+                <span
+                  class="pointer-events-none absolute -inset-px z-0 rounded-[24px] border bg-[var(--bg-surface)] transition-opacity duration-150 ease-out {active
+                    ? 'opacity-100 border-[var(--accent)]'
+                    : 'opacity-0 border-transparent group-hover:opacity-100'}"
+                  aria-hidden="true"
+                ></span>
                 <!-- Connecting vertical line spanning active member dots -->
                 {#if idxs.length > 1}
                   <span
-                    class="absolute left-1/2 -translate-x-1/2 w-[2.5px] rounded-full pointer-events-none"
+                    class="absolute inset-x-0 mx-auto z-[1] w-[2px] rounded-full pointer-events-none"
                     style="top: {firstIdx * 44 + 24}px; height: {(lastIdx - firstIdx) * 44}px; background: {active ? 'var(--accent)' : 'var(--text-primary)'};"
                     aria-hidden="true"
                   ></span>
                 {/if}
                 {#each data.agents as ag (ag.id)}
                   {@const member = bucket.agents.includes(ag.id)}
-                  <span class="relative z-10 h-8 flex items-center justify-center">
+                  <span class="relative z-10 h-8 flex items-center justify-center pointer-events-none">
                     {#if member}
                       <span
-                        class="w-8 h-8 rounded-full bg-[var(--bg-surface)] border flex items-center justify-center transition-colors {active
+                        class="w-8 h-8 rounded-full bg-[var(--bg-surface)] border flex items-center justify-center transition-[border-color] duration-150 ease-out {active
                           ? 'border-[var(--accent)]'
                           : 'border-[var(--border-strong)]'}"
-                        title={ag.label}
                       >
                         <AgentIcon agent={ag.id} size={17} />
                       </span>
