@@ -14,3 +14,12 @@
 - Maintain uniform icon proportions (`15px` minimum floor, `16–18px` in buttons/tabs/inputs, optical scaling for heterogeneous brand marks).
 - Primary UI accent is Apple Blue (`#007AFF`); agent data series use each agent's primary brand color (`--claude`, `--codex`, `--antigravity`).
 - Never end input placeholders with `...` or `…`.
+
+## GUI ↔ MCP Parity & Microsoft Rust Guidelines (Standing Rule)
+- **Strict 1:1 GUI ↔ MCP Parity:** The GUI/HTTP server (`web/` + `crates/server`) and the MCP server (`crates/mcp`) MUST always support the exact same capabilities, actions, parameters, and data. Whenever you add, edit, or remove any feature in one, update the other in the same change and verify both with automated tests before finishing.
+- **Microsoft Rust Guidelines:** All Rust code in `crates/mcp` (and the workspace) follows the Microsoft Rust Guidelines throughout (`unsafe_code = "forbid"`, `clippy::all = "deny"`, `clippy::pedantic = "warn"`, `unwrap_used`/`expect_used`/`panic` denied, typed errors, doc comments with `# Errors`).
+- **Use Cissos MCP First:** Whenever the user asks you to perform Cissos operations on their machine or projects, always use the installed `cissos` MCP server.
+
+## Copyright & License
+- **Copyright:** `Copyright © 2026 Dennis Juman`
+- **License:** GNU Affero General Public License v3.0 (`AGPL-3.0-only`).

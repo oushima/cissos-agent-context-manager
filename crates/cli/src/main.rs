@@ -35,7 +35,7 @@ enum Command {
     Inspect(InspectArgs),
     /// Run parity, budget, case-collision, and secret/local-path checks.
     Check(CheckArgs),
-    /// Serve the read-only MCP server over stdio (no logs on stdout).
+    /// Serve the full-parity Cissos MCP server over stdio (no logs on stdout).
     Mcp,
     /// Import unmanaged global rules/skills into the central store (dry-run by default).
     Adopt(AdoptArgs),

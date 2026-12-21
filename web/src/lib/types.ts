@@ -2,6 +2,7 @@ export type ThemeMode = 'auto' | 'dark' | 'light';
 export type LocalePreference = 'auto' | 'en-US' | 'nl' | 'ja';
 export type ResolvedLocale = 'en-US' | 'nl' | 'ja';
 export type ViewId = 'flow' | 'parity' | 'editor' | 'graph';
+export type DocPageId = 'privacy' | 'terms' | 'manual' | 'uninstall';
 
 export interface ProjectReport {
   path: string;

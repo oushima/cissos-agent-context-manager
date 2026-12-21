@@ -1,13 +1,15 @@
 [package]
 name = "cissos-mcp"
-description = "Strictly read-only stdio MCP server for Cissos, wrapping cissos-core."
+description = "Full-parity stdio MCP server for Cissos, wrapping cissos-core."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+ammonia = { workspace = true }
 cissos-core = { workspace = true }
+pulldown-cmark = { workspace = true }
 rmcp = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }

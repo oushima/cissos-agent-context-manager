@@ -111,9 +111,9 @@ The workspace has four crates:
 | --- | --- |
 | `crates/platform` | Isolated, non-hydrating OS probes; the only crate allowed audited `unsafe` (Windows FFI) |
 | `crates/core` | All business logic; synchronous, with no async runtime |
-| `crates/mcp` | Read-only stdio MCP server (`rmcp`) that wraps `core` |
+| `crates/mcp` | Full-parity stdio MCP server (`rmcp`) that mirrors every GUI capability |
 | `crates/cli` | The `cissos` binary |
 
 ## License
 
-MIT
+Copyright © 2026 Dennis Juman. Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0-only)](LICENSE).

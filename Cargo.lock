@@ -252,7 +252,9 @@ dependencies = [
 name = "cissos-mcp"
 version = "0.1.0"
 dependencies = [
+ "ammonia",
  "cissos-core",
+ "pulldown-cmark",
  "rmcp",
  "schemars",
  "serde",

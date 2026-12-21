@@ -5,6 +5,7 @@
     CheckCircle2,
     Cloud,
     CloudAlert,
+    Download,
     FileCode2,
     GitCompareArrows,
     HardDrive,
@@ -26,6 +27,9 @@
   import SyncSetupSheet from './components/SyncSetupSheet.svelte';
   import LanguageMenu from './components/LanguageMenu.svelte';
   import ThemeMenu from './components/ThemeMenu.svelte';
+  import Footer from './components/Footer.svelte';
+  import DocPageView from './components/DocPageView.svelte';
+  import InstallAppSheet from './components/InstallAppSheet.svelte';
   import SessionFlowView from './components/SessionFlowView.svelte';
   import ParityMatrixView from './components/ParityMatrixView.svelte';
   import EditorView from './components/EditorView.svelte';
@@ -47,6 +51,7 @@
   } from './lib/api';
   import type {
     CheckReport,
+    DocPageId,
     InspectReport,
     LocalePreference,
     ProjectReport,
@@ -55,6 +60,33 @@
     ViewId,
     WorkspacePrefs,
   } from './lib/types';
+
+  interface BeforeInstallPromptEvent extends Event {
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  }
+
+  const DOC_PATHS: Record<string, DocPageId> = {
+    '/privacy': 'privacy',
+    '/terms': 'terms',
+    '/manual': 'manual',
+    '/uninstall': 'uninstall',
+  };
+
+  function readDocFromUrl(): DocPageId | null {
+    if (typeof window === 'undefined') return null;
+    const clean = window.location.pathname.replace(/\/+$/, '');
+    return DOC_PATHS[clean] ?? null;
+  }
+
+  function detectStandaloneInstalled(): boolean {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+    );
+  }
 
   const DEFAULT_PREFS: WorkspacePrefs = {
     theme: 'auto',
@@ -82,6 +114,10 @@
   let confirmReset = $state(false);
   let findingsOpen = $state(false);
   let syncSheetOpen = $state(false);
+  let activeDoc = $state<DocPageId | null>(readDocFromUrl());
+  let isInstalled = $state(detectStandaloneInstalled());
+  let installSheetOpen = $state(false);
+  let deferredPrompt = $state<BeforeInstallPromptEvent | null>(null);
   let editorSheet = $state<{ open: boolean; path: string | null; title?: string }>({
     open: false,
     path: null,
@@ -146,7 +182,65 @@
     setLocalePreference(next);
   }
 
+  async function openDoc(doc: DocPageId) {
+    if (activeDoc === doc) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    activeDoc = doc;
+    const targetPath = `/${doc}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({ doc }, '', targetPath);
+    }
+    window.scrollTo({ top: 0 });
+    await tick();
+    if (viewContainer && !prefersReducedMotion()) {
+      animate(
+        viewContainer,
+        { opacity: [0.55, 1], transform: ['translateY(10px) scale(0.994)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 380, damping: 38, mass: 1 }
+      );
+    }
+  }
+
+  async function closeDoc() {
+    if (!activeDoc) return;
+    activeDoc = null;
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    window.scrollTo({ top: 0 });
+    await tick();
+    if (viewContainer && !prefersReducedMotion()) {
+      animate(
+        viewContainer,
+        { opacity: [0.55, 1], transform: ['translateY(8px) scale(0.994)', 'translateY(0px) scale(1)'] },
+        { type: 'spring', stiffness: 380, damping: 38, mass: 1 }
+      );
+    }
+  }
+
+  async function triggerInstall() {
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          isInstalled = true;
+          deferredPrompt = null;
+        }
+      } catch {
+        installSheetOpen = true;
+      }
+      return;
+    }
+    installSheetOpen = true;
+  }
+
   async function switchView(nextId: string) {
+    if (activeDoc) {
+      await closeDoc();
+    }
     if (nextId === view) return;
     view = nextId as ViewId;
     await tick();
@@ -246,6 +340,44 @@
       if (theme === 'auto') syncThemeColorMeta('auto');
     };
     mq.addEventListener('change', onScheme);
+
+    const standaloneMq = window.matchMedia('(display-mode: standalone)');
+    const onStandalone = (ev: MediaQueryListEvent) => {
+      if (ev.matches) isInstalled = true;
+    };
+    standaloneMq.addEventListener('change', onStandalone);
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      deferredPrompt = e as BeforeInstallPromptEvent;
+      isInstalled = false;
+    };
+    const onAppInstalled = () => {
+      isInstalled = true;
+      deferredPrompt = null;
+      installSheetOpen = false;
+    };
+    const onPopState = () => {
+      activeDoc = readDocFromUrl();
+      window.scrollTo({ top: 0 });
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('popstate', onPopState);
+
+    const navAny = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    if (typeof navAny.getInstalledRelatedApps === 'function') {
+      navAny
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (Array.isArray(apps) && apps.length > 0) {
+            isInstalled = true;
+          }
+        })
+        .catch(() => {});
+    }
+
     const cleanupPwa = registerPwaUpdates(() => (updateReady = true));
 
     void (async () => {
@@ -264,6 +396,10 @@
 
     return () => {
       mq.removeEventListener('change', onScheme);
+      standaloneMq.removeEventListener('change', onStandalone);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('popstate', onPopState);
       cleanupPwa();
     };
   });
@@ -285,15 +421,22 @@
       style="padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));"
     >
       <div class="flex items-center gap-3 min-w-0 shrink">
-        <!-- Cissos sculpted halftone ivy app icon -->
-        <img
-          src="/cissos-icon-192.png"
-          alt="Cissos"
-          class="w-8 h-8 rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
-          width="32"
-          height="32"
-        />
-        <span class="font-display font-bold text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+        <!-- Cissos sculpted halftone ivy app icon (click returns to main workspace) -->
+        <button
+          type="button"
+          class="flex items-center gap-2.5 border-0 bg-transparent p-0 cursor-pointer shrink-0 text-[var(--text-primary)]"
+          onclick={() => void closeDoc()}
+          aria-label="Cissos home"
+        >
+          <img
+            src="/cissos-icon-192.png"
+            alt="Cissos"
+            class="w-8 h-8 rounded-[9px] shrink-0 block border border-[var(--border)] bg-white"
+            width="32"
+            height="32"
+          />
+          <span class="font-display font-bold text-[22px] tracking-tight whitespace-nowrap shrink-0">Cissos</span>
+        </button>
         <ProfileMenu
           {profiles}
           value={activeProfile}
@@ -330,6 +473,18 @@
             {t('nav.live')}
           </span>
         {/if}
+        {#if !isInstalled}
+          <button
+            type="button"
+            class="btn btn-primary !min-w-0 !px-3 sm:!px-4 shrink-0"
+            aria-label={t('pwa.installAria')}
+            title={t('pwa.installAria')}
+            onclick={() => void triggerInstall()}
+          >
+            <Download size={17} strokeWidth={2} />
+            <span class="hidden sm:inline">{t('pwa.install')}</span>
+          </button>
+        {/if}
         <LanguageMenu value={language} onchange={applyLanguage} />
         <ThemeMenu value={theme} onchange={applyTheme} />
       </div>
@@ -347,105 +502,136 @@
       </div>
     {/if}
 
-  <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
-    <div class="md:hidden surface px-4 py-3.5 flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
-        <div class="text-[14px] font-semibold num truncate mt-0.5">
-          {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
-        </div>
-      </div>
-      {#if check}
-        <button
-          type="button"
-          class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
-          onclick={() => (findingsOpen = true)}
-          title={t('findings.title')}
-        >
-          {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-        </button>
-      {/if}
-    </div>
-
-    <!-- Navigation & Filters Card -->
-    <section class="surface-pill-card p-[var(--card-pad)] space-y-3 md:space-y-4">
-      <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
-      <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3 min-w-0">
-          <span class="print-label num">{viewIndex}/04</span>
-          <MorphTabs
-            options={viewOptions}
-            value={view}
-            onchange={(id) => void switchView(id)}
-            variant="accent"
-            ariaLabel="Workspace views"
-          />
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
-          <span>{t('summary.entries', { n: summary.entries })}</span>
-          <span>·</span>
-          <span>{formatBytes(summary.bytes)}</span>
-          <span>·</span>
-          <span>{formatTokens(summary.tokens)}</span>
-          {#if check}
-            <button
-              type="button"
-              class="pill cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
-              onclick={() => (findingsOpen = true)}
-              title={t('findings.title')}
-            >
-              {#if check.ok}
-                <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
-                {t('summary.checkOk')}
-              {:else}
-                <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
-                {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
-              {/if}
-            </button>
-          {/if}
-        </div>
-      </div>
-
-      <!-- Responsive filter grid (symmetrical on iPhone SE 375px and desktop 1440px) -->
-      <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
-        <SelectMenu
-          ariaLabel="Project directory"
-          options={projects.map((p) => ({
-            value: p.path,
-            label: p.repo_fingerprint ?? p.path,
-            sublabel: p.repo_fingerprint ? p.path : undefined,
-          }))}
-          value={selectedProject}
-          onchange={(next) => {
-            selectedProject = next;
-            void refreshProject(next);
-          }}
+    {#if activeDoc}
+      <div bind:this={viewContainer}>
+        <DocPageView
+          docId={activeDoc}
+          onBack={() => void closeDoc()}
+          onSelectDoc={(doc) => void openDoc(doc)}
         />
+      </div>
+    {:else}
+      <!-- Mobile-only compact summary strip (clean single glance on iPhone SE) -->
+      <div class="md:hidden surface px-4 py-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="print-label">{viewOptions.find((o) => o.id === view)?.label}</div>
+          <div class="text-[14px] font-semibold num truncate mt-0.5">
+            {t('summary.entries', { n: summary.entries })} · {formatTokens(summary.tokens)}
+          </div>
+        </div>
+        {#if check}
+          <button
+            type="button"
+            class="pill shrink-0 cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+            onclick={() => (findingsOpen = true)}
+            title={t('findings.title')}
+          >
+            {check.ok ? t('summary.checkOk') : check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
+          </button>
+        {/if}
+      </div>
 
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="relative flex-1 min-w-0">
-            <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
-            <input
-              type="search"
-              class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full min-w-0"
-              placeholder={t('common.filterEntries')}
-              bind:value={search}
-              aria-label={t('common.filterEntries')}
+      <!-- Navigation & Filters Card -->
+      <section class="surface-pill-card p-[var(--card-pad)] space-y-3 md:space-y-4">
+        <!-- Desktop-only morph view bar (mobile uses native floating bottom tab bar) -->
+        <div class="hidden md:flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 min-w-0">
+            <span class="print-label num">{viewIndex}/04</span>
+            <MorphTabs
+              options={viewOptions}
+              value={view}
+              onchange={(id) => void switchView(id)}
+              variant="accent"
+              ariaLabel="Workspace views"
             />
-            {#if search}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 text-[14px] num text-[var(--text-secondary)]">
+            <span>{t('summary.entries', { n: summary.entries })}</span>
+            <span>·</span>
+            <span>{formatBytes(summary.bytes)}</span>
+            <span>·</span>
+            <span>{formatTokens(summary.tokens)}</span>
+            {#if check}
               <button
                 type="button"
-                class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
-                aria-label={t('common.clearSearch')}
-                onclick={() => (search = '')}
+                class="pill cursor-pointer transition-opacity hover:opacity-85 {check.ok ? 'pill-ok' : 'pill-err'}"
+                onclick={() => (findingsOpen = true)}
+                title={t('findings.title')}
               >
-                <X size={15} strokeWidth={2.1} />
+                {#if check.ok}
+                  <CheckCircle2 size={15} strokeWidth={2} class="shrink-0" />
+                  {t('summary.checkOk')}
+                {:else}
+                  <AlertCircle size={15} strokeWidth={2} class="shrink-0" />
+                  {check.summary.errors === 1 ? t('summary.errorOne') : t('summary.errorMany', { n: check.summary.errors })}
+                {/if}
               </button>
             {/if}
           </div>
+        </div>
+
+        <!-- Responsive filter grid (symmetrical on iPhone SE 375px and desktop 1440px) -->
+        <div class="grid gap-2.5 lg:grid-cols-[minmax(220px,1.1fr)_1fr_auto_auto] items-center">
+          <SelectMenu
+            ariaLabel="Project directory"
+            options={projects.map((p) => ({
+              value: p.path,
+              label: p.repo_fingerprint ?? p.path,
+              sublabel: p.repo_fingerprint ? p.path : undefined,
+            }))}
+            value={selectedProject}
+            onchange={(next) => {
+              selectedProject = next;
+              void refreshProject(next);
+            }}
+          />
+
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="relative flex-1 min-w-0">
+              <Search size={18} strokeWidth={1.9} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="search"
+                class="h-[var(--h-control)] !pl-10 {search ? '!pr-10' : '!pr-4'} w-full min-w-0"
+                placeholder={t('common.filterEntries')}
+                bind:value={search}
+                aria-label={t('common.filterEntries')}
+              />
+              {#if search}
+                <button
+                  type="button"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 w-[26px] h-[26px] rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)] cursor-pointer border-0 bg-transparent transition-colors"
+                  aria-label={t('common.clearSearch')}
+                  onclick={() => (search = '')}
+                >
+                  <X size={15} strokeWidth={2.1} />
+                </button>
+              {/if}
+            </div>
+            <button
+              class="btn lg:hidden shrink-0 !min-w-0 !px-3.5"
+              onclick={() => (confirmReset = true)}
+              disabled={agentFilter === 'all' && search === ''}
+            >
+              <RotateCcw size={17} strokeWidth={1.9} />
+              {t('common.reset')}
+            </button>
+          </div>
+
+          <!-- Horizontal scroll-snap safe margin pair on narrow phones (prevents chip #1 touching x=0) -->
+          <div class="-mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 overflow-x-auto flex items-center snap-strip">
+            <MorphTabs
+              options={agentOptions}
+              value={agentFilter}
+              onchange={(id) => (agentFilter = id)}
+              variant="surface"
+              ariaLabel={t('flow.agent')}
+            />
+            <div class="shrink-0 w-1 sm:hidden" aria-hidden="true"></div>
+          </div>
+
           <button
-            class="btn lg:hidden shrink-0 !min-w-0 !px-3.5"
+            class="hidden lg:inline-flex btn"
             onclick={() => (confirmReset = true)}
             disabled={agentFilter === 'all' && search === ''}
           >
@@ -453,79 +639,73 @@
             {t('common.reset')}
           </button>
         </div>
+      </section>
 
-        <!-- Horizontal scroll-snap safe margin pair on narrow phones (prevents chip #1 touching x=0) -->
-        <div class="-mx-3.5 px-3.5 scroll-px-3.5 sm:mx-0 sm:px-0 overflow-x-auto flex items-center snap-strip">
-          <MorphTabs
-            options={agentOptions}
-            value={agentFilter}
-            onchange={(id) => (agentFilter = id)}
-            variant="surface"
-            ariaLabel={t('flow.agent')}
-          />
-          <div class="shrink-0 w-1 sm:hidden" aria-hidden="true"></div>
+      {#if error}
+        <div class="surface px-4 py-3 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[14px] font-medium">
+          {error}
         </div>
-
-        <button
-          class="hidden lg:inline-flex btn"
-          onclick={() => (confirmReset = true)}
-          disabled={agentFilter === 'all' && search === ''}
-        >
-          <RotateCcw size={17} strokeWidth={1.9} />
-          {t('common.reset')}
-        </button>
-      </div>
-    </section>
-
-    {#if error}
-      <div class="surface px-4 py-3 border-[var(--ht-pink)] bg-[var(--ht-pink-soft)] text-[var(--err)] text-[14px] font-medium">
-        {error}
-      </div>
-    {/if}
-
-    <div bind:this={viewContainer}>
-      {#if view === 'flow'}
-        <SessionFlowView
-          {report}
-          {agentFilter}
-          {search}
-          onOpenFile={(path, title) => openContextFile(path, title)}
-        />
-      {:else if view === 'parity'}
-        <ParityMatrixView
-          {report}
-          {check}
-          {agentFilter}
-          {activeProfile}
-          {search}
-          onOpenFile={(path, title) => openContextFile(path, title)}
-          onOpenFindings={() => (findingsOpen = true)}
-          onRefresh={() => void reloadStoreAndProjects()}
-        />
-      {:else if view === 'editor'}
-        <EditorView
-          files={storeFiles}
-          {syncStatus}
-          onOpenSync={() => (syncSheetOpen = true)}
-          onSyncChange={(s) => (syncStatus = s)}
-          onSaved={() => void reloadStoreAndProjects()}
-        />
-      {:else if view === 'graph'}
-        <GraphView
-          {report}
-          onOpenFile={(path, title) => openContextFile(path, title)}
-        />
       {/if}
-    </div>
+
+      <div bind:this={viewContainer}>
+        {#if view === 'flow'}
+          <SessionFlowView
+            {report}
+            {agentFilter}
+            {search}
+            onOpenFile={(path, title) => openContextFile(path, title)}
+          />
+        {:else if view === 'parity'}
+          <ParityMatrixView
+            {report}
+            {check}
+            {agentFilter}
+            {activeProfile}
+            {search}
+            onOpenFile={(path, title) => openContextFile(path, title)}
+            onOpenFindings={() => (findingsOpen = true)}
+            onRefresh={() => void reloadStoreAndProjects()}
+          />
+        {:else if view === 'editor'}
+          <EditorView
+            files={storeFiles}
+            {syncStatus}
+            onOpenSync={() => (syncSheetOpen = true)}
+            onSyncChange={(s) => (syncStatus = s)}
+            onSaved={() => void reloadStoreAndProjects()}
+          />
+        {:else if view === 'graph'}
+          <GraphView
+            {report}
+            onOpenFile={(path, title) => openContextFile(path, title)}
+          />
+        {/if}
+      </div>
+
+      <Footer {activeDoc} onOpenDoc={(doc) => void openDoc(doc)} />
+    {/if}
   </main>
 
-  <!-- Native mobile-only bottom floating tab bar -->
-  <MobileTabBar
-    value={view}
-    onchange={(id) => void switchView(id)}
-    errorCount={check?.summary.errors ?? 0}
-  />
+  <!-- Native mobile-only bottom floating tab bar (hidden on dedicated doc pages) -->
+  {#if !activeDoc}
+    <MobileTabBar
+      value={view}
+      onchange={(id) => void switchView(id)}
+      errorCount={check?.summary.errors ?? 0}
+    />
+  {/if}
 </div>
+
+<InstallAppSheet
+  open={installSheetOpen}
+  canPrompt={deferredPrompt !== null}
+  onInstall={() => {
+    installSheetOpen = false;
+    void triggerInstall();
+  }}
+  onOpenUninstall={() => void openDoc('uninstall')}
+  onClose={() => (installSheetOpen = false)}
+/>
 
 <FileEditorSheet
   open={editorSheet.open}

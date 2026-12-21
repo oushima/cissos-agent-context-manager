@@ -6,7 +6,8 @@ members = ["crates/platform", "crates/core", "crates/mcp", "crates/server", "cra
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
-license = "MIT"
+license = "AGPL-3.0-only"
+authors = ["Dennis Juman"]
 description = "Cissos — Agent Context Manager: inspect, check, and sync AI coding agent context files."
 
 [workspace.dependencies]
