@@ -176,6 +176,11 @@ const EN_US = {
   'doc.pickSnapshot': 'Pick a snapshot to preview it before restoring.',
   'doc.restore': 'Restore This Version',
   'doc.restoring': 'Restoring',
+  'doc.wordOne': '1 word',
+  'doc.wordMany': '{n} words',
+  'doc.charOne': '1 character',
+  'doc.charMany': '{n} characters',
+  'doc.charsNoSpaces': '{n} characters excluding spaces',
 
   // Findings sheet
   'findings.title': 'Issues & Parity Checks',
@@ -427,6 +432,11 @@ const NL: Record<MessageKey, string> = {
   'doc.pickSnapshot': 'Kies een versie om die eerst te bekijken.',
   'doc.restore': 'Deze versie terugzetten',
   'doc.restoring': 'Terugzetten',
+  'doc.wordOne': '1 woord',
+  'doc.wordMany': '{n} woorden',
+  'doc.charOne': '1 teken',
+  'doc.charMany': '{n} tekens',
+  'doc.charsNoSpaces': '{n} tekens zonder spaties',
 
   // Findings sheet
   'findings.title': 'Meldingen & controles',
@@ -676,6 +686,11 @@ const JA: Record<MessageKey, string> = {
   'doc.pickSnapshot': '履歴を選ぶと内容をプレビューできます。',
   'doc.restore': 'このバージョンに戻す',
   'doc.restoring': '復元中',
+  'doc.wordOne': '1語',
+  'doc.wordMany': '{n}語',
+  'doc.charOne': '1文字',
+  'doc.charMany': '{n}文字',
+  'doc.charsNoSpaces': '空白を除くと {n} 文字',
 
   // Findings sheet
   'findings.title': 'エラーと確認項目',

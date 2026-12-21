@@ -25,6 +25,15 @@
   let { files, syncStatus, onOpenSync, onSyncChange, onSaved }: Props = $props();
   let activePath = $state<string>('rules/default.md');
   let content = $state<string>('');
+
+  const editorStats = $derived.by(() => {
+    const trimmed = content.trim();
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    const chars = content.length;
+    const charsNoSpaces = content.replace(/\s+/g, '').length;
+    const bytes = new TextEncoder().encode(content).length;
+    return { words, chars, charsNoSpaces, bytes };
+  });
   let previewHtml = $state<string>('');
   let saving = $state(false);
   let syncing = $state(false);
@@ -277,6 +286,18 @@
           {/if}
         </div>
       </div>
+    </div>
+
+    <div
+      class="px-5 py-2.5 border-t border-[var(--border)] bg-[var(--bg-card-tint)] flex flex-wrap items-center justify-between gap-2 text-[13px] num text-[var(--text-secondary)]"
+      title={t('doc.charsNoSpaces', { n: editorStats.charsNoSpaces.toLocaleString('en-US') })}
+    >
+      <div class="flex flex-wrap items-center gap-2">
+        <span>{editorStats.words === 1 ? t('doc.wordOne') : t('doc.wordMany', { n: editorStats.words.toLocaleString('en-US') })}</span>
+        <span class="opacity-45">·</span>
+        <span>{editorStats.chars === 1 ? t('doc.charOne') : t('doc.charMany', { n: editorStats.chars.toLocaleString('en-US') })}</span>
+      </div>
+      <span class="text-[var(--text-muted)]">{editorStats.bytes.toLocaleString('en-US')} B · ~{Math.round(editorStats.bytes / 4).toLocaleString('en-US')} tokens</span>
     </div>
   </section>
 </div>

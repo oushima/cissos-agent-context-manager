@@ -75,6 +75,21 @@
   let savedContent = $state('');
   let latestMarkdown = $state('');
   let undoStack = $state<string[]>([]);
+  const docStats = $derived.by(() => {
+    const { body } = splitFrontmatter(latestMarkdown);
+    const trimmed = body.trim();
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    const chars = body.length;
+    const charsNoSpaces = body.replace(/\s+/g, '').length;
+    const bytes = new TextEncoder().encode(latestMarkdown).length;
+    const estTokens = Math.max(0, Math.round(bytes / 4));
+    return { words, chars, charsNoSpaces, bytes, estTokens };
+  });
+
+  function formatCount(n: number): string {
+    return n.toLocaleString('en-US');
+  }
+
   let snapshots = $state<HistorySnapshot[]>([]);
   let selectedSnapId = $state<string | null>(null);
   let selectedSnapHtml = $state('');
@@ -831,8 +846,24 @@
         {/if}
       </div>
 
-      <!-- Footer only appears when restoring a selected History snapshot -->
-      {#if !loading && !loadError && tab === 'history' && selectedSnapId && writable}
+      <!-- Word-style live status bar (document view) or Restore footer (history view) -->
+      {#if !loading && !loadError && tab === 'document'}
+        <footer
+          class="px-[var(--sheet-pad)] py-2.5 border-t border-[var(--border)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 text-[13px] num text-[var(--text-secondary)] shrink-0"
+          title={t('doc.charsNoSpaces', { n: formatCount(docStats.charsNoSpaces) })}
+        >
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span>{docStats.words === 1 ? t('doc.wordOne') : t('doc.wordMany', { n: formatCount(docStats.words) })}</span>
+            <span class="opacity-45">·</span>
+            <span>{docStats.chars === 1 ? t('doc.charOne') : t('doc.charMany', { n: formatCount(docStats.chars) })}</span>
+          </div>
+          <div class="flex items-center gap-2 text-[var(--text-muted)] shrink-0">
+            <span>{formatBytes(docStats.bytes)}</span>
+            <span class="opacity-45">·</span>
+            <span>~{formatCount(docStats.estTokens)} tokens</span>
+          </div>
+        </footer>
+      {:else if !loading && !loadError && tab === 'history' && selectedSnapId && writable}
         <footer class="p-[var(--sheet-pad)] border-t border-[var(--border)] bg-[var(--bg-surface)] flex items-center justify-end gap-2 shrink-0">
           <button type="button" class="btn btn-primary" disabled={restoring} onclick={() => void restoreSelected()}>
             <RotateCcw size={17} strokeWidth={1.9} />
