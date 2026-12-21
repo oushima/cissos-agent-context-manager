@@ -8,7 +8,7 @@
 
 # Cissos
 
-**See what your AI coding agents silently load — and what's drifting or leaking.**
+**See what your AI coding agents silently load, and what's drifting or leaking.**
 
 Inspect, audit, edit, and sync context files across **Claude Code**, **OpenAI Codex**, and **Gemini Antigravity** from one hardened local web UI, CLI, or 28-tool MCP server.
 
@@ -44,7 +44,7 @@ If you use more than one AI coding agent, your rules, memories, and skills quiet
 **Cissos is one focused, zero-bloat source of truth:**
 
 - **Zero tokens, zero background daemons.** Discovery, hashing, and deterministic `est_tokens` sizing run locally without calling an LLM.
-- **Exact 1:1 GUI ↔ MCP parity.** Every workflow in the web interface maps cleanly to one of 28 typed stdio MCP tools — no duplicate bloat or hidden behavior.
+- **Exact 1:1 GUI ↔ MCP parity.** Every workflow in the web interface maps cleanly to one of 28 typed stdio MCP tools, with no duplicate bloat or hidden behavior.
 - **Built-in safety & hygiene checks.** Flags parity drift, budget truncation, case collisions, corrupt fences, and leaked secrets or personal paths (`cissos check --strict` exits `1` in CI).
 - **Safe on cloud-synced folders.** Probes iCloud Drive and OneDrive placeholders via OS metadata before opening files so it never triggers downloads.
 - **Atomic, recoverable writes.** Updates agent targets under `state.lock`, keeps timestamped backups with in-app preview and bulk delete, and gates Git sync on secret scans.
@@ -59,24 +59,24 @@ If you use more than one AI coding agent, your rules, memories, and skills quiet
     <td width="50%" align="center">
       <img src="assets/screenshots/graph-light.png" alt="Context Overlap Explorer UpSet plot" />
       <br />
-      <sub><strong>Context Overlap Explorer</strong> — UpSet plot &amp; Venn diagram showing shared vs. unique rules, source attribution, and safe bulk delete.</sub>
+      <sub><strong>Context Overlap Explorer:</strong> UpSet plot &amp; Venn diagram showing shared vs. unique rules, source attribution, and safe bulk delete.</sub>
     </td>
     <td width="50%" align="center">
       <img src="assets/screenshots/parity-light.png" alt="Agent Parity & Drift matrix" />
       <br />
-      <sub><strong>Parity &amp; Drift Matrix</strong> — Side-by-side comparison across Claude Code, OpenAI Codex, and Gemini Antigravity with plan, apply, diff, safe 1:1 pull-back, and copy-prompt actions.</sub>
+      <sub><strong>Parity &amp; Drift Matrix:</strong> Side-by-side comparison across Claude Code, OpenAI Codex, and Gemini Antigravity with plan, apply, diff, safe 1:1 pull-back, and copy-prompt actions.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="assets/screenshots/editor-light.png" alt="Central Store Markdown editor with live sanitized preview" />
       <br />
-      <sub><strong>Central Store Editor</strong> — Edit agent-agnostic Markdown rules with live sanitized preview, word/token counts, adopt workflow, and secret-gated Git sync.</sub>
+      <sub><strong>Central Store Editor:</strong> Edit agent-agnostic Markdown rules with live sanitized preview, word/token counts, adopt workflow, and secret-gated Git sync.</sub>
     </td>
     <td width="50%" align="center">
       <img src="assets/screenshots/mobile-flow.png" alt="Cissos mobile interface with 4-tab bottom dock and concentric cards" width="240" />
       <br />
-      <sub><strong>Mobile-first PWA</strong> — Balanced 4-tab dock, swipeable strips with live edge cues, concentric corner geometry, and custom spring bottom sheets.</sub>
+      <sub><strong>Mobile-first PWA:</strong> Balanced 4-tab dock, swipeable strips with live edge cues, concentric corner geometry, and custom spring bottom sheets.</sub>
     </td>
   </tr>
 </table>
@@ -85,11 +85,11 @@ If you use more than one AI coding agent, your rules, memories, and skills quiet
 
 ## Quick Start
 
-Want to explore the interface first? Open the [interactive GUI demo](https://oushima.github.io/cissos-agent-context-manager/) (sample in-browser workspace — nothing leaves your device).
+Want to explore the interface first? Open the [interactive GUI demo](https://oushima.github.io/cissos-agent-context-manager/) (sample in-browser workspace; nothing leaves your device).
 
 ### Prebuilt binaries (recommended)
 
-Download the latest release archive for **macOS (Apple Silicon / Intel)**, **Linux (`x86_64`)**, or **Windows (`x86_64`)** from GitHub Releases (each binary ships with `web/dist` embedded — no Node.js or Rust required). Verify with `SHA256SUMS.txt`.
+Download the latest release archive for **macOS (Apple Silicon / Intel)**, **Linux (`x86_64`)**, or **Windows (`x86_64`)** from GitHub Releases (each binary ships with `web/dist` embedded, so Node.js and Rust are not required). Verify with `SHA256SUMS.txt`.
 
 ### Install from source
 
